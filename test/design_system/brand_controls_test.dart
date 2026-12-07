@@ -19,15 +19,12 @@ void main() {
       expect(focused.borderSide.color, scheme.primary);
       expect(focused.borderSide.width, 2);
       final card = theme.cardTheme.shape! as RoundedRectangleBorder;
-      expect(
-        card.borderRadius,
-        BorderRadius.circular(BrandMetrics.radiusLarge),
-      );
+      final radius = BorderRadius.circular(BrandMetrics.radiusLarge);
+      expect(card.borderRadius, radius);
     });
 
-    testWidgets('controls support narrow RTL layouts in ${brightness.name}', (
-      tester,
-    ) async {
+    testWidgets('narrow RTL ${brightness.name}', (tester) async {
+      const cardPadding = EdgeInsets.all(BrandMetrics.spaceMedium);
       await tester.pumpWidget(
         MaterialApp(
           theme: buildAppTheme(brightness),
@@ -48,9 +45,7 @@ void main() {
                           children: [
                             const Card(
                               child: Padding(
-                                padding: EdgeInsets.all(
-                                  BrandMetrics.spaceMedium,
-                                ),
+                                padding: cardPadding,
                                 child: Text('مسیر یادگیری'),
                               ),
                             ),
