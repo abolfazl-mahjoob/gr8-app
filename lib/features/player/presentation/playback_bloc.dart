@@ -262,8 +262,9 @@ final class PlaybackBloc extends Cubit<PlaybackState> {
   });
 
   Future<void> setVolume(double volume) => _perform((driver) async {
-    if (volume.isFinite)
+    if (volume.isFinite) {
       await driver.setVolume(volume.clamp(0, 100).toDouble());
+    }
   });
 
   Future<void> block(PlaybackProblem problem) {

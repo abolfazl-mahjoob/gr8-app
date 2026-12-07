@@ -69,7 +69,8 @@ void main() {
           .timeout(const Duration(seconds: 25));
       await _until(
         () => player.state.position >= const Duration(seconds: 2),
-        () => 'initial playback; position=${player.state.position}, '
+        () =>
+            'initial playback; position=${player.state.position}, '
             'duration=${player.state.duration}, '
             'playing=${player.state.playing}, '
             'requests=${source.requests}, errors=${failures.length}',
@@ -78,7 +79,8 @@ void main() {
       await player.seek(const Duration(seconds: 8));
       await _until(
         () => player.state.position >= const Duration(seconds: 9),
-        () => 'seek; position=${player.state.position}, '
+        () =>
+            'seek; position=${player.state.position}, '
             'requests=${source.requests}, errors=${failures.length}',
       );
       expect(
