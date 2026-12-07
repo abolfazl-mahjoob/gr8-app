@@ -1,5 +1,3 @@
-import 'dart:ui' show FontFeature;
-
 import 'package:flutter/material.dart';
 
 import '../../../design_system/components/gr8_icon.dart';
@@ -100,10 +98,9 @@ class _PlayerControlsState extends State<PlayerControls> {
                     height: 24,
                     child: MouseRegion(
                       onHover: (event) {
-                        final fraction = ((event.localPosition.dx - 12) /
-                                (constraints.maxWidth - 24).clamp(1, 10000))
-                            .clamp(0.0, 1.0);
-                        setState(() => _hover = fraction * end);
+                        final width = (constraints.maxWidth - 24).clamp(1, 10000);
+                        final fraction = (event.localPosition.dx - 12) / width;
+                        setState(() => _hover = fraction.clamp(0.0, 1.0).toDouble() * end);
                       },
                       onExit: (_) => setState(() => _hover = null),
                       child: SliderTheme(
@@ -162,7 +159,8 @@ class _PlayerControlsState extends State<PlayerControls> {
                     height: 48,
                     child: Row(
                       children: [
-                        _PlayerButton(
+                        if (!tiny)
+                          _PlayerButton(
                           tooltip: '۱۰ ثانیه عقب',
                           glyph: Gr8Glyph.rotateCcw,
                           skip: true,
@@ -176,7 +174,8 @@ class _PlayerControlsState extends State<PlayerControls> {
                           onPressed: widget.onToggle,
                           primary: true,
                         ),
-                        _PlayerButton(
+                        if (!tiny)
+                          _PlayerButton(
                           tooltip: '۱۰ ثانیه جلو',
                           glyph: Gr8Glyph.rotateCw,
                           skip: true,
@@ -196,14 +195,15 @@ class _PlayerControlsState extends State<PlayerControls> {
                                     style: const TextStyle(
                                       color: Colors.white,
                                       fontSize: 11,
-                                      fontFeatures: [FontFeature.tabularFigures()],
                                     ),
                                   ),
                                 ),
                         ),
                         if (!narrow && widget.onVolume != null)
                           _PlayerButton(
-                            tooltip: widget.volume == 0 ? 'فعال‌کردن صدا' : 'قطع صدا',
+                            tooltip: widget.volume == 0
+                                ? 'فعال‌کردن صدا'
+                                : 'قطع صدا',
                             glyph: widget.volume == 0
                                 ? Gr8Glyph.volumeX
                                 : Gr8Glyph.volume2,
@@ -256,7 +256,10 @@ class _PlayerControlsState extends State<PlayerControls> {
               leadingIcon: SizedBox(
                 width: 20,
                 child: rate == widget.rate
-                    ? const Gr8Icon(Gr8Glyph.check, color: BrandColors.darkAccent)
+                    ? const Gr8Icon(
+                        Gr8Glyph.check,
+                        color: BrandColors.darkAccent,
+                      )
                     : null,
               ),
               onPressed: () => widget.onRate(rate),
@@ -274,7 +277,10 @@ class _PlayerControlsState extends State<PlayerControls> {
                 leadingIcon: SizedBox(
                   width: 20,
                   child: volume == widget.volume
-                      ? const Gr8Icon(Gr8Glyph.check, color: BrandColors.darkAccent)
+                      ? const Gr8Icon(
+                          Gr8Glyph.check,
+                          color: BrandColors.darkAccent,
+                        )
                       : null,
                 ),
                 onPressed: () => widget.onVolume!(volume),
@@ -295,7 +301,13 @@ class _PlayerControlsState extends State<PlayerControls> {
     builder: (context, controller, child) => _PlayerButton(
       tooltip: 'تنظیمات پخش',
       glyph: Gr8Glyph.settings2,
-      onPressed: () => controller.isOpen ? controller.close() : controller.open(),
+      onPressed: () {
+        if (controller.isOpen) {
+          controller.close();
+        } else {
+          controller.open();
+        }
+      },
     ),
   );
 }

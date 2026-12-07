@@ -27,7 +27,7 @@ void main() {
               textDirection: TextDirection.rtl,
               child: PlayerExperience(
                 state: state,
-                surface: const ColoredBox(color: Color(0xFF1D2D48)),
+                surface: const _ReviewFrame(),
                 onToggle: () {},
                 onSeek: (_) {},
                 onRate: (_) {},
@@ -103,4 +103,51 @@ void main() {
     await save('06-expired');
     await tester.pumpWidget(const SizedBox());
   });
+}
+
+/// Synthetic slide for visual review only, not a decoded video or thumbnail.
+class _ReviewFrame extends StatelessWidget {
+  const _ReviewFrame();
+
+  @override
+  Widget build(BuildContext context) => const ColoredBox(
+    color: Color(0xFF1D2D48),
+    child: Center(
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Padding(
+          padding: EdgeInsets.all(28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'DESIGN SYSTEMS / 04',
+                style: TextStyle(
+                  color: Color(0xFFA9BFFF),
+                  fontSize: 12,
+                  letterSpacing: 2,
+                ),
+              ),
+              SizedBox(height: 8),
+              Text(
+                'Structure before style.',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 26,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              SizedBox(height: 8),
+              SizedBox(
+                width: 44,
+                height: 3,
+                child: ColoredBox(color: Color(0xFF0047FF)),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 }

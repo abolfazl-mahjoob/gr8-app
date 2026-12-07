@@ -139,6 +139,10 @@ class _PlayerExperienceState extends State<PlayerExperience> {
     if (widget.state.frame.playing != oldWidget.state.frame.playing ||
         widget.state.stage != oldWidget.state.stage) {
       if (!widget.state.frame.playing) _controls = true;
+      if (widget.state.stage != PlaybackStage.ready) {
+        _interacting = false;
+        _deckFocused = false;
+      }
       _schedule();
     }
   }
@@ -180,7 +184,6 @@ class _PlayerExperienceState extends State<PlayerExperience> {
   Widget build(BuildContext context) {
     final state = widget.state;
     final ready = state.stage == PlaybackStage.ready;
-    final frame = state.frame;
     return Theme(
       data: Theme.of(context).copyWith(
         colorScheme: const ColorScheme.dark(

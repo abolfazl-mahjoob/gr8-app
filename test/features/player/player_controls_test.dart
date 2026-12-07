@@ -12,6 +12,8 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     Duration? sought;
     var toggled = false;
+    var seekCount = 0;
+    double? selectedRate;
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -21,8 +23,11 @@ void main() {
             playing: false,
             rate: 1,
             onToggle: () => toggled = true,
-            onSeek: (value) => sought = value,
-            onRate: (_) {},
+            onSeek: (value) {
+              sought = value;
+              seekCount++;
+            },
+            onRate: (value) => selectedRate = value,
             onFocus: () {},
           ),
         ),
@@ -35,8 +40,23 @@ void main() {
     await tester.tap(find.byTooltip('پخش'));
     expect(toggled, isTrue);
     expect(tester.takeException(), isNull);
+    final slider = find.byKey(const Key('player-seek'));
+    final gesture = await tester.startGesture(tester.getCenter(slider));
+    await gesture.moveBy(const Offset(15, 0));
+    await tester.pump();
+    await gesture.moveBy(const Offset(20, 0));
+    await tester.pump();
+    expect(seekCount, 2);
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(seekCount, 3);
     await tester.tap(find.byTooltip('تنظیمات پخش'));
     await tester.pumpAndSettle();
     expect(find.text('سرعت پخش · 1.0x'), findsOneWidget);
+    await tester.tap(find.text('سرعت پخش · 1.0x'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('1.5x'));
+    await tester.pumpAndSettle();
+    expect(selectedRate, 1.5);
   });
 }
