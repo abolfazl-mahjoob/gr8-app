@@ -163,8 +163,9 @@ final class HlsRelay {
       final parts = request.uri.pathSegments;
       if (!isOpen ||
           request.method != 'GET' ||
-          request.headers.host != '127.0.0.1:${_server.port}' ||
-          request.headers.value(HttpHeaders.originHeader) != null ||
+          request.headers.value(HttpHeaders.hostHeader) !=
+              '127.0.0.1:${_server.port}' ||
+          request.headers.value('origin') != null ||
           request.uri.hasQuery ||
           request.uri.hasFragment ||
           parts.length < 2 ||
