@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../app/router/learner_destinations.dart';
 import '../../../design_system/components/gr8_icon.dart';
 import '../../../design_system/layouts/gr8_workspace.dart';
 import '../../../design_system/tokens/brand_metrics.dart';
@@ -30,22 +31,19 @@ Future<bool> _confirm(BuildContext context, String message) async =>
     ) ??
     false;
 
-List<Gr8Destination> _accountDestinations(BuildContext context) => [
-  Gr8Destination(
-    label: 'من',
-    glyph: Gr8Glyph.user,
-    selected: true,
-    onTap: () => context.go('/account'),
-  ),
-];
-
 class AccountPage extends StatelessWidget {
-  const AccountPage({super.key});
+  const AccountPage({this.discoveryEnabled = false, super.key});
+
+  final bool discoveryEnabled;
 
   @override
   Widget build(BuildContext context) => Gr8Workspace(
     title: 'فضای یادگیری',
-    destinations: _accountDestinations(context),
+    destinations: learnerDestinations(
+      context,
+      '/account',
+      discoveryEnabled: discoveryEnabled,
+    ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -192,7 +190,9 @@ class _AccountGlyph extends StatelessWidget {
 }
 
 class DevicesPage extends StatefulWidget {
-  const DevicesPage({super.key});
+  const DevicesPage({this.discoveryEnabled = false, super.key});
+
+  final bool discoveryEnabled;
 
   @override
   State<DevicesPage> createState() => _DevicesPageState();
@@ -228,7 +228,11 @@ class _DevicesPageState extends State<DevicesPage> {
       final devices = state.devices;
       return Gr8Workspace(
         title: 'فضای یادگیری',
-        destinations: _accountDestinations(context),
+        destinations: learnerDestinations(
+          context,
+          '/account',
+          discoveryEnabled: widget.discoveryEnabled,
+        ),
         leading: Gr8IconAction(
           glyph: Gr8Glyph.arrowRight,
           tooltip: 'بازگشت',
