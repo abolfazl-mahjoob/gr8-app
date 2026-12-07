@@ -61,15 +61,15 @@ class _IdentityPageState extends State<IdentityPage> {
   String get _normalizedAddress {
     final input = _address.text;
     if (_channel == ContactChannel.email) return input;
-    final digits = normalizeIdentityDigits(input.trim()).replaceAll(
-      RegExp(r'[\s()-]'),
-      '',
-    );
+    final digits = normalizeIdentityDigits(
+      input.trim(),
+    ).replaceAll(RegExp(r'[\s()-]'), '');
     // The reference accepts Iranian domestic numbers; the API requires E.164.
     return RegExp(r'^09[0-9]{9}$').hasMatch(digits)
         ? '+98${digits.substring(1)}'
         : digits;
   }
+
   ContactChannel _channel = ContactChannel.sms;
   AuthPurpose _purpose = AuthPurpose.login;
 
@@ -197,13 +197,22 @@ class _IdentityPageState extends State<IdentityPage> {
               DecoratedBox(
                 decoration: BoxDecoration(
                   color: colors.primaryContainer,
-                  borderRadius: BorderRadius.circular(BrandMetrics.radiusMedium),
+                  borderRadius: BorderRadius.circular(
+                    BrandMetrics.radiusMedium,
+                  ),
                 ),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 11,
+                  ),
                   child: Row(
                     children: [
-                      Gr8Icon(Gr8Glyph.shieldCheck, size: 18, color: colors.primary),
+                      Gr8Icon(
+                        Gr8Glyph.shieldCheck,
+                        size: 18,
+                        color: colors.primary,
+                      ),
                       const SizedBox(width: 9),
                       Expanded(
                         child: Text(
@@ -256,17 +265,22 @@ class _IdentityPageState extends State<IdentityPage> {
               if (state.remoteLogoutUnconfirmed) ...[
                 const SizedBox(height: 12),
                 const IdentityNotice(
-                  message: 'از این دستگاه خارج شدید. پایان نشست در سرور تأیید نشده است.',
+                  message:
+                      'از این دستگاه خارج شدید. پایان نشست در سرور تأیید نشده است.',
                 ),
               ],
               const SizedBox(height: 16),
               if (locked) ...[
                 FilledButton(
-                  onPressed: state.busy ? null : () => bloc.add(const IdentityStarted()),
+                  onPressed: state.busy
+                      ? null
+                      : () => bloc.add(const IdentityStarted()),
                   child: const Text('تلاش دوباره'),
                 ),
                 TextButton(
-                  onPressed: state.busy ? null : () => bloc.add(const LogoutRequested()),
+                  onPressed: state.busy
+                      ? null
+                      : () => bloc.add(const LogoutRequested()),
                   child: const Text('پاک کردن نشست این دستگاه'),
                 ),
               ] else if (challenge) ...[
@@ -302,7 +316,8 @@ class _IdentityPageState extends State<IdentityPage> {
                   valueListenable: _code,
                   builder: (context, value, child) => FilledButton(
                     key: const Key('identity-verify'),
-                    onPressed: state.busy ||
+                    onPressed:
+                        state.busy ||
                             !_hasTime(state.challengeExpiresAt) ||
                             value.text.length != 6
                         ? null
@@ -345,7 +360,10 @@ class _IdentityPageState extends State<IdentityPage> {
                       suffixIcon: Center(
                         widthFactor: 1,
                         heightFactor: 1,
-                        child: Gr8Icon(contactGlyph, color: colors.onSurfaceVariant),
+                        child: Gr8Icon(
+                          contactGlyph,
+                          color: colors.onSurfaceVariant,
+                        ),
                       ),
                       constraints: const BoxConstraints(minHeight: 55),
                     ),
@@ -387,7 +405,9 @@ class _IdentityPageState extends State<IdentityPage> {
                             ),
                       child: Text(
                         _purpose == AuthPurpose.login ? 'ثبت‌نام' : 'ورود',
-                        style: const TextStyle(decoration: TextDecoration.underline),
+                        style: const TextStyle(
+                          decoration: TextDecoration.underline,
+                        ),
                       ),
                     ),
                   ],
@@ -405,12 +425,16 @@ class _IdentityPageState extends State<IdentityPage> {
                               _address.clear();
                             }),
                       child: Text(
-                        _channel == ContactChannel.sms ? 'ورود با ایمیل' : 'ورود با موبایل',
+                        _channel == ContactChannel.sms
+                            ? 'ورود با ایمیل'
+                            : 'ورود با موبایل',
                       ),
                     ),
                     if (_purpose == AuthPurpose.login)
                       TextButton(
-                        onPressed: state.busy ? null : () => _switchPurpose(AuthPurpose.recover),
+                        onPressed: state.busy
+                            ? null
+                            : () => _switchPurpose(AuthPurpose.recover),
                         child: const Text('بازیابی حساب'),
                       ),
                   ],
@@ -427,6 +451,7 @@ class _IdentityPageState extends State<IdentityPage> {
     },
   );
 }
+
 class _ActionLabel extends StatelessWidget {
   const _ActionLabel(this.label);
 
@@ -501,7 +526,9 @@ class _IdentityOtpFieldState extends State<_IdentityOtpField> {
                           color: _focus.hasFocus && index == value.text.length
                               ? colors.primary
                               : colors.outlineVariant,
-                          width: _focus.hasFocus && index == value.text.length ? 2 : 1,
+                          width: _focus.hasFocus && index == value.text.length
+                              ? 2
+                              : 1,
                         ),
                         borderRadius: BorderRadius.circular(8),
                       ),
@@ -510,7 +537,9 @@ class _IdentityOtpFieldState extends State<_IdentityOtpField> {
                         style: theme.textTheme.headlineSmall?.copyWith(
                           fontSize: 23,
                           fontWeight: FontWeight.w700,
-                          fontFamily: BrandAssets.enabled ? BrandAssets.numberFamily : null,
+                          fontFamily: BrandAssets.enabled
+                              ? BrandAssets.numberFamily
+                              : null,
                         ),
                       ),
                     ),

@@ -143,3 +143,11 @@ Iranian phone input; domain authorization, session storage and SDK contract
 are unchanged. The public demonstration's name input and mock data are not
 part of the native identity API. Brand font packaging remains subject to
 approved native assets and verified rights. Exact CI required.
+
+The standalone candidate `fd5180d` passed prepared lock/format, static
+analysis, SDK regeneration and 56 Flutter tests in run 47785751530.
+Eight synthetic screen captures are available in artifact 16045160216;
+mobile/light and desktop/dark were visually inspected. The card is centered
+and the application header/footer are absent. The following candidate commits
+the exact solver lock and formatter outputs and removes preparation from CI.
+The screenshots use the development fallback font, not accepted typography.

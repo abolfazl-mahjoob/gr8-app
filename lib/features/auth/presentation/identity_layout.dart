@@ -97,7 +97,9 @@ class IdentityProgress extends StatelessWidget {
               child: Container(
                 height: 5,
                 decoration: BoxDecoration(
-                  color: index == step ? colors.primary : colors.primaryContainer,
+                  color: index == step
+                      ? colors.primary
+                      : colors.primaryContainer,
                   borderRadius: BorderRadius.circular(10),
                 ),
               ),
@@ -124,9 +126,7 @@ class IdentityFormIcon extends StatelessWidget {
       ),
       child: SizedBox.square(
         dimension: 44,
-        child: Center(
-          child: Gr8Icon(glyph, color: colors.primary, size: 26),
-        ),
+        child: Center(child: Gr8Icon(glyph, color: colors.primary, size: 26)),
       ),
     );
   }

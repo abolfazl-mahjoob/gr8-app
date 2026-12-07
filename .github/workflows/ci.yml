@@ -33,16 +33,6 @@ jobs:
           flutter-version-file: .fvmrc
           channel: stable
           cache: true
-      - name: Prepare candidate lock and format
-        run: |
-          flutter pub get
-          dart format lib test
-          python3 - <<'PY'
-          import base64, json, subprocess
-          from pathlib import Path
-          for p in subprocess.check_output(["git","diff","--name-only","--","pubspec.lock","lib","test"], text=True).splitlines():
-              print("GR8_PREP " + json.dumps({"path":p,"base64":base64.b64encode(Path(p).read_bytes()).decode("ascii")}))
-          PY
       - name: Resolve locked dependencies
         id: dependencies
         run: flutter pub get --enforce-lockfile
