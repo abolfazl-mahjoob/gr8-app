@@ -107,7 +107,7 @@ class _IdentityHeader extends StatelessWidget {
                 IconButton(
                   tooltip: 'تغییر پوسته',
                   onPressed: () => control.onToggle(theme.brightness),
-                  icon: const Gr8Icon(Gr8Glyph.palette),
+                  icon: Gr8Icon(BrandThemeControl.toggleGlyph(theme.brightness)),
                 ),
             ],
           ),

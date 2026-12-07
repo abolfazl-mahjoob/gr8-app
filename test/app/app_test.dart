@@ -4,6 +4,8 @@ import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gr8_app/app/app.dart';
 import 'package:gr8_app/app/bootstrap/dependencies.dart';
+import 'package:gr8_app/design_system/components/gr8_icon.dart';
+import 'package:gr8_app/design_system/theme/brand_theme_control.dart';
 import 'package:gr8_app/features/auth/data/identity_repository.dart';
 
 import '../features/auth/support/test_identity.dart';
@@ -49,10 +51,19 @@ void main() {
     final toggle = find.byTooltip('تغییر پوسته');
     expect(toggle, findsOneWidget);
     final brightness = Theme.of(tester.element(toggle)).brightness;
+    final glyph = find.descendant(of: toggle, matching: find.byType(Gr8Icon));
+    expect(
+      tester.widget<Gr8Icon>(glyph).glyph,
+      BrandThemeControl.toggleGlyph(brightness),
+    );
     await tester.ensureVisible(toggle);
     await tester.tap(toggle);
     await tester.pumpAndSettle();
     expect(Theme.of(tester.element(toggle)).brightness, isNot(brightness));
+    expect(
+      tester.widget<Gr8Icon>(glyph).glyph,
+      brightness == Brightness.dark ? Gr8Glyph.moon : Gr8Glyph.sun,
+    );
     final field = tester.widget<TextField>(
       find.byKey(const Key('identity-address')),
     );

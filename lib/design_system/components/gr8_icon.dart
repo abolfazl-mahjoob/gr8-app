@@ -14,6 +14,8 @@ enum Gr8Glyph {
   chevronLeft,
   refreshCw,
   palette,
+  sun,
+  moon,
   menu,
   arrowRight,
   info,
@@ -63,6 +65,49 @@ class _LucidePainter extends CustomPainter {
       ..strokeJoin = StrokeJoin.round;
     final fill = Paint()..color = color;
     switch (glyph) {
+      case Gr8Glyph.sun:
+        canvas.drawCircle(const Offset(12, 12), 4, paint);
+        canvas.drawLine(const Offset(12, 2), const Offset(12, 4), paint);
+        canvas.drawLine(const Offset(12, 20), const Offset(12, 22), paint);
+        canvas.drawLine(
+          const Offset(4.93, 4.93),
+          const Offset(6.34, 6.34),
+          paint,
+        );
+        canvas.drawLine(
+          const Offset(17.66, 17.66),
+          const Offset(19.07, 19.07),
+          paint,
+        );
+        canvas.drawLine(const Offset(2, 12), const Offset(4, 12), paint);
+        canvas.drawLine(const Offset(20, 12), const Offset(22, 12), paint);
+        canvas.drawLine(
+          const Offset(6.34, 17.66),
+          const Offset(4.93, 19.07),
+          paint,
+        );
+        canvas.drawLine(
+          const Offset(19.07, 4.93),
+          const Offset(17.66, 6.34),
+          paint,
+        );
+      case Gr8Glyph.moon:
+        canvas.drawPath(
+          Path()
+            ..moveTo(12, 3)
+            ..arcToPoint(
+              const Offset(21, 12),
+              radius: const Radius.circular(6),
+              clockwise: false,
+            )
+            ..arcToPoint(
+              const Offset(12, 3),
+              radius: const Radius.circular(9),
+              largeArc: true,
+            )
+            ..close(),
+          paint,
+        );
       case Gr8Glyph.smartphone:
         canvas.drawRRect(
           RRect.fromRectAndRadius(

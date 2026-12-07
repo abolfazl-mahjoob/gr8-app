@@ -95,7 +95,9 @@ class Gr8Workspace extends StatelessWidget {
                             if (BrandThemeControl.maybeOf(context)
                                 case final control?)
                               Gr8IconAction(
-                                glyph: Gr8Glyph.palette,
+                                glyph: BrandThemeControl.toggleGlyph(
+                                  Theme.of(context).brightness,
+                                ),
                                 tooltip: 'تغییر پوسته',
                                 onPressed: () => control.onToggle(
                                   Theme.of(context).brightness,

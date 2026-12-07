@@ -32,3 +32,7 @@ All explicit icons use Lucide 0.468.0 native vector geometry. Brand-font
 selection uses the existing approved local brand build contract. Public CI
 uses fallback text fonts and cannot constitute final typography acceptance.
 Private font rights and actual branded comparison remain required.
+
+Theme switching uses the pinned Lucide sun/moon paths (sun in dark mode,
+moon in light mode), rather than the generic palette glyph. Both auth and
+learning shell share this selection; no change to the accepted form layout.
