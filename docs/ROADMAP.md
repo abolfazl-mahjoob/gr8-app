@@ -25,7 +25,7 @@ Each phase reports evidence appropriate to its scope. Real API, device and relea
 
 ## Current baseline
 
-P01 accepted and closed (2026-12-07), at source, development-build and contract-verification scope. See [Foundation acceptance](FOUNDATION.md) for evidence and downstream gates. P02 accepted and closed at source, development-build and owner-approved authentication-design scope (2026-12-07); see [Identity acceptance](IDENTITY.md). P03 is next; P03–P12 not started.
+P01 accepted and closed (2026-12-07), at source, development-build and contract-verification scope. See [Foundation acceptance](FOUNDATION.md) for evidence and downstream gates. P02 accepted and closed at source, development-build and owner-approved authentication-design scope (2026-12-07); see [Identity acceptance](IDENTITY.md). P03 Discovery is in development; see [Discovery](DISCOVERY.md). P04–P12 not started.
 
 ### Carried acceptance gates
 

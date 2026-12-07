@@ -7,12 +7,14 @@ import '../../features/auth/data/identity_repository.dart';
 import '../../features/auth/data/native_refresh_vault.dart';
 import '../../features/auth/data/sdk_identity_gateway.dart';
 import '../../features/auth/presentation/identity_bloc.dart';
+import '../../features/discovery/domain/discovery.dart';
 import '../router/app_router.dart';
 
 final services = GetIt.instance;
 
 void configureDependencies({
   IdentityRepository? identity,
+  DiscoverySource discovery = const UnavailableDiscoverySource(),
   String apiOrigin = const String.fromEnvironment('GR8_API_ORIGIN'),
 }) {
   if (identity == null && apiOrigin.isNotEmpty) {
@@ -48,7 +50,7 @@ void configureDependencies({
     dispose: (refresh) => refresh.dispose(),
   );
   services.registerLazySingleton<GoRouter>(
-    () => createRouter(bloc, refresh),
+    () => createRouter(bloc, refresh, discovery),
     dispose: (router) => router.dispose(),
   );
 }

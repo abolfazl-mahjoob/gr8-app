@@ -79,6 +79,9 @@ void main() {
     await tester.ensureVisible(find.byKey(const Key('identity-verify')));
     await tester.tap(find.byKey(const Key('identity-verify')));
     await tester.pumpAndSettle();
+    expect(find.text('یادگیری‌ات را ادامه بده.'), findsOneWidget);
+    services<GoRouter>().go('/account');
+    await tester.pumpAndSettle();
     expect(find.text('فضای شخصی من'), findsOneWidget);
     expect(vault.token, isNotNull);
     expect(gateway.submittedCode, '123456');

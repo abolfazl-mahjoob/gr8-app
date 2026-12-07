@@ -1,0 +1,42 @@
+# P03 Discovery
+
+Status: native presentation and state-management candidate, not API or visual
+acceptance. The owner-approved immersive learning shell is the design basis.
+The home hero, discovery rows, query and level filters, course/instructor/path
+cards and explicit-topic suggestions share the existing RTL adaptive shell.
+No progress, entitlements, gamification, learning resume, fake images or
+invented personalization is shown. Those require their owning feature phases.
+
+Signed-in routes: home, search, paths, recommendations, account. The same
+identity guards remain in force. Search results are route-owned, transient,
+and fenced against stale responses and pagination races. The list is bounded;
+duplicate identifiers and malformed pagination are handled. Loading, prompt,
+empty, denied, unavailable, retry and incremental-error states are explicit.
+
+## Contract gate
+
+The currently approved native SDK contains identity only. Do not copy
+unreviewed private contracts, guess URLs, add a second HTTP client, or
+introduce a demo repository in production. DiscoverySource is an application
+port, not a wire schema. The configured production source fails visibly
+unavailable until the approved learner projection is extended and regenerated.
+Tests inject synthetic source implementations only. No production API
+integration or actual search results are claimed.
+
+The next adapter must consume the approved generated SDK; preserve server
+visibility, pagination and authorization. Explicit-topic recommendations
+are not personalized or AI-backed. Path result details may only display
+server-approved metadata; ordered course membership needs a reviewed
+contract. No purchase, enrollment or lesson playback is granted by discovery.
+
+## Acceptance
+
+- Exact format/analyze/tests and affected native development builds.
+- Review real rendered mobile and desktop screens in both themes with the
+  approved assets; owner sign-off. Fixtures are clearly test-only evidence.
+- Approved catalog/discovery projection, generated SDK adapter and real
+  protected environment tests (published/hidden content, search/filter,
+  pagination, recommendations and paths).
+- P02 real identity acceptance remains required before live authenticated
+  acceptance. No server activation, migration or deployment in this phase
+  candidate.

@@ -6,6 +6,8 @@ import 'package:go_router/go_router.dart';
 import '../../features/auth/presentation/account_page.dart';
 import '../../features/auth/presentation/identity_bloc.dart';
 import '../../features/auth/presentation/identity_page.dart';
+import '../../features/discovery/domain/discovery.dart';
+import '../../features/discovery/presentation/discovery_page.dart';
 import 'foundation_page.dart';
 
 final class IdentityRouteRefresh extends ChangeNotifier {
@@ -22,13 +24,24 @@ final class IdentityRouteRefresh extends ChangeNotifier {
   }
 }
 
-GoRouter createRouter(IdentityBloc bloc, IdentityRouteRefresh refresh) =>
+GoRouter createRouter(
+  IdentityBloc bloc,
+  IdentityRouteRefresh refresh,
+  DiscoverySource discovery,
+) =>
     GoRouter(
       refreshListenable: refresh,
       redirect: (context, state) {
         final path = state.uri.path;
         if (bloc.state.stage == IdentityStage.signedIn) {
-          return path == '/account' || path == '/devices' ? null : '/account';
+          return const {
+            '/home',
+            '/search',
+            '/paths',
+            '/recommendations',
+            '/account',
+            '/devices',
+          }.contains(path) ? null : '/home';
         }
         return path == '/login' ? null : '/login';
       },
@@ -42,6 +55,20 @@ GoRouter createRouter(IdentityBloc bloc, IdentityRouteRefresh refresh) =>
               ? const FoundationPage()
               : const IdentityPage(),
         ),
+        for (final entry in const [
+          ('/home', DiscoveryMode.browse),
+          ('/search', DiscoveryMode.search),
+          ('/paths', DiscoveryMode.paths),
+          ('/recommendations', DiscoveryMode.recommendations),
+        ])
+          GoRoute(
+            path: entry.$1,
+            builder: (_, state) => DiscoveryPage(
+              key: ValueKey(state.uri.path),
+              source: discovery,
+              mode: entry.$2,
+            ),
+          ),
         GoRoute(path: '/account', builder: (_, _) => const AccountPage()),
         GoRoute(path: '/devices', builder: (_, _) => const DevicesPage()),
       ],
