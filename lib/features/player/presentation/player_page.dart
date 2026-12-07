@@ -111,6 +111,7 @@ class _PlayerExperienceState extends State<PlayerExperience> {
   bool _focusMode = false;
   bool _controls = true;
   bool _deckFocused = false;
+  bool _interacting = false;
   Timer? _hide;
   Timer? _move;
   int _watermarkPosition = 0;
@@ -144,9 +145,11 @@ class _PlayerExperienceState extends State<PlayerExperience> {
 
   void _schedule() {
     _hide?.cancel();
-    if (widget.state.frame.playing && !_deckFocused) {
+    if (widget.state.frame.playing && !_deckFocused && !_interacting) {
       _hide = Timer(const Duration(seconds: 4), () {
-        if (mounted && !_deckFocused) setState(() => _controls = false);
+        if (mounted && !_deckFocused && !_interacting) {
+          setState(() => _controls = false);
+        }
       });
     }
   }
@@ -181,7 +184,7 @@ class _PlayerExperienceState extends State<PlayerExperience> {
     return Theme(
       data: Theme.of(context).copyWith(
         colorScheme: const ColorScheme.dark(
-          primary: BrandColors.accent,
+          primary: BrandColors.darkAccent,
           surface: BrandColors.ink,
           onSurface: Colors.white,
         ),
@@ -211,134 +214,27 @@ class _PlayerExperienceState extends State<PlayerExperience> {
               },
               child: LayoutBuilder(
                 builder: (context, constraints) {
-                  final wide = constraints.maxWidth >= 900;
-                  final compact = constraints.maxHeight < 460;
+                  final portrait = constraints.maxWidth < 600 &&
+                      constraints.maxHeight > constraints.maxWidth;
                   return Column(
                     children: [
                       if (!_focusMode || !ready)
                         _PlayerHeader(title: ready ? state.title : 'پلیر GR8'),
                       Expanded(
-                        child: Padding(
-                          padding: EdgeInsets.all(wide && !_focusMode ? 22 : 0),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(
-                              wide && !_focusMode ? 20 : 0,
-                            ),
-                            child: MouseRegion(
-                              onHover: (_) => _reveal(),
-                              child: Stack(
-                                fit: StackFit.expand,
-                                children: [
-                                  if (ready)
-                                    Center(
-                                      child: AspectRatio(
-                                        aspectRatio:
-                                            frame.aspectRatio.isFinite &&
-                                                frame.aspectRatio > 0
-                                            ? frame.aspectRatio
-                                                  .clamp(0.25, 4)
-                                                  .toDouble()
-                                            : 16 / 9,
-                                        child: Stack(
-                                          fit: StackFit.expand,
-                                          children: [
-                                            widget.surface,
-                                            IgnorePointer(
-                                              child: Padding(
-                                                padding: const EdgeInsets.all(
-                                                  14,
-                                                ),
-                                                child: AnimatedAlign(
-                                                  alignment:
-                                                      _positions[_watermarkPosition],
-                                                  duration: const Duration(
-                                                    milliseconds: 350,
-                                                  ),
-                                                  child: DecoratedBox(
-                                                    decoration: BoxDecoration(
-                                                      color: Colors.black
-                                                          .withValues(
-                                                            alpha: 0.35,
-                                                          ),
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                            5,
-                                                          ),
-                                                    ),
-                                                    child: Padding(
-                                                      padding:
-                                                          const EdgeInsets.all(
-                                                            6,
-                                                          ),
-                                                      child: Text(
-                                                        state.watermark,
-                                                        maxLines: 1,
-                                                        overflow: TextOverflow
-                                                            .ellipsis,
-                                                        style: const TextStyle(
-                                                          color: Colors.white70,
-                                                          fontSize: 12,
-                                                        ),
-                                                      ),
-                                                    ),
-                                                  ),
-                                                ),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ),
-                                  if (ready)
-                                    GestureDetector(
-                                      behavior: HitTestBehavior.translucent,
-                                      onTap: _reveal,
-                                      onDoubleTapDown: (details) {
-                                        final box = context.findRenderObject();
-                                        if (box is RenderBox) {
-                                          _skip(
-                                            details.localPosition.dx <
-                                                    box.size.width / 2
-                                                ? -10
-                                                : 10,
-                                          );
-                                        }
-                                      },
-                                      onDoubleTap: () {},
-                                    ),
-                                  if (ready && frame.buffering)
-                                    const Center(
-                                      child: CircularProgressIndicator(),
-                                    ),
-                                  if (!ready)
-                                    Center(
-                                      child: _PlaybackNotice(
-                                        state: state,
-                                        onRetry: widget.onRetry,
-                                      ),
-                                    ),
-                                  if (ready && _controls && !compact)
-                                    Align(
-                                      alignment: Alignment.bottomCenter,
-                                      child: _deck(state),
-                                    ),
-                                  if (ready && _focusMode && _controls)
-                                    Align(
-                                      alignment: Alignment.topLeft,
-                                      child: IconButton(
-                                        tooltip: 'خروج از حالت تمرکز',
-                                        color: Colors.white,
-                                        onPressed: _toggleFocus,
-                                        icon: const Gr8Icon(Gr8Glyph.x),
-                                      ),
-                                    ),
-                                ],
+                        child: !ready
+                            ? Center(
+                                child: _PlaybackNotice(
+                                  state: state,
+                                  onRetry: widget.onRetry,
+                                ),
+                              )
+                            : Align(
+                                alignment: portrait && !_focusMode
+                                    ? Alignment.topCenter
+                                    : Alignment.center,
+                                child: _stage(state),
                               ),
-                            ),
-                          ),
-                        ),
                       ),
-                      if (ready && _controls && compact) _deck(state),
                     ],
                   );
                 },
@@ -350,31 +246,120 @@ class _PlayerExperienceState extends State<PlayerExperience> {
     );
   }
 
+  Widget _stage(PlaybackState state) {
+    final frame = state.frame;
+    final aspect = frame.aspectRatio.isFinite && frame.aspectRatio > 0
+        ? frame.aspectRatio.clamp(0.25, 4).toDouble()
+        : 16 / 9;
+    return AspectRatio(
+      aspectRatio: aspect,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          return MouseRegion(
+            onHover: (_) => _reveal(),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                widget.surface,
+                GestureDetector(
+                  behavior: HitTestBehavior.translucent,
+                  onTap: _reveal,
+                  onDoubleTapDown: (details) {
+                    _skip(
+                      details.localPosition.dx < constraints.maxWidth / 2
+                          ? -10
+                          : 10,
+                    );
+                  },
+                  onDoubleTap: () {},
+                ),
+                // Keep the entire watermark above the transport, including
+                // while seeking or changing focus mode.
+                Positioned.fill(
+                  bottom: constraints.maxHeight * 0.48,
+                  child: IgnorePointer(
+                    child: Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: AnimatedAlign(
+                        alignment: _positions[_watermarkPosition],
+                        duration: const Duration(milliseconds: 350),
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.35),
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.all(4),
+                            child: Text(
+                              state.watermark,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Colors.white70,
+                                fontSize: 11,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                if (frame.buffering)
+                  const Center(child: CircularProgressIndicator())
+                else if (_controls && !frame.playing)
+                  Center(
+                    child: IconButton(
+                      tooltip: 'شروع یا ادامه پخش',
+                      onPressed: widget.onToggle,
+                      style: IconButton.styleFrom(
+                        backgroundColor: Colors.black54,
+                        minimumSize: const Size.square(48),
+                      ),
+                      icon: const Gr8Icon(
+                        Gr8Glyph.play,
+                        color: Colors.white,
+                        size: 26,
+                      ),
+                    ),
+                  ),
+                if (_controls)
+                  Align(
+                    alignment: Alignment.bottomCenter,
+                    child: _deck(state),
+                  ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
   Widget _deck(PlaybackState state) => Focus(
     onFocusChange: (focused) {
       _deckFocused = focused;
       _schedule();
     },
-    child: Padding(
-      padding: const EdgeInsets.all(8),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 1050),
-        child: PlayerControls(
-          title: state.title,
-          position: state.frame.position,
-          duration: state.frame.duration,
-          playing: state.frame.playing,
-          rate: state.frame.rate,
-          volume: state.frame.volume,
-          onToggle: widget.onToggle,
-          onSeek: widget.onSeek,
-          onRate: widget.onRate,
-          onVolume: widget.onVolume,
-          onFocus: _toggleFocus,
-          resume: state.resume,
-          onResume: widget.onResume,
-        ),
-      ),
+    child: PlayerControls(
+      position: state.frame.position,
+      duration: state.frame.duration,
+      buffer: state.frame.buffer,
+      playing: state.frame.playing,
+      rate: state.frame.rate,
+      volume: state.frame.volume,
+      onToggle: widget.onToggle,
+      onSeek: widget.onSeek,
+      onRate: widget.onRate,
+      onVolume: widget.onVolume,
+      onFocus: _toggleFocus,
+      focusMode: _focusMode,
+      resume: state.resume,
+      onResume: widget.onResume,
+      onInteraction: (active) {
+        _interacting = active;
+        _schedule();
+      },
     ),
   );
 }
@@ -436,7 +421,7 @@ class _PlaybackNotice extends StatelessWidget {
             style: TextStyle(color: Colors.white),
           ),
         ] else ...[
-          const Gr8Icon(Gr8Glyph.lock, size: 32, color: BrandColors.accent),
+          const Gr8Icon(Gr8Glyph.lock, size: 32, color: BrandColors.darkAccent),
           const SizedBox(height: 16),
           Text(
             switch (state.problem) {

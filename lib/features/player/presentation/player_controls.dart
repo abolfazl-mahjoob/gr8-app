@@ -1,12 +1,14 @@
+import 'dart:ui' show FontFeature;
+
 import 'package:flutter/material.dart';
 
 import '../../../design_system/components/gr8_icon.dart';
 import '../../../design_system/tokens/brand_colors.dart';
 
-/// Presentation-only control deck. Media and credentials never enter widgets.
-class PlayerControls extends StatelessWidget {
+/// Thin, content-first transport. The slider previews locally and only
+/// commits a drag once; protected playback never receives a flood of seeks.
+class PlayerControls extends StatefulWidget {
   const PlayerControls({
-    required this.title,
     required this.position,
     required this.duration,
     required this.playing,
@@ -15,217 +17,287 @@ class PlayerControls extends StatelessWidget {
     required this.onSeek,
     required this.onRate,
     required this.onFocus,
+    this.buffer = Duration.zero,
     this.volume = 100,
     this.onVolume,
     this.resume,
     this.onResume,
+    this.focusMode = false,
+    this.onInteraction,
     super.key,
   });
 
-  final String title;
   final Duration position;
   final Duration duration;
+  final Duration buffer;
   final bool playing;
   final double rate;
+  final double volume;
+  final Duration? resume;
+  final bool focusMode;
   final VoidCallback onToggle;
   final ValueChanged<Duration> onSeek;
   final ValueChanged<double> onRate;
-  final VoidCallback onFocus;
-  final double volume;
   final ValueChanged<double>? onVolume;
-  final Duration? resume;
+  final VoidCallback onFocus;
   final VoidCallback? onResume;
+  final ValueChanged<bool>? onInteraction;
 
-  String _time(Duration value) {
-    final seconds = value.inSeconds.clamp(0, 359999);
+  @override
+  State<PlayerControls> createState() => _PlayerControlsState();
+}
+
+class _PlayerControlsState extends State<PlayerControls> {
+  double? _drag;
+  double? _hover;
+  bool _menuOpen = false;
+  final _menu = MenuController();
+
+  String _time(double milliseconds) {
+    final seconds = (milliseconds / 1000).floor().clamp(0, 359999);
     final hours = seconds ~/ 3600;
     final minutes = (seconds ~/ 60 % 60).toString().padLeft(2, '0');
     final rest = (seconds % 60).toString().padLeft(2, '0');
     return hours == 0 ? '$minutes:$rest' : '$hours:$minutes:$rest';
   }
 
+  void _hold() => widget.onInteraction?.call(_menuOpen || _drag != null);
+
+  void _seek(double milliseconds, double end) {
+    widget.onSeek(
+      Duration(milliseconds: milliseconds.clamp(0, end).round()),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final end = duration.inMilliseconds.clamp(1, 359999000).toDouble();
-    final current = position.inMilliseconds.clamp(0, end).toDouble();
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: BrandColors.ink.withValues(alpha: 0.96),
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: BrandColors.darkLine),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
-        child: Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.dark(
-              primary: BrandColors.accent,
-              surface: BrandColors.ink,
-              onSurface: Colors.white,
-            ),
+    final end = widget.duration.inMilliseconds.clamp(1, 359999000).toDouble();
+    final current = widget.position.inMilliseconds.clamp(0, end).toDouble();
+    final value = (_drag ?? current).clamp(0, end).toDouble();
+    final buffer = widget.buffer.inMilliseconds.clamp(value, end).toDouble();
+    final enabled = widget.duration > Duration.zero;
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Colors.transparent, Color(0xE6000000)],
           ),
-          child: DefaultTextStyle.merge(
-            style: const TextStyle(color: Colors.white),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    const Gr8Icon(Gr8Glyph.play, color: BrandColors.accent),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 2, 8, 4),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final narrow = constraints.maxWidth < 560;
+              final tiny = constraints.maxWidth < 300;
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SizedBox(
+                    height: 24,
+                    child: MouseRegion(
+                      onHover: (event) {
+                        final fraction = ((event.localPosition.dx - 12) /
+                                (constraints.maxWidth - 24).clamp(1, 10000))
+                            .clamp(0.0, 1.0);
+                        setState(() => _hover = fraction * end);
+                      },
+                      onExit: (_) => setState(() => _hover = null),
+                      child: SliderTheme(
+                        data: SliderTheme.of(context).copyWith(
+                          trackHeight: 3,
+                          activeTrackColor: BrandColors.primary,
+                          inactiveTrackColor: Colors.white24,
+                          secondaryActiveTrackColor: Colors.white54,
+                          thumbColor: BrandColors.darkAccent,
+                          thumbShape: const RoundSliderThumbShape(
+                            enabledThumbRadius: 5,
+                          ),
+                          overlayShape: const RoundSliderOverlayShape(
+                            overlayRadius: 12,
+                          ),
+                          showValueIndicator: ShowValueIndicator.always,
+                          valueIndicatorColor: BrandColors.ink,
+                          valueIndicatorTextStyle: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 12,
+                          ),
+                        ),
+                        child: Slider(
+                          key: const Key('player-seek'),
+                          value: value,
+                          max: end,
+                          secondaryTrackValue: buffer,
+                          label: _time(value),
+                          onChangeStart: enabled
+                              ? (next) {
+                                  setState(() => _drag = next);
+                                  _hold();
+                                }
+                              : null,
+                          onChanged: enabled
+                              ? (next) {
+                                  if (_drag == null) {
+                                    _seek(next, end);
+                                  } else {
+                                    setState(() => _drag = next);
+                                  }
+                                }
+                              : null,
+                          onChangeEnd: enabled
+                              ? (next) {
+                                  setState(() => _drag = null);
+                                  _seek(next, end);
+                                  _hold();
+                                }
+                              : null,
+                        ),
                       ),
                     ),
-                    const Text('GR8', style: TextStyle(letterSpacing: 2)),
-                  ],
-                ),
-                Directionality(
-                  textDirection: TextDirection.ltr,
-                  child: Slider(
-                    key: const Key('player-seek'),
-                    value: current,
-                    max: end,
-                    activeColor: BrandColors.accent,
-                    inactiveColor: BrandColors.darkLine,
-                    onChanged: duration > Duration.zero
-                        ? (value) =>
-                              onSeek(Duration(milliseconds: value.round()))
-                        : null,
                   ),
-                ),
-                Directionality(
-                  textDirection: TextDirection.ltr,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [Text(_time(position)), Text(_time(duration))],
-                  ),
-                ),
-                if (resume != null &&
-                    onResume != null &&
-                    duration > Duration.zero)
-                  TextButton(
-                    onPressed: onResume,
-                    child: const Text('ادامه از آخرین موقعیت'),
-                  ),
-                const SizedBox(height: 4),
-                Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 4,
-                  runSpacing: 4,
-                  children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
+                  SizedBox(
+                    height: 48,
+                    child: Row(
                       children: [
                         _PlayerButton(
                           tooltip: '۱۰ ثانیه عقب',
                           glyph: Gr8Glyph.rotateCcw,
                           skip: true,
-                          onPressed: () => onSeek(
-                            Duration(
-                              milliseconds: (current - 10000)
-                                  .clamp(0, end)
-                                  .round(),
-                            ),
-                          ),
+                          onPressed: enabled
+                              ? () => _seek(current - 10000, end)
+                              : null,
                         ),
                         _PlayerButton(
-                          tooltip: playing ? 'مکث' : 'پخش',
-                          glyph: playing ? Gr8Glyph.pause : Gr8Glyph.play,
-                          onPressed: onToggle,
+                          tooltip: widget.playing ? 'مکث' : 'پخش',
+                          glyph: widget.playing ? Gr8Glyph.pause : Gr8Glyph.play,
+                          onPressed: widget.onToggle,
                           primary: true,
                         ),
                         _PlayerButton(
                           tooltip: '۱۰ ثانیه جلو',
                           glyph: Gr8Glyph.rotateCw,
                           skip: true,
-                          onPressed: () => onSeek(
-                            Duration(
-                              milliseconds: (current + 10000)
-                                  .clamp(0, end)
-                                  .round(),
-                            ),
-                          ),
+                          onPressed: enabled
+                              ? () => _seek(current + 10000, end)
+                              : null,
                         ),
-                      ],
-                    ),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        PopupMenuButton<double>(
-                          tooltip: 'سرعت پخش',
-                          initialValue: rate,
-                          onSelected: onRate,
-                          itemBuilder: (_) => [
-                            for (final speed in [
-                              0.5,
-                              0.75,
-                              1.0,
-                              1.25,
-                              1.5,
-                              1.75,
-                              2.0,
-                            ])
-                              PopupMenuItem(
-                                value: speed,
-                                child: Text('${speed}x'),
-                              ),
-                          ],
-                          child: Padding(
-                            padding: const EdgeInsets.all(14),
-                            child: Text('${rate}x'),
-                          ),
-                        ),
-                        if (onVolume != null)
-                          PopupMenuButton<double>(
-                            tooltip: 'صدا',
-                            initialValue: volume,
-                            onSelected: onVolume,
-                            itemBuilder: (_) => [
-                              for (final level in [
-                                0.0,
-                                25.0,
-                                50.0,
-                                75.0,
-                                100.0,
-                              ])
-                                PopupMenuItem(
-                                  value: level,
-                                  child: Text('${level.round()}%'),
+                        Expanded(
+                          child: tiny
+                              ? const SizedBox()
+                              : FittedBox(
+                                  alignment: Alignment.centerLeft,
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    '${_time(_drag ?? _hover ?? current)} / '
+                                    '${_time(widget.duration.inMilliseconds.toDouble())}',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 11,
+                                      fontFeatures: [FontFeature.tabularFigures()],
+                                    ),
+                                  ),
                                 ),
-                            ],
-                            child: Padding(
-                              padding: const EdgeInsets.all(12),
-                              child: Gr8Icon(
-                                volume == 0
-                                    ? Gr8Glyph.volumeX
-                                    : Gr8Glyph.volume2,
-                                color: Colors.white,
-                              ),
+                        ),
+                        if (!narrow && widget.onVolume != null)
+                          _PlayerButton(
+                            tooltip: widget.volume == 0 ? 'فعال‌کردن صدا' : 'قطع صدا',
+                            glyph: widget.volume == 0
+                                ? Gr8Glyph.volumeX
+                                : Gr8Glyph.volume2,
+                            onPressed: () => widget.onVolume!(
+                              widget.volume == 0 ? 100 : 0,
                             ),
                           ),
+                        _settings(),
                         _PlayerButton(
-                          tooltip: 'حالت تمرکز',
-                          glyph: Gr8Glyph.maximize,
-                          onPressed: onFocus,
+                          tooltip: widget.focusMode
+                              ? 'خروج از حالت تمرکز'
+                              : 'حالت تمرکز',
+                          glyph: widget.focusMode
+                              ? Gr8Glyph.minimize
+                              : Gr8Glyph.maximize,
+                          onPressed: widget.onFocus,
                         ),
                       ],
                     ),
-                  ],
-                ),
-              ],
-            ),
+                  ),
+                ],
+              );
+            },
           ),
         ),
       ),
     );
   }
+
+  Widget _settings() => MenuAnchor(
+    controller: _menu,
+    style: const MenuStyle(
+      backgroundColor: WidgetStatePropertyAll(BrandColors.ink),
+      surfaceTintColor: WidgetStatePropertyAll(Colors.transparent),
+    ),
+    onOpen: () {
+      _menuOpen = true;
+      _hold();
+    },
+    onClose: () {
+      _menuOpen = false;
+      _hold();
+    },
+    menuChildren: [
+      SubmenuButton(
+        leadingIcon: const Gr8Icon(Gr8Glyph.play),
+        menuChildren: [
+          for (final rate in [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0])
+            MenuItemButton(
+              leadingIcon: SizedBox(
+                width: 20,
+                child: rate == widget.rate
+                    ? const Gr8Icon(Gr8Glyph.check, color: BrandColors.darkAccent)
+                    : null,
+              ),
+              onPressed: () => widget.onRate(rate),
+              child: Text('${rate}x'),
+            ),
+        ],
+        child: Text('سرعت پخش · ${widget.rate}x'),
+      ),
+      if (widget.onVolume != null)
+        SubmenuButton(
+          leadingIcon: const Gr8Icon(Gr8Glyph.volume2),
+          menuChildren: [
+            for (final volume in [0.0, 25.0, 50.0, 75.0, 100.0])
+              MenuItemButton(
+                leadingIcon: SizedBox(
+                  width: 20,
+                  child: volume == widget.volume
+                      ? const Gr8Icon(Gr8Glyph.check, color: BrandColors.darkAccent)
+                      : null,
+                ),
+                onPressed: () => widget.onVolume!(volume),
+                child: Text('${volume.round()}%'),
+              ),
+          ],
+          child: Text('صدا · ${widget.volume.round()}٪'),
+        ),
+      if (widget.resume != null &&
+          widget.onResume != null &&
+          widget.duration > Duration.zero)
+        MenuItemButton(
+          leadingIcon: const Gr8Icon(Gr8Glyph.refreshCw),
+          onPressed: widget.onResume,
+          child: const Text('ادامه از آخرین موقعیت'),
+        ),
+    ],
+    builder: (context, controller, child) => _PlayerButton(
+      tooltip: 'تنظیمات پخش',
+      glyph: Gr8Glyph.settings2,
+      onPressed: () => controller.isOpen ? controller.close() : controller.open(),
+    ),
+  );
 }
 
 class _PlayerButton extends StatelessWidget {
@@ -239,37 +311,38 @@ class _PlayerButton extends StatelessWidget {
 
   final String tooltip;
   final Gr8Glyph glyph;
-  final bool skip;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
   final bool primary;
+  final bool skip;
 
   @override
   Widget build(BuildContext context) => IconButton(
     tooltip: tooltip,
     onPressed: onPressed,
     style: IconButton.styleFrom(
-      minimumSize: const Size(48, 48),
-      backgroundColor: primary ? BrandColors.accent : Colors.transparent,
-      foregroundColor: primary ? BrandColors.ink : Colors.white,
+      minimumSize: const Size.square(48),
+      maximumSize: const Size.square(48),
+      padding: EdgeInsets.zero,
+      foregroundColor: Colors.white,
+      focusColor: BrandColors.primary.withValues(alpha: 0.3),
     ),
-    icon: Stack(
-      alignment: Alignment.center,
-      children: [
-        Gr8Icon(
-          glyph,
-          size: 23,
-          color: primary ? BrandColors.ink : Colors.white,
-        ),
-        if (skip)
-          const Text(
-            '10',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 8,
-              fontWeight: FontWeight.w700,
+    icon: Opacity(
+      opacity: onPressed == null ? 0.35 : 1,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Gr8Icon(glyph, size: primary ? 25 : 20, color: Colors.white),
+          if (skip)
+            const Text(
+              '10',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 8,
+                fontWeight: FontWeight.w700,
+              ),
             ),
-          ),
-      ],
+        ],
+      ),
     ),
   );
 }

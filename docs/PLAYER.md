@@ -57,6 +57,25 @@ controls unavailable until a tested policy and capability are established.
 The authorized source must enforce byte limits while reading, not only after
 allocation, and cancel every outstanding operation on close.
 
+## Owner-approved visual direction
+
+Use the compact overlay wireframe approved in the design discussion: thin
+timeline and single control row inside the real video rectangle, no duplicate
+title or separate control card. White transport, blue progress from the GR8
+palette; no yellow emphasis. Touch targets stay 48 logical pixels. Settings
+use anchored submenus, not an expanding panel. Expose actual buffer position,
+local scrub preview and one seek per drag; hover previews time only until
+an authorized thumbnail contract exists. Focus stays on the same video
+surface and watermark. Portrait starts with video below the existing header;
+landscape, desktop and TV fit the video to the available viewport.
+
+Quality/ABR, subtitle tracks, chapter markers and thumbnail images remain
+capability-gated; never simulate these in the shipped player. Visual acceptance
+of rendered Flutter screenshots is still required. Prior exact CI
+47912230433 and native build 47912230211 passed at 20b864c, including the
+headless AES-128/rotating-key seek probe on Linux. No change to encryption,
+authorization, SDK contract or deployment in this visual iteration.
+
 ## Remaining work / acceptance
 
 1. Reconcile secure transport with approved native projection; verify no

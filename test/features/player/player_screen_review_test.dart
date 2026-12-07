@@ -58,6 +58,7 @@ void main() {
       frame: PlaybackFrame(
         position: Duration(seconds: 22),
         duration: Duration(minutes: 8),
+        buffer: Duration(minutes: 3),
         rate: 1.25,
       ),
       resume: Duration(seconds: 22),
@@ -78,6 +79,11 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(1440, 900));
     await tester.pumpAndSettle();
     await save('03-desktop');
+    await tester.tap(find.byTooltip('تنظیمات پخش'));
+    await tester.pumpAndSettle();
+    await save('07-settings');
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
     await tester.binding.setSurfaceSize(const Size(844, 390));
     await tester.pumpAndSettle();
     await save('04-landscape');

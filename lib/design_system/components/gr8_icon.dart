@@ -15,6 +15,8 @@ enum Gr8Glyph {
   rotateCcw,
   rotateCw,
   maximize,
+  minimize,
+  settings2,
   volume2,
   volumeX,
   check,
@@ -164,6 +166,30 @@ class _LucidePainter extends CustomPainter {
             ..lineTo(3, 16),
           paint,
         );
+      case Gr8Glyph.minimize:
+        canvas.drawPath(
+          Path()
+            ..moveTo(3, 8)
+            ..lineTo(8, 8)
+            ..lineTo(8, 3)
+            ..moveTo(16, 3)
+            ..lineTo(16, 8)
+            ..lineTo(21, 8)
+            ..moveTo(21, 16)
+            ..lineTo(16, 16)
+            ..lineTo(16, 21)
+            ..moveTo(8, 21)
+            ..lineTo(8, 16)
+            ..lineTo(3, 16),
+          paint,
+        );
+      case Gr8Glyph.settings2:
+        canvas.drawLine(const Offset(4, 7), const Offset(9, 7), paint);
+        canvas.drawLine(const Offset(15, 7), const Offset(20, 7), paint);
+        canvas.drawCircle(const Offset(12, 7), 3, paint);
+        canvas.drawLine(const Offset(4, 17), const Offset(15, 17), paint);
+        canvas.drawLine(const Offset(20, 17), const Offset(21, 17), paint);
+        canvas.drawCircle(const Offset(17, 17), 3, paint);
       case Gr8Glyph.volume2:
       case Gr8Glyph.volumeX:
         canvas.drawPath(

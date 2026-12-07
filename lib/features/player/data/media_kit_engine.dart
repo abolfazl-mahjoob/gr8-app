@@ -22,6 +22,7 @@ final class MediaKitEngine implements PlaybackDriver {
     _subscriptions.addAll([
       stream.position.listen((_) => _emit()),
       stream.duration.listen((_) => _emit()),
+      stream.buffer.listen((_) => _emit()),
       stream.playing.listen((_) => _emit()),
       stream.buffering.listen((_) => _emit()),
       stream.completed.listen((_) => _emit()),
@@ -51,6 +52,7 @@ final class MediaKitEngine implements PlaybackDriver {
   PlaybackFrame get frame => PlaybackFrame(
     position: _player.state.position,
     duration: _player.state.duration,
+    buffer: _player.state.buffer,
     playing: _player.state.playing,
     buffering: _player.state.buffering,
     completed: _player.state.completed,

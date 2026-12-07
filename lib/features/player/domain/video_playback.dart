@@ -25,6 +25,7 @@ final class PlaybackFrame {
   const PlaybackFrame({
     this.position = Duration.zero,
     this.duration = Duration.zero,
+    this.buffer = Duration.zero,
     this.playing = false,
     this.buffering = false,
     this.completed = false,
@@ -35,6 +36,7 @@ final class PlaybackFrame {
 
   final Duration position;
   final Duration duration;
+  final Duration buffer;
   final bool playing;
   final bool buffering;
   final bool completed;

@@ -16,7 +16,6 @@ void main() {
       MaterialApp(
         home: Scaffold(
           body: PlayerControls(
-            title: 'GR8 lesson',
             position: const Duration(seconds: 3),
             duration: const Duration(seconds: 8),
             playing: false,
@@ -36,5 +35,8 @@ void main() {
     await tester.tap(find.byTooltip('پخش'));
     expect(toggled, isTrue);
     expect(tester.takeException(), isNull);
+    await tester.tap(find.byTooltip('تنظیمات پخش'));
+    await tester.pumpAndSettle();
+    expect(find.text('سرعت پخش · 1.0x'), findsOneWidget);
   });
 }
