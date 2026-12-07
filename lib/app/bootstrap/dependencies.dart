@@ -9,6 +9,7 @@ import '../../features/auth/data/sdk_identity_gateway.dart';
 import '../../features/auth/presentation/identity_bloc.dart';
 import '../../features/discovery/domain/discovery.dart';
 import '../../features/library/domain/library.dart';
+import '../../features/player/domain/video_playback.dart';
 import '../router/app_router.dart';
 import '../router/learner_destinations.dart';
 
@@ -18,6 +19,7 @@ void configureDependencies({
   IdentityRepository? identity,
   DiscoverySource discovery = const UnavailableDiscoverySource(),
   LibrarySource library = const UnavailableLibrarySource(),
+  VideoPlaybackAccess? playback,
   String apiOrigin = const String.fromEnvironment('GR8_API_ORIGIN'),
 }) {
   if (identity == null && apiOrigin.isNotEmpty) {
@@ -45,6 +47,7 @@ void configureDependencies({
   final features = LearnerFeatures(
     discovery: discovery is! UnavailableDiscoverySource,
     library: library is! UnavailableLibrarySource,
+    video: playback != null && library is! UnavailableLibrarySource,
   );
   services.registerSingleton<LearnerFeatures>(features);
   final bloc = IdentityBloc(identity)..add(const IdentityStarted());
@@ -58,7 +61,7 @@ void configureDependencies({
     dispose: (refresh) => refresh.dispose(),
   );
   services.registerLazySingleton<GoRouter>(
-    () => createRouter(bloc, refresh, discovery, library, features),
+    () => createRouter(bloc, refresh, discovery, library, features, playback: playback),
     dispose: (router) => router.dispose(),
   );
 }

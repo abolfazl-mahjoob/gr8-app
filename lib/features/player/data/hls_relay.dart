@@ -110,27 +110,38 @@ final class HlsRelay {
     var variant = false;
     var segment = false;
     var encrypted = false;
+    var master = false;
+    var media = false;
+    var ended = false;
     for (final line in lines.skip(1)) {
       if (line.isEmpty) continue;
+      if (ended) throw const PlaybackFailure(PlaybackProblem.invalidMedia);
       if (line.startsWith('#EXT-X-STREAM-INF:')) {
-        if (variant || segment || line.contains('URI=')) {
+        if (variant || segment || media || line.contains('URI=')) {
           throw const PlaybackFailure(PlaybackProblem.invalidMedia);
         }
+        master = true;
         variant = true;
       } else if (line.startsWith('#EXT-X-KEY:')) {
         final key = RegExp(
           r'^#EXT-X-KEY:METHOD=AES-128,URI="([^"]+)",IV=0x[0-9a-fA-F]{32}$',
         ).firstMatch(line);
-        if (key == null) {
+        if (key == null || master || variant || segment || encrypted) {
           throw const PlaybackFailure(PlaybackProblem.invalidMedia);
         }
         add(key.group(1)!, PlaybackObjectKind.key);
+        media = true;
         encrypted = true;
       } else if (line.startsWith('#EXTINF:')) {
         if (!encrypted || segment || variant) {
           throw const PlaybackFailure(PlaybackProblem.invalidMedia);
         }
         segment = true;
+      } else if (line == '#EXT-X-ENDLIST') {
+        if (!media || segment || encrypted) {
+          throw const PlaybackFailure(PlaybackProblem.invalidMedia);
+        }
+        ended = true;
       } else if (line.startsWith('#')) {
         if (!RegExp(
           r'^#EXT-X-(VERSION:[0-9]+|TARGETDURATION:[0-9]+|MEDIA-SEQUENCE:[0-9]+|PLAYLIST-TYPE:VOD|INDEPENDENT-SEGMENTS|ENDLIST)$',
@@ -143,12 +154,15 @@ final class HlsRelay {
       } else if (segment && line.endsWith('.ts')) {
         add(line, PlaybackObjectKind.segment);
         segment = false;
+        encrypted = false;
       } else {
         throw const PlaybackFailure(PlaybackProblem.invalidMedia);
       }
     }
     if (variant ||
         segment ||
+        encrypted ||
+        (media && !ended) ||
         additions.isEmpty ||
         _objects.length + additions.length > 100000) {
       throw const PlaybackFailure(PlaybackProblem.invalidMedia);

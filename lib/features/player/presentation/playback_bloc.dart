@@ -1,0 +1,298 @@
+import 'dart:async';
+import 'dart:math';
+
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../library/domain/library.dart';
+import '../../library/domain/library_validation.dart';
+import '../data/hls_relay.dart';
+import '../data/playback_driver.dart';
+import '../domain/playback.dart';
+import '../domain/video_playback.dart';
+
+enum PlaybackStage { loading, ready, blocked }
+
+final class PlaybackState {
+  const PlaybackState(
+    this.stage, {
+    this.title = '',
+    this.watermark = '',
+    this.frame = const PlaybackFrame(),
+    this.resume,
+    this.problem,
+  });
+
+  final PlaybackStage stage;
+  final String title;
+  final String watermark;
+  final PlaybackFrame frame;
+  final Duration? resume;
+  final PlaybackProblem? problem;
+}
+
+/// Owns a single route-scoped session, not a global player. Once blocked,
+/// never reopens; a fresh user action must reauthorize through a new instance.
+final class PlaybackBloc extends Cubit<PlaybackState> {
+  PlaybackBloc({
+    required LibrarySource library,
+    required VideoPlaybackAccess access,
+    required LessonRef lesson,
+    required PlaybackDriver Function() driver,
+  }) : _library = library,
+       _access = access,
+       _lesson = lesson,
+       _createDriver = driver,
+       super(const PlaybackState(PlaybackStage.loading));
+
+  final LibrarySource _library;
+  final VideoPlaybackAccess _access;
+  final LessonRef _lesson;
+  final PlaybackDriver Function() _createDriver;
+  AuthorizedPlaybackSource? _source;
+  HlsRelay? _relay;
+  PlaybackDriver? _driver;
+  StreamSubscription<PlaybackProblem>? _invalidations;
+  StreamSubscription<PlaybackFrame>? _frames;
+  StreamSubscription<void>? _failures;
+  Timer? _timer;
+  Future<void>? _releaseFuture;
+  bool _started = false;
+  bool _terminal = false;
+  bool _renewing = false;
+  bool _command = false;
+  String _title = '';
+  Duration? _resume;
+  final _renewLead = Duration(seconds: 45 + Random.secure().nextInt(31));
+
+  PlaybackDriver? get driver =>
+      state.stage == PlaybackStage.ready ? _driver : null;
+
+  bool get _valid =>
+      !_terminal &&
+      _source != null &&
+      DateTime.now().isBefore(_source!.expiresAt);
+
+  String _watermark(AuthorizedPlaybackSource source) {
+    final value = source.watermark.trim();
+    if (value.isEmpty ||
+        value.runes.length > 100 ||
+        value.runes.any((rune) => rune < 32 || rune == 127)) {
+      throw const PlaybackFailure(PlaybackProblem.invalidMedia);
+    }
+    return value;
+  }
+
+  Future<void> start() async {
+    if (_started || _terminal) return;
+    _started = true;
+    try {
+      final detail = LibraryValidation.lessonDetail(
+        _lesson,
+        await _library.readLesson(_lesson),
+      );
+      if (_terminal) return;
+      if (detail.access != LibraryAccess.allowed) {
+        throw PlaybackFailure(
+          detail.access == LibraryAccess.expired
+              ? PlaybackProblem.expired
+              : PlaybackProblem.denied,
+        );
+      }
+      final lesson = detail.lesson!;
+      if (lesson.kind != LessonKind.video) {
+        throw const PlaybackFailure(PlaybackProblem.invalidMedia);
+      }
+      _title = lesson.title;
+      final resume = detail.resumePositionSeconds ?? 0;
+      if (resume > 0) _resume = Duration(seconds: resume);
+      final session = await _access.authorize(_lesson);
+      if (_terminal) {
+        await session.source.close();
+        return;
+      }
+      _source = session.source;
+      if (session.lesson != _lesson || !_valid) {
+        throw const PlaybackFailure(PlaybackProblem.denied);
+      }
+      _watermark(session.source);
+      _invalidations = session.source.invalidations.listen(
+        (problem) => unawaited(block(problem)),
+        onError: (Object _) => unawaited(block(PlaybackProblem.unavailable)),
+        onDone: () => unawaited(block(PlaybackProblem.unavailable)),
+      );
+      _timer = Timer.periodic(
+        const Duration(seconds: 1),
+        (_) => unawaited(_tick()),
+      );
+      final relay = await HlsRelay.start(session.source);
+      if (_terminal) {
+        await relay.close();
+        return;
+      }
+      _relay = relay;
+      final engine = _createDriver();
+      _driver = engine;
+      _frames = engine.frames.listen((frame) {
+        if (state.stage == PlaybackStage.ready) _publish(frame);
+      });
+      _failures = engine.failures.listen(
+        (_) => unawaited(block(PlaybackProblem.unavailable)),
+      );
+      await engine.open(relay);
+      if (_terminal) return;
+      _publish(engine.frame);
+    } on PlaybackFailure catch (failure) {
+      await block(failure.problem);
+    } on LibraryFailure catch (failure) {
+      await block(switch (failure.kind) {
+        LibraryError.denied => PlaybackProblem.denied,
+        LibraryError.expired => PlaybackProblem.expired,
+        _ => PlaybackProblem.unavailable,
+      });
+    } catch (_) {
+      await block(PlaybackProblem.unavailable);
+    }
+  }
+
+  void _publish(PlaybackFrame frame) {
+    if (_terminal) return;
+    if (!_valid) {
+      unawaited(block(PlaybackProblem.expired));
+      return;
+    }
+    emit(
+      PlaybackState(
+        PlaybackStage.ready,
+        title: _title,
+        watermark: _watermark(_source!),
+        frame: frame,
+        resume: _resume,
+      ),
+    );
+  }
+
+  Future<void> _tick() async {
+    if (_terminal) return;
+    if (!_valid) {
+      await block(PlaybackProblem.expired);
+      return;
+    }
+    final source = _source!;
+    final previous = source.expiresAt;
+    if (_renewing ||
+        previous.difference(DateTime.now()) > _renewLead) {
+      return;
+    }
+    _renewing = true;
+    try {
+      await source.renew().timeout(const Duration(seconds: 15));
+      if (_terminal) return;
+      if (!_valid || !source.expiresAt.isAfter(previous)) {
+        throw const PlaybackFailure(PlaybackProblem.expired);
+      }
+      _watermark(source);
+      if (state.stage == PlaybackStage.ready) _publish(_driver!.frame);
+    } on PlaybackFailure catch (failure) {
+      await block(failure.problem);
+    } catch (_) {
+      await block(PlaybackProblem.unavailable);
+    } finally {
+      _renewing = false;
+    }
+  }
+
+  Future<void> _perform(
+    Future<void> Function(PlaybackDriver driver) action,
+  ) async {
+    if (_terminal || _command || state.stage != PlaybackStage.ready) return;
+    if (!_valid) {
+      await block(PlaybackProblem.expired);
+      return;
+    }
+    _command = true;
+    try {
+      await action(_driver!);
+    } catch (_) {
+      await block(PlaybackProblem.unavailable);
+    } finally {
+      _command = false;
+    }
+  }
+
+  Future<void> toggle() => _perform((driver) async {
+    if (driver.frame.playing) {
+      await driver.pause();
+    } else {
+      _resume = null;
+      if (driver.frame.completed) await driver.seek(Duration.zero);
+      await driver.play();
+    }
+  });
+
+  Future<void> seek(Duration position) => _perform((driver) async {
+    _resume = null;
+    final end = driver.frame.duration.inMilliseconds;
+    if (end <= 0) return;
+    await driver.seek(
+      Duration(milliseconds: position.inMilliseconds.clamp(0, end).toInt()),
+    );
+  });
+
+  Future<void> resume() => _perform((driver) async {
+    final position = _resume;
+    final end = driver.frame.duration.inMilliseconds;
+    if (position == null || end <= 0) return;
+    _resume = null;
+    await driver.seek(
+      Duration(milliseconds: position.inMilliseconds.clamp(0, end).toInt()),
+    );
+    if (!_terminal && _valid) await driver.play();
+  });
+
+  Future<void> setRate(double rate) => _perform((driver) async {
+    if (rate.isFinite && rate >= 0.5 && rate <= 2) {
+      await driver.setRate(rate);
+    }
+  });
+
+  Future<void> setVolume(double volume) => _perform((driver) async {
+    if (volume.isFinite) await driver.setVolume(volume.clamp(0, 100).toDouble());
+  });
+
+  Future<void> block(PlaybackProblem problem) {
+    if (!_terminal) {
+      _terminal = true;
+      emit(PlaybackState(PlaybackStage.blocked, problem: problem));
+    }
+    return _releaseFuture ??= _release();
+  }
+
+  Future<void> _release() async {
+    _timer?.cancel();
+    await Future.wait([
+      if (_frames != null) _quiet(_frames!.cancel),
+      if (_failures != null) _quiet(_failures!.cancel),
+      if (_invalidations != null) _quiet(_invalidations!.cancel),
+      if (_relay != null)
+        _quiet(_relay!.close)
+      else if (_source != null)
+        _quiet(_source!.close),
+      if (_driver != null) _quiet(_driver!.dispose),
+    ]);
+  }
+
+  Future<void> _quiet(Future<void> Function() action) async {
+    try {
+      await action();
+    } catch (_) {
+      // The visible session is already blocked. Never expose native errors.
+    }
+  }
+
+  @override
+  Future<void> close() async {
+    _terminal = true;
+    await (_releaseFuture ??= _release());
+    await super.close();
+  }
+}

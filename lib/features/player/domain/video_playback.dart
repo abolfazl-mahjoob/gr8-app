@@ -1,0 +1,42 @@
+import '../../library/domain/library.dart';
+import 'playback.dart';
+
+/// Application port. Only the canonical authenticated SDK adapter may supply
+/// a live session. It must own the immutable resource and account binding.
+abstract interface class VideoPlaybackAccess {
+  Future<VideoPlaybackSession> authorize(LessonRef lesson);
+}
+
+final class VideoPlaybackSession {
+  const VideoPlaybackSession({required this.lesson, required this.source});
+
+  final LessonRef lesson;
+  final AuthorizedPlaybackSource source;
+}
+
+/// The invalidation stream is broadcast; close is idempotent and cancels all
+/// outstanding requests. Renew is scoped to the original resource and device.
+abstract interface class AuthorizedPlaybackSource implements PlaybackSource {
+  String get watermark;
+  Future<void> renew();
+}
+
+final class PlaybackFrame {
+  const PlaybackFrame({
+    this.position = Duration.zero,
+    this.duration = Duration.zero,
+    this.playing = false,
+    this.buffering = false,
+    this.completed = false,
+    this.rate = 1,
+    this.volume = 100,
+  });
+
+  final Duration position;
+  final Duration duration;
+  final bool playing;
+  final bool buffering;
+  final bool completed;
+  final double rate;
+  final double volume;
+}

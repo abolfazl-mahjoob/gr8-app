@@ -26,6 +26,23 @@ into this public repository.
 - Dependency lock must be resolved by pinned Flutter; do not merge until
   lockfile, format, analyzer, tests, licenses and affected native builds pass.
 
+## Second slice: immersive experience and lifecycle
+
+- Route and lesson CTA require both the existing Library capability and an
+  explicitly configured authorized playback adapter. Default remains unavailable.
+  The controller re-reads lesson metadata, rejects mismatches/denials, obtains
+  a fresh scoped session, and controls the native engine through one route owner.
+- Renewal is single-flight, jittered 45–75 seconds before expiry; expiry,
+  invalidation, route disposal and backgrounding block the visible surface and
+  release the relay/engine. No raw errors or media credentials in presentation.
+- Adaptive dark video stage, shared brand mark, moving visible watermark,
+  focus mode, timeline/skip/speed/volume, resume, J/L/F keyboard shortcuts,
+  touch reveal and double-tap. Focus mode stays within the Flutter surface;
+  native system fullscreen and TV installed behavior remain unverified.
+- First slice exact Client CI and all five native development targets passed;
+  macOS required an independent dispatch on the same commit. Second slice
+  requires its own CI evidence. The SDK adapter and real HLS tests remain open.
+
 ## Remaining work / acceptance
 
 1. Reconcile secure transport with approved native projection; verify no

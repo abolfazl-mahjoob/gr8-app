@@ -15,6 +15,10 @@ class PlayerControls extends StatelessWidget {
     required this.onSeek,
     required this.onRate,
     required this.onFocus,
+    this.volume = 100,
+    this.onVolume,
+    this.resume,
+    this.onResume,
     super.key,
   });
 
@@ -27,6 +31,10 @@ class PlayerControls extends StatelessWidget {
   final ValueChanged<Duration> onSeek;
   final ValueChanged<double> onRate;
   final VoidCallback onFocus;
+  final double volume;
+  final ValueChanged<double>? onVolume;
+  final Duration? resume;
+  final VoidCallback? onResume;
 
   String _time(Duration value) {
     final seconds = value.inSeconds.clamp(0, 359999);
@@ -98,6 +106,8 @@ class PlayerControls extends StatelessWidget {
                     children: [Text(_time(position)), Text(_time(duration))],
                   ),
                 ),
+                if (resume != null && onResume != null && duration > Duration.zero)
+                  TextButton(onPressed: onResume, child: const Text('ادامه از آخرین موقعیت')),
                 const SizedBox(height: 4),
                 Wrap(
                   alignment: WrapAlignment.spaceBetween,
@@ -167,6 +177,20 @@ class PlayerControls extends StatelessWidget {
                             child: Text('${rate}x'),
                           ),
                         ),
+                        if (onVolume != null)
+                          PopupMenuButton<double>(
+                            tooltip: 'صدا',
+                            initialValue: volume,
+                            onSelected: onVolume,
+                            itemBuilder: (_) => [
+                              for (final level in [0.0, 25.0, 50.0, 75.0, 100.0])
+                                PopupMenuItem(value: level, child: Text('${level.round()}%')),
+                            ],
+                            child: const Padding(
+                              padding: EdgeInsets.all(12),
+                              child: Icon(Icons.volume_up_outlined),
+                            ),
+                          ),
                         _PlayerButton(
                           tooltip: 'حالت تمرکز',
                           icon: Icons.fullscreen_rounded,

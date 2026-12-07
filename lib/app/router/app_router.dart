@@ -11,6 +11,10 @@ import '../../features/discovery/presentation/discovery_page.dart';
 import '../../features/library/domain/library.dart';
 import '../../features/library/domain/library_validation.dart';
 import '../../features/library/presentation/library_page.dart';
+import '../../features/player/data/media_kit_engine.dart';
+import '../../features/player/domain/video_playback.dart';
+import '../../features/player/presentation/playback_bloc.dart';
+import '../../features/player/presentation/player_page.dart';
 import 'foundation_page.dart';
 import 'learner_destinations.dart';
 
@@ -33,8 +37,9 @@ GoRouter createRouter(
   IdentityRouteRefresh refresh,
   DiscoverySource discovery,
   LibrarySource library,
-  LearnerFeatures features,
-) {
+  LearnerFeatures features, {
+  VideoPlaybackAccess? playback,
+}) {
   return GoRouter(
     refreshListenable: refresh,
     redirect: (context, state) {
@@ -71,6 +76,10 @@ GoRouter createRouter(
             return extra is CourseRef && LibraryValidation.validCourseRef(extra)
                 ? null
                 : '/library';
+          }
+          if (path == '/player') {
+            return features.video && playback != null && extra is LessonRef && LibraryValidation.validLessonRef(extra)
+                ? null : '/library';
           }
           if (path == '/library-lesson') {
             return extra is LessonRef && LibraryValidation.validLessonRef(extra)
@@ -139,6 +148,18 @@ GoRouter createRouter(
           lesson: state.extra as LessonRef,
         ),
       ),
+      if (features.video && playback != null)
+        GoRoute(
+          path: '/player',
+          builder: (_, state) => PlayerPage(
+            createBloc: () => PlaybackBloc(
+              library: library,
+              access: playback,
+              lesson: state.extra as LessonRef,
+              driver: MediaKitEngine.create,
+            ),
+          ),
+        ),
       GoRoute(
         path: '/subscriptions',
         builder: (_, _) => LibrarySubscriptionsPage(source: library),
