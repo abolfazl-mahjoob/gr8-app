@@ -86,6 +86,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('فضای شخصی من'), findsOneWidget);
     expect(find.byKey(const Key('discovery-query')), findsNothing);
+    services<GoRouter>().go('/library');
+    await tester.pumpAndSettle();
+    expect(find.text('فضای شخصی من'), findsOneWidget);
+    expect(find.byKey(const Key('library-query')), findsNothing);
     expect(vault.token, isNotNull);
     expect(gateway.submittedCode, '123456');
     await tester.tap(find.byKey(const Key('identity-devices')));

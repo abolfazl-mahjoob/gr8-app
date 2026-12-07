@@ -8,7 +8,11 @@ import '../../features/auth/presentation/identity_bloc.dart';
 import '../../features/auth/presentation/identity_page.dart';
 import '../../features/discovery/domain/discovery.dart';
 import '../../features/discovery/presentation/discovery_page.dart';
+import '../../features/library/domain/library.dart';
+import '../../features/library/domain/library_validation.dart';
+import '../../features/library/presentation/library_page.dart';
 import 'foundation_page.dart';
+import 'learner_destinations.dart';
 
 final class IdentityRouteRefresh extends ChangeNotifier {
   IdentityRouteRefresh(IdentityBloc bloc) {
@@ -28,34 +32,53 @@ GoRouter createRouter(
   IdentityBloc bloc,
   IdentityRouteRefresh refresh,
   DiscoverySource discovery,
+  LibrarySource library,
+  LearnerFeatures features,
 ) {
-  final discoveryEnabled = discovery is! UnavailableDiscoverySource;
   return GoRouter(
     refreshListenable: refresh,
     redirect: (context, state) {
       final path = state.uri.path;
       if (bloc.state.stage == IdentityStage.signedIn) {
-        if (!discoveryEnabled) {
-          return path == '/account' || path == '/devices' ? null : '/account';
+        if (path == '/account' || path == '/devices') return null;
+        final fallback = features.discovery
+            ? '/home'
+            : features.library
+            ? '/library'
+            : '/account';
+        if (features.discovery) {
+          if (const {
+            '/home',
+            '/search',
+            '/paths',
+            '/recommendations',
+          }.contains(path)) {
+            return null;
+          }
+          if (path == '/course-preview' || path == '/related') {
+            final entry = state.extra;
+            return entry is DiscoveryEntry &&
+                    entry.kind == DiscoveryKind.course &&
+                    entry.reference != null
+                ? null
+                : '/search';
+          }
         }
-        if (path == '/course-preview' || path == '/related') {
-          final entry = state.extra;
-          return entry is DiscoveryEntry &&
-                  entry.kind == DiscoveryKind.course &&
-                  entry.reference != null
-              ? null
-              : '/search';
+        if (features.library) {
+          if (path == '/library' || path == '/subscriptions') return null;
+          final extra = state.extra;
+          if (path == '/library-course') {
+            return extra is CourseRef && LibraryValidation.validCourseRef(extra)
+                ? null
+                : '/library';
+          }
+          if (path == '/library-lesson') {
+            return extra is LessonRef && LibraryValidation.validLessonRef(extra)
+                ? null
+                : '/library';
+          }
         }
-        return const {
-              '/home',
-              '/search',
-              '/paths',
-              '/recommendations',
-              '/account',
-              '/devices',
-            }.contains(path)
-            ? null
-            : '/home';
+        return fallback;
       }
       return path == '/login' ? null : '/login';
     },
@@ -99,13 +122,29 @@ GoRouter createRouter(
         ),
       ),
       GoRoute(
-        path: '/account',
-        builder: (_, _) => AccountPage(discoveryEnabled: discoveryEnabled),
+        path: '/library',
+        builder: (_, _) => LibraryPage(source: library),
       ),
       GoRoute(
-        path: '/devices',
-        builder: (_, _) => DevicesPage(discoveryEnabled: discoveryEnabled),
+        path: '/library-course',
+        builder: (_, state) => LibraryCoursePage(
+          source: library,
+          course: state.extra as CourseRef,
+        ),
       ),
+      GoRoute(
+        path: '/library-lesson',
+        builder: (_, state) => LibraryLessonPage(
+          source: library,
+          lesson: state.extra as LessonRef,
+        ),
+      ),
+      GoRoute(
+        path: '/subscriptions',
+        builder: (_, _) => LibrarySubscriptionsPage(source: library),
+      ),
+      GoRoute(path: '/account', builder: (_, _) => const AccountPage()),
+      GoRoute(path: '/devices', builder: (_, _) => const DevicesPage()),
     ],
   );
 }

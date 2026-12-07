@@ -1,0 +1,59 @@
+# P04 Library
+
+Status: native development candidate. Live API and owner visual acceptance are
+not claimed. The approved immersive learning reference establishes the
+library heading, path entry, query/filter controls, course cards with progress
+and access notice, curriculum sections and lesson navigation. The same
+shared RTL shell, brand tokens, Lucide geometry and typography apply.
+Subscription information is read-only. No mock purchase, progress or
+enrollment operation enters production.
+
+## Design and ownership
+
+- The feature is enabled only with a configured real LibrarySource. A single
+  composition-root LearnerFeatures snapshot gates routes and shared navigation.
+  P02 remains available when both Discovery and Library are unavailable;
+  Library can operate independently of Discovery. Compact navigation stays
+  at five destinations when both are enabled; recommendations remain in the
+  drawer and home. No additional parallel shell.
+- Application-level course/version and lesson references are opaque; they
+  never grant entitlement. Every course and lesson opening re-reads through
+  the source; denied/expired data cannot include curriculum or protected
+  lesson metadata. Version mismatch, invalid progress, invalid resume,
+  duplicate references and malformed pagination fail closed.
+- Progress, subscription status and resume target are display-only server
+  values. No locally derived authorization or completion. Refresh clears old
+  detail and late responses cannot resurrect a closed route. Back navigation
+  refreshes the originating course/library. A definitive list denial clears
+  prior rows. No protected URL, playback token, media key, file, license,
+  progress write or persistent cache in P04.
+- P05 owns video; P06 offline; P07 document/audio; P08 learning writes and
+  sync; P10 later settings/communication. The lesson screen is a metadata
+  entry point, not a player or completion mechanism.
+
+## Missing canonical contracts
+
+Accepted backend Main exposes identity, not library, subscriptions, learner
+curriculum, entitlement or resume operations. The entitlement and learning
+drafts provide internal domain/service candidates but no accepted learner
+OpenAPI read surface. Do not copy private drafts to the public repo, publish
+guessed URLs, add a second HTTP client or infer entitlements from saved
+catalog courses. The LibrarySource is an application port, not a wire schema.
+A future approved generated SDK adapter must bind the current native session
+and account, use scoped read APIs, refresh through the existing identity
+boundary, clear data on logout/revocation, and honor server authorization.
+The default unavailable source is not exposed as a broken production page.
+
+## Acceptance
+
+- Exact format/analyze/tests and affected native development builds.
+- Actual branded widget captures with synthetic fixtures only; owner visual
+  sign-off remains separate. Mobile, desktop, both themes, large text,
+  denied/expired access, course, lesson and subscription views.
+- Real protected library data, version-scoped curriculum, current entitlement,
+  subscriptions and resume, cross-account/hidden-content denial, expired
+  access and session lifecycle, using approved generated SDK and actual
+  environment. These are mandatory before live P04 activation. P02 actual
+  identity acceptance remains required.
+- No backend schema, Docker/runtime, migration, deployment or release change
+  in this Flutter source candidate.
