@@ -2,13 +2,15 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gr8_app/design_system/tokens/brand_assets.dart';
 
-Future<void> prepareReviewFonts(WidgetTester tester, {required bool capture}) async {
+Future<void> prepareReviewFonts(
+  WidgetTester tester, {
+  required bool capture,
+}) async {
   if (!capture) return;
   await tester.runAsync(() async {
     final path = Platform.environment['GR8_REVIEW_FONT'];
@@ -59,7 +61,13 @@ Future<void> prepareReviewFonts(WidgetTester tester, {required bool capture}) as
   });
 }
 
-Future<void> saveReview(WidgetTester tester, String name, {required bool capture, required Key surface, required String directoryName}) async {
+Future<void> saveReview(
+  WidgetTester tester,
+  String name, {
+  required bool capture,
+  required Key surface,
+  required String directoryName,
+}) async {
   expect(tester.takeException(), isNull);
   if (!capture) return;
   await tester.runAsync(() async {
@@ -80,4 +88,3 @@ Future<void> saveReview(WidgetTester tester, String name, {required bool capture
     }
   });
 }
-

@@ -4,9 +4,13 @@ typedef CourseRef = ({String courseId, String versionId});
 typedef LessonRef = ({CourseRef course, String lessonId});
 
 enum LibraryAccess { allowed, denied, expired }
+
 enum LibraryFilter { all, active, completed }
+
 enum LessonKind { video, audio, document, text, assessment, other }
+
 enum SubscriptionStatus { active, pending, expired, cancelled }
+
 enum LibraryError { unavailable, denied, expired, rateLimited, invalidResponse }
 
 final class LibraryFailure implements Exception {
@@ -34,6 +38,7 @@ final class LibraryCourse {
   final String title;
   final String subtitle;
   final LibraryAccess access;
+
   /// Server-reported display value; never an authorization or completion rule.
   final int? progressPercent;
   final String? instructor;
@@ -86,6 +91,7 @@ final class LibraryCourseDetail {
 
   final LibraryCourse course;
   final List<LibrarySection> sections;
+
   /// Exact server-selected version-scoped lesson. Null means no resume target.
   final LessonRef? resume;
 }
@@ -100,6 +106,7 @@ final class LibraryLessonDetail {
 
   final LessonRef ref;
   final LibraryAccess access;
+
   /// No content URLs, keys, licenses, media tokens or protected file bytes.
   final LibraryLesson? lesson;
   final int? resumePositionSeconds;
@@ -132,8 +139,10 @@ final class UnavailableLibrarySource implements LibrarySource {
   const UnavailableLibrarySource();
 
   @override
-  Future<LibraryPageData> readLibrary(LibraryQuery query, {String? cursor}) async =>
-      throw const LibraryFailure(LibraryError.unavailable);
+  Future<LibraryPageData> readLibrary(
+    LibraryQuery query, {
+    String? cursor,
+  }) async => throw const LibraryFailure(LibraryError.unavailable);
 
   @override
   Future<LibraryCourseDetail> readCourse(CourseRef ref) async =>

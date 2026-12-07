@@ -8,7 +8,14 @@ import 'package:gr8_app/features/library/presentation/library_bloc.dart';
 import 'support/review_library_source.dart';
 
 final class ControlledLibrary implements LibrarySource {
-  final requests = <({LibraryQuery query, String? cursor, Completer<LibraryPageData> result})>[];
+  final requests =
+      <
+        ({
+          LibraryQuery query,
+          String? cursor,
+          Completer<LibraryPageData> result,
+        })
+      >[];
 
   @override
   Future<LibraryPageData> readLibrary(LibraryQuery query, {String? cursor}) {
@@ -31,7 +38,9 @@ final class ControlledLibrary implements LibrarySource {
 }
 
 final invalid = isA<LibraryFailure>().having(
-  (failure) => failure.kind, 'kind', LibraryError.invalidResponse,
+  (failure) => failure.kind,
+  'kind',
+  LibraryError.invalidResponse,
 );
 
 void main() {
@@ -49,14 +58,27 @@ void main() {
   });
 
   test('denied course may not contain any curriculum or resume', () {
-    expect(() => LibraryValidation.courseDetail(
-      lockedRef,
-      LibraryCourseDetail(course: lockedCourse, sections: sampleDetail().sections),
-    ), throwsA(invalid));
-    expect(() => LibraryValidation.courseDetail(
-      lockedRef,
-      LibraryCourseDetail(course: lockedCourse, sections: [], resume: lessonRef),
-    ), throwsA(invalid));
+    expect(
+      () => LibraryValidation.courseDetail(
+        lockedRef,
+        LibraryCourseDetail(
+          course: lockedCourse,
+          sections: sampleDetail().sections,
+        ),
+      ),
+      throwsA(invalid),
+    );
+    expect(
+      () => LibraryValidation.courseDetail(
+        lockedRef,
+        LibraryCourseDetail(
+          course: lockedCourse,
+          sections: [],
+          resume: lessonRef,
+        ),
+      ),
+      throwsA(invalid),
+    );
   });
 
   test('resume must target an allowed lesson in exact curriculum', () {
@@ -65,55 +87,77 @@ void main() {
       (course: lockedRef, lessonId: 'other'),
       (course: courseRef, lessonId: 'missing'),
     ]) {
-      expect(() => LibraryValidation.courseDetail(
-        courseRef,
-        LibraryCourseDetail(
-          course: sampleCourse,
-          sections: sampleDetail().sections,
-          resume: resume,
+      expect(
+        () => LibraryValidation.courseDetail(
+          courseRef,
+          LibraryCourseDetail(
+            course: sampleCourse,
+            sections: sampleDetail().sections,
+            resume: resume,
+          ),
         ),
-      ), throwsA(invalid));
+        throwsA(invalid),
+      );
     }
   });
 
   test('duplicate sections and wrong-version lesson fail closed', () {
     final section = sampleDetail().sections.single;
-    expect(() => LibraryValidation.courseDetail(
-      courseRef,
-      LibraryCourseDetail(course: sampleCourse, sections: [section, section]),
-    ), throwsA(invalid));
-    expect(() => LibraryValidation.courseDetail(
-      courseRef,
-      LibraryCourseDetail(course: sampleCourse, sections: [
-        LibrarySection(id: 'bad', title: 'Section', lessons: const [
-          LibraryLesson(
-            ref: (course: lockedRef, lessonId: 'bad'),
-            title: 'Lesson',
-            kind: LessonKind.text,
-            access: LibraryAccess.allowed,
-          ),
-        ]),
-      ]),
-    ), throwsA(invalid));
+    expect(
+      () => LibraryValidation.courseDetail(
+        courseRef,
+        LibraryCourseDetail(course: sampleCourse, sections: [section, section]),
+      ),
+      throwsA(invalid),
+    );
+    expect(
+      () => LibraryValidation.courseDetail(
+        courseRef,
+        LibraryCourseDetail(
+          course: sampleCourse,
+          sections: [
+            LibrarySection(
+              id: 'bad',
+              title: 'Section',
+              lessons: const [
+                LibraryLesson(
+                  ref: (course: lockedRef, lessonId: 'bad'),
+                  title: 'Lesson',
+                  kind: LessonKind.text,
+                  access: LibraryAccess.allowed,
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+      throwsA(invalid),
+    );
   });
 
   test('lesson cannot reuse previous grant or metadata when denied', () {
-    expect(() => LibraryValidation.lessonDetail(
-      lessonRef,
-      const LibraryLessonDetail(
-        ref: lessonRef,
-        access: LibraryAccess.denied,
-        lesson: sampleLesson,
+    expect(
+      () => LibraryValidation.lessonDetail(
+        lessonRef,
+        const LibraryLessonDetail(
+          ref: lessonRef,
+          access: LibraryAccess.denied,
+          lesson: sampleLesson,
+        ),
       ),
-    ), throwsA(invalid));
-    expect(() => LibraryValidation.lessonDetail(
-      lockedLessonRef,
-      const LibraryLessonDetail(
-        ref: lessonRef,
-        access: LibraryAccess.allowed,
-        lesson: sampleLesson,
+      throwsA(invalid),
+    );
+    expect(
+      () => LibraryValidation.lessonDetail(
+        lockedLessonRef,
+        const LibraryLessonDetail(
+          ref: lessonRef,
+          access: LibraryAccess.allowed,
+          lesson: sampleLesson,
+        ),
       ),
-    ), throwsA(invalid));
+      throwsA(invalid),
+    );
     final denied = LibraryValidation.lessonDetail(
       lessonRef,
       const LibraryLessonDetail(ref: lessonRef, access: LibraryAccess.denied),
@@ -122,45 +166,79 @@ void main() {
   });
 
   test('invalid resume position and malformed progress are rejected', () {
-    expect(() => LibraryValidation.lessonDetail(
-      lessonRef,
-      const LibraryLessonDetail(
-        ref: lessonRef,
-        access: LibraryAccess.allowed,
-        lesson: sampleLesson,
-        resumePositionSeconds: 901,
+    expect(
+      () => LibraryValidation.lessonDetail(
+        lessonRef,
+        const LibraryLessonDetail(
+          ref: lessonRef,
+          access: LibraryAccess.allowed,
+          lesson: sampleLesson,
+          resumePositionSeconds: 901,
+        ),
       ),
-    ), throwsA(invalid));
-    expect(() => LibraryValidation.page(LibraryPageData(courses: const [
-      LibraryCourse(
-        ref: courseRef,
-        title: 'Course',
-        subtitle: '',
-        access: LibraryAccess.allowed,
-        progressPercent: 101,
-      ),
-    ])), throwsA(invalid));
-  });
-
-  test('pagination cannot contain duplicate identities or an empty next page', () {
-    expect(() => LibraryValidation.page(
-      LibraryPageData(courses: const [sampleCourse, sampleCourse]),
-    ), throwsA(invalid));
-    expect(() => LibraryValidation.page(
-      LibraryPageData(courses: [], nextCursor: 'next'),
-    ), throwsA(invalid));
-  });
-
-  test('duplicate subscription ids are invalid; active plan is not a grant', () {
-    const plan = LibrarySubscription(
-      id: 'id', title: 'Plan', status: SubscriptionStatus.active,
+      throwsA(invalid),
     );
-    expect(() => LibraryValidation.subscriptions([plan, plan]), throwsA(invalid));
-    expect(LibraryValidation.subscriptions([plan]).single.status, SubscriptionStatus.active);
-    expect(LibraryValidation.courseDetail(
-      lockedRef, LibraryCourseDetail(course: lockedCourse, sections: []),
-    ).course.access, LibraryAccess.expired);
+    expect(
+      () => LibraryValidation.page(
+        LibraryPageData(
+          courses: const [
+            LibraryCourse(
+              ref: courseRef,
+              title: 'Course',
+              subtitle: '',
+              access: LibraryAccess.allowed,
+              progressPercent: 101,
+            ),
+          ],
+        ),
+      ),
+      throwsA(invalid),
+    );
   });
+
+  test(
+    'pagination cannot contain duplicate identities or an empty next page',
+    () {
+      expect(
+        () => LibraryValidation.page(
+          LibraryPageData(courses: const [sampleCourse, sampleCourse]),
+        ),
+        throwsA(invalid),
+      );
+      expect(
+        () => LibraryValidation.page(
+          LibraryPageData(courses: [], nextCursor: 'next'),
+        ),
+        throwsA(invalid),
+      );
+    },
+  );
+
+  test(
+    'duplicate subscription ids are invalid; active plan is not a grant',
+    () {
+      const plan = LibrarySubscription(
+        id: 'id',
+        title: 'Plan',
+        status: SubscriptionStatus.active,
+      );
+      expect(
+        () => LibraryValidation.subscriptions([plan, plan]),
+        throwsA(invalid),
+      );
+      expect(
+        LibraryValidation.subscriptions([plan]).single.status,
+        SubscriptionStatus.active,
+      );
+      expect(
+        LibraryValidation.courseDetail(
+          lockedRef,
+          LibraryCourseDetail(course: lockedCourse, sections: []),
+        ).course.access,
+        LibraryAccess.expired,
+      );
+    },
+  );
 
   test('latest query wins and stale pages cannot leak', () async {
     final source = ControlledLibrary();
@@ -168,9 +246,13 @@ void main() {
     addTearDown(bloc.close);
     final old = bloc.load(const LibraryQuery());
     final next = bloc.load(const LibraryQuery(term: 'new'));
-    source.requests[1].result.complete(LibraryPageData(courses: [lockedCourse]));
+    source.requests[1].result.complete(
+      LibraryPageData(courses: [lockedCourse]),
+    );
     await next;
-    source.requests[0].result.complete(LibraryPageData(courses: [sampleCourse]));
+    source.requests[0].result.complete(
+      LibraryPageData(courses: [sampleCourse]),
+    );
     await old;
     expect(bloc.state.courses.single.ref, lockedRef);
     expect(bloc.state.query.term, 'new');
@@ -188,7 +270,9 @@ void main() {
     final page = bloc.next();
     await bloc.next();
     expect(source.requests, hasLength(2));
-    source.requests[1].result.completeError(const LibraryFailure(LibraryError.denied));
+    source.requests[1].result.completeError(
+      const LibraryFailure(LibraryError.denied),
+    );
     await page;
     expect(bloc.state.stage, LibraryStage.failed);
     expect(bloc.state.courses, isEmpty);
@@ -199,67 +283,93 @@ void main() {
     expect(bloc.state.stage, LibraryStage.ready);
   });
 
-  test('paging retry preserves rows, deduplicates updates, rejects repeated cursor', () async {
-    final source = ControlledLibrary();
-    final bloc = LibraryListBloc(source);
-    addTearDown(bloc.close);
-    final first = bloc.load(const LibraryQuery());
-    source.requests[0].result.complete(
-      LibraryPageData(courses: [sampleCourse], nextCursor: 'next'),
-    );
-    await first;
-    final page = bloc.next();
-    source.requests[1].result.complete(
-      LibraryPageData(courses: [lockedCourse], nextCursor: 'next'),
-    );
-    await page;
-    expect(bloc.state.pageError, LibraryError.invalidResponse);
-    expect(bloc.state.courses.single.ref, courseRef);
-    final retry = bloc.next();
-    source.requests[2].result.complete(
-      LibraryPageData(courses: [sampleCourse, lockedCourse]),
-    );
-    await retry;
-    expect(bloc.state.courses.map((c) => c.ref), [courseRef, lockedRef]);
-    expect(bloc.state.nextCursor, isNull);
-  });
+  test(
+    'paging retry preserves rows, deduplicates updates, rejects repeated cursor',
+    () async {
+      final source = ControlledLibrary();
+      final bloc = LibraryListBloc(source);
+      addTearDown(bloc.close);
+      final first = bloc.load(const LibraryQuery());
+      source.requests[0].result.complete(
+        LibraryPageData(courses: [sampleCourse], nextCursor: 'next'),
+      );
+      await first;
+      final page = bloc.next();
+      source.requests[1].result.complete(
+        LibraryPageData(courses: [lockedCourse], nextCursor: 'next'),
+      );
+      await page;
+      expect(bloc.state.pageError, LibraryError.invalidResponse);
+      expect(bloc.state.courses.single.ref, courseRef);
+      final retry = bloc.next();
+      source.requests[2].result.complete(
+        LibraryPageData(courses: [sampleCourse, lockedCourse]),
+      );
+      await retry;
+      expect(bloc.state.courses.map((c) => c.ref), [courseRef, lockedRef]);
+      expect(bloc.state.nextCursor, isNull);
+    },
+  );
 
-  test('refresh removes prior lesson metadata before denied response', () async {
-    final source = ReviewLibrarySource();
-    final bloc = LibraryLoadBloc<LibraryLessonDetail>(
-      () async => LibraryValidation.lessonDetail(
-        lessonRef, await source.readLesson(lessonRef),
-      ),
-    );
-    addTearDown(bloc.close);
-    await bloc.load();
-    expect(bloc.state.value?.lesson, sampleLesson);
-    source.revokeLesson = true;
-    final reload = bloc.load();
-    expect(bloc.state.value, isNull);
-    await reload;
-    expect(bloc.state.value?.access, LibraryAccess.denied);
-    expect(bloc.state.value?.lesson, isNull);
-  });
+  test(
+    'refresh removes prior lesson metadata before denied response',
+    () async {
+      final source = ReviewLibrarySource();
+      final bloc = LibraryLoadBloc<LibraryLessonDetail>(
+        () async => LibraryValidation.lessonDetail(
+          lessonRef,
+          await source.readLesson(lessonRef),
+        ),
+      );
+      addTearDown(bloc.close);
+      await bloc.load();
+      expect(bloc.state.value?.lesson, sampleLesson);
+      source.revokeLesson = true;
+      final reload = bloc.load();
+      expect(bloc.state.value, isNull);
+      await reload;
+      expect(bloc.state.value?.access, LibraryAccess.denied);
+      expect(bloc.state.value?.lesson, isNull);
+    },
+  );
 
   test('disposed route ignores late authorization result', () async {
     final pending = Completer<LibraryLessonDetail>();
     final bloc = LibraryLoadBloc<LibraryLessonDetail>(() => pending.future);
     final read = bloc.load();
     await bloc.close();
-    pending.complete(const LibraryLessonDetail(
-      ref: lessonRef, access: LibraryAccess.allowed, lesson: sampleLesson,
-    ));
+    pending.complete(
+      const LibraryLessonDetail(
+        ref: lessonRef,
+        access: LibraryAccess.allowed,
+        lesson: sampleLesson,
+      ),
+    );
     await read;
     expect(bloc.isClosed, isTrue);
     expect(bloc.state.value, isNull);
   });
 
-  test('unconfigured source never returns invented subscriptions or access', () async {
-    const source = UnavailableLibrarySource();
-    await expectLater(source.readLibrary(const LibraryQuery()), throwsA(isA<LibraryFailure>()));
-    await expectLater(source.readCourse(courseRef), throwsA(isA<LibraryFailure>()));
-    await expectLater(source.readLesson(lessonRef), throwsA(isA<LibraryFailure>()));
-    await expectLater(source.readSubscriptions(), throwsA(isA<LibraryFailure>()));
-  });
+  test(
+    'unconfigured source never returns invented subscriptions or access',
+    () async {
+      const source = UnavailableLibrarySource();
+      await expectLater(
+        source.readLibrary(const LibraryQuery()),
+        throwsA(isA<LibraryFailure>()),
+      );
+      await expectLater(
+        source.readCourse(courseRef),
+        throwsA(isA<LibraryFailure>()),
+      );
+      await expectLater(
+        source.readLesson(lessonRef),
+        throwsA(isA<LibraryFailure>()),
+      );
+      await expectLater(
+        source.readSubscriptions(),
+        throwsA(isA<LibraryFailure>()),
+      );
+    },
+  );
 }

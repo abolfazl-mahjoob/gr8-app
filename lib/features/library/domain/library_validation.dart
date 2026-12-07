@@ -37,7 +37,9 @@ abstract final class LibraryValidation {
     final cursor = value.nextCursor;
     if (value.courses.length > 50 ||
         (cursor != null &&
-            (cursor.isEmpty || cursor.length > 2048 || value.courses.isEmpty))) {
+            (cursor.isEmpty ||
+                cursor.length > 2048 ||
+                value.courses.isEmpty))) {
       invalid();
     }
     final unique = <CourseRef, LibraryCourse>{};
@@ -70,7 +72,8 @@ abstract final class LibraryValidation {
       }
       for (final lesson in section.lessons) {
         _lesson(lesson, expected);
-        if (lessons.containsKey(lesson.ref) || lessons.length >= 1000) invalid();
+        if (lessons.containsKey(lesson.ref) || lessons.length >= 1000)
+          invalid();
         lessons[lesson.ref] = lesson;
       }
     }
@@ -87,7 +90,8 @@ abstract final class LibraryValidation {
   ) {
     if (!validLessonRef(expected) || value.ref != expected) invalid();
     if (value.access != LibraryAccess.allowed) {
-      if (value.lesson != null || value.resumePositionSeconds != null) invalid();
+      if (value.lesson != null || value.resumePositionSeconds != null)
+        invalid();
       return value;
     }
     final lesson = value.lesson;

@@ -136,7 +136,9 @@ class Gr8Workspace extends StatelessWidget {
                     ),
                     if (compact && destinations.isNotEmpty)
                       _BottomNavigation(
-                        destinations: destinations.where((item) => item.showInBottomNavigation).toList(),
+                        destinations: destinations
+                            .where((item) => item.showInBottomNavigation)
+                            .toList(),
                       ),
                   ],
                 ),

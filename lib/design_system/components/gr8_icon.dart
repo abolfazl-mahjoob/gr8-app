@@ -80,12 +80,19 @@ class _LucidePainter extends CustomPainter {
         canvas.drawLine(const Offset(4, 4), const Offset(4, 20), paint);
       case Gr8Glyph.play:
         canvas.drawPath(
-          Path()..moveTo(6, 3)..lineTo(20, 12)..lineTo(6, 21)..close(),
+          Path()
+            ..moveTo(6, 3)
+            ..lineTo(20, 12)
+            ..lineTo(6, 21)
+            ..close(),
           paint,
         );
       case Gr8Glyph.check:
         canvas.drawPath(
-          Path()..moveTo(20, 6)..lineTo(9, 17)..lineTo(4, 12),
+          Path()
+            ..moveTo(20, 6)
+            ..lineTo(9, 17)
+            ..lineTo(4, 12),
           paint,
         );
       case Gr8Glyph.wallet:
@@ -93,14 +100,26 @@ class _LucidePainter extends CustomPainter {
           Path()
             ..moveTo(19, 7)
             ..lineTo(19, 4)
-            ..arcToPoint(const Offset(18, 3), radius: const Radius.circular(1), clockwise: false)
+            ..arcToPoint(
+              const Offset(18, 3),
+              radius: const Radius.circular(1),
+              clockwise: false,
+            )
             ..lineTo(5, 3)
-            ..arcToPoint(const Offset(5, 7), radius: const Radius.circular(2), clockwise: false)
+            ..arcToPoint(
+              const Offset(5, 7),
+              radius: const Radius.circular(2),
+              clockwise: false,
+            )
             ..lineTo(20, 7)
             ..arcToPoint(const Offset(21, 8), radius: const Radius.circular(1))
             ..lineTo(21, 12)
             ..lineTo(18, 12)
-            ..arcToPoint(const Offset(18, 16), radius: const Radius.circular(2), clockwise: false)
+            ..arcToPoint(
+              const Offset(18, 16),
+              radius: const Radius.circular(2),
+              clockwise: false,
+            )
             ..lineTo(21, 16)
             ..lineTo(21, 20)
             ..arcToPoint(const Offset(20, 21), radius: const Radius.circular(1))

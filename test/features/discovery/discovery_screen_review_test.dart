@@ -18,7 +18,11 @@ Future<void> _prepareFonts(WidgetTester tester) =>
     prepareReviewFonts(tester, capture: _capture);
 
 Future<void> _save(WidgetTester tester, String name) => saveReview(
-  tester, name, capture: _capture, surface: _surface, directoryName: 'discovery-review',
+  tester,
+  name,
+  capture: _capture,
+  surface: _surface,
+  directoryName: 'discovery-review',
 );
 
 Future<void> _tap(WidgetTester tester, Finder finder) async {

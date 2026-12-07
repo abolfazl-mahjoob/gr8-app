@@ -15,7 +15,11 @@ const _capture = bool.fromEnvironment('GR8_CAPTURE_LIBRARY');
 const _surface = Key('library-review-surface');
 
 Future<void> _save(WidgetTester tester, String name) => saveReview(
-  tester, name, capture: _capture, surface: _surface, directoryName: 'library-review',
+  tester,
+  name,
+  capture: _capture,
+  surface: _surface,
+  directoryName: 'library-review',
 );
 
 Future<void> _tap(WidgetTester tester, Finder finder) async {
@@ -32,7 +36,8 @@ Future<void> _go(WidgetTester tester, String route, {Object? extra}) async {
 
 Future<void> _login(WidgetTester tester) async {
   await tester.enterText(
-    find.byKey(const Key('identity-address')), '۰۹۱۲۳۴۵۶۷۸۹',
+    find.byKey(const Key('identity-address')),
+    '۰۹۱۲۳۴۵۶۷۸۹',
   );
   await _tap(tester, find.byKey(const Key('identity-request')));
   await tester.enterText(find.byKey(const Key('identity-code')), '۱۲۳۴۵۶');
@@ -40,113 +45,140 @@ Future<void> _login(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('library, entitlement denial, resume, subscriptions and responsive UI', (tester) async {
-    addTearDown(GetIt.instance.reset);
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    addTearDown(tester.binding.platformDispatcher.clearPlatformBrightnessTestValue);
-    addTearDown(tester.binding.platformDispatcher.clearTextScaleFactorTestValue);
-    await prepareReviewFonts(tester, capture: _capture);
-    await tester.binding.setSurfaceSize(const Size(390, 844));
-    tester.binding.platformDispatcher.platformBrightnessTestValue = Brightness.light;
-    final gateway = TestGateway(DateTime.now());
-    final source = ReviewLibrarySource();
-    configureDependencies(
-      identity: IdentityRepository(
-        gateway: gateway, vault: TestVault(), now: () => gateway.now,
-      ),
-      library: source,
-      discovery: ReviewDiscoverySource(),
-    );
-    await tester.pumpWidget(const RepaintBoundary(key: _surface, child: Gr8App()));
-    await tester.pumpAndSettle();
-    await _go(tester, '/library-lesson', extra: lessonRef);
-    expect(find.byKey(const Key('identity-address')), findsOneWidget);
-    expect(source.lessonReads, isEmpty);
-    await _login(tester);
-    await _go(tester, '/library');
-    expect(find.text('کتابخانه یادگیری من'), findsOneWidget);
-    expect(find.text('35٪'), findsOneWidget);
-    final bottom = find.byKey(const Key('gr8-bottom-navigation'));
-    expect(bottom, findsOneWidget);
-    expect(find.descendant(of: bottom, matching: find.text('کتابخانه')), findsOneWidget);
-    expect(find.descendant(of: bottom, matching: find.text('پیشنهادها')), findsNothing);
-    await _save(tester, '01-library-mobile');
+  testWidgets(
+    'library, entitlement denial, resume, subscriptions and responsive UI',
+    (tester) async {
+      addTearDown(GetIt.instance.reset);
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      addTearDown(
+        tester.binding.platformDispatcher.clearPlatformBrightnessTestValue,
+      );
+      addTearDown(
+        tester.binding.platformDispatcher.clearTextScaleFactorTestValue,
+      );
+      await prepareReviewFonts(tester, capture: _capture);
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      tester.binding.platformDispatcher.platformBrightnessTestValue =
+          Brightness.light;
+      final gateway = TestGateway(DateTime.now());
+      final source = ReviewLibrarySource();
+      configureDependencies(
+        identity: IdentityRepository(
+          gateway: gateway,
+          vault: TestVault(),
+          now: () => gateway.now,
+        ),
+        library: source,
+        discovery: ReviewDiscoverySource(),
+      );
+      await tester.pumpWidget(
+        const RepaintBoundary(key: _surface, child: Gr8App()),
+      );
+      await tester.pumpAndSettle();
+      await _go(tester, '/library-lesson', extra: lessonRef);
+      expect(find.byKey(const Key('identity-address')), findsOneWidget);
+      expect(source.lessonReads, isEmpty);
+      await _login(tester);
+      await _go(tester, '/library');
+      expect(find.text('کتابخانه یادگیری من'), findsOneWidget);
+      expect(find.text('35٪'), findsOneWidget);
+      final bottom = find.byKey(const Key('gr8-bottom-navigation'));
+      expect(bottom, findsOneWidget);
+      expect(
+        find.descendant(of: bottom, matching: find.text('کتابخانه')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: bottom, matching: find.text('پیشنهادها')),
+        findsNothing,
+      );
+      await _save(tester, '01-library-mobile');
 
-    await tester.binding.setSurfaceSize(const Size(1440, 900));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('gr8-side-navigation')), findsOneWidget);
-    await _save(tester, '02-library-desktop-light');
-    tester.binding.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
-    await tester.pumpAndSettle();
-    await _save(tester, '03-library-desktop-dark');
+      await tester.binding.setSurfaceSize(const Size(1440, 900));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('gr8-side-navigation')), findsOneWidget);
+      await _save(tester, '02-library-desktop-light');
+      tester.binding.platformDispatcher.platformBrightnessTestValue =
+          Brightness.dark;
+      await tester.pumpAndSettle();
+      await _save(tester, '03-library-desktop-dark');
 
-    await _tap(tester, find.byKey(const Key('library-next')));
-    expect(find.text('تفکر محصول'), findsOneWidget);
-    await _tap(tester, find.byKey(const ValueKey('library-filter-completed')));
-    expect(find.text('دوره‌ای پیدا نشد'), findsOneWidget);
-    source.failNext = true;
-    await _tap(tester, find.byKey(const ValueKey('library-filter-all')));
-    expect(find.text('ارتباط با کتابخانه برقرار نیست.'), findsOneWidget);
-    await _save(tester, '04-library-error');
-    await _tap(tester, find.text('تلاش دوباره'));
+      await _tap(tester, find.byKey(const Key('library-next')));
+      expect(find.text('تفکر محصول'), findsOneWidget);
+      await _tap(
+        tester,
+        find.byKey(const ValueKey('library-filter-completed')),
+      );
+      expect(find.text('دوره‌ای پیدا نشد'), findsOneWidget);
+      source.failNext = true;
+      await _tap(tester, find.byKey(const ValueKey('library-filter-all')));
+      expect(find.text('ارتباط با کتابخانه برقرار نیست.'), findsOneWidget);
+      await _save(tester, '04-library-error');
+      await _tap(tester, find.text('تلاش دوباره'));
 
-    await _tap(tester, find.text('مبانی طراحی تجربه کاربری'));
-    expect(source.courseReads.last, courseRef);
-    expect(find.text('سرفصل‌ها'), findsOneWidget);
-    await _save(tester, '05-course-desktop');
-    await tester.binding.setSurfaceSize(const Size(390, 844));
-    await tester.pumpAndSettle();
-    await _save(tester, '06-course-mobile');
-    await _tap(tester, find.byKey(const Key('library-resume')));
-    expect(source.lessonReads.last, lessonRef);
-    expect(find.text('شناخت مسئله'), findsOneWidget);
-    expect(find.text('نمایش محتوای درس در این نسخه در دسترس نیست.'), findsOneWidget);
-    await _save(tester, '07-lesson-mobile');
-    source.revokeLesson = true;
-    await _tap(tester, find.byTooltip('به‌روزرسانی'));
-    expect(find.text('دسترسی محدود'), findsOneWidget);
-    expect(find.text('شناخت مسئله'), findsNothing);
-    await _save(tester, '08-lesson-denied');
-    await _tap(tester, find.byTooltip('بازگشت'));
-    expect(find.text('سرفصل‌ها'), findsOneWidget);
-    source.revokeCourse = true;
-    await _tap(tester, find.byTooltip('به‌روزرسانی'));
-    expect(find.text('سرفصل‌ها'), findsNothing);
-    expect(find.byKey(const Key('library-resume')), findsNothing);
+      await _tap(tester, find.text('مبانی طراحی تجربه کاربری'));
+      expect(source.courseReads.last, courseRef);
+      expect(find.text('سرفصل‌ها'), findsOneWidget);
+      await _save(tester, '05-course-desktop');
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      await tester.pumpAndSettle();
+      await _save(tester, '06-course-mobile');
+      await _tap(tester, find.byKey(const Key('library-resume')));
+      expect(source.lessonReads.last, lessonRef);
+      expect(find.text('شناخت مسئله'), findsOneWidget);
+      expect(
+        find.text('نمایش محتوای درس در این نسخه در دسترس نیست.'),
+        findsOneWidget,
+      );
+      await _save(tester, '07-lesson-mobile');
+      source.revokeLesson = true;
+      await _tap(tester, find.byTooltip('به‌روزرسانی'));
+      expect(find.text('دسترسی محدود'), findsOneWidget);
+      expect(find.text('شناخت مسئله'), findsNothing);
+      await _save(tester, '08-lesson-denied');
+      await _tap(tester, find.byTooltip('بازگشت'));
+      expect(find.text('سرفصل‌ها'), findsOneWidget);
+      source.revokeCourse = true;
+      await _tap(tester, find.byTooltip('به‌روزرسانی'));
+      expect(find.text('سرفصل‌ها'), findsNothing);
+      expect(find.byKey(const Key('library-resume')), findsNothing);
 
-    await _go(tester, '/library');
-    await _tap(tester, find.text('طراحی محصول پیشرفته'));
-    expect(source.courseReads.last, lockedRef);
-    expect(find.text('دسترسی منقضی شده'), findsOneWidget);
-    expect(find.text('سرفصل‌ها'), findsNothing);
-    await _save(tester, '09-course-locked');
-    await _tap(tester, find.text('بررسی اشتراک‌ها'));
-    expect(source.subscriptionReads, 1);
-    expect(find.text('اشتراک آموزشی نمونه'), findsOneWidget);
-    await _save(tester, '10-subscriptions');
-    await _go(tester, '/library-lesson', extra: lockedLessonRef);
-    expect(find.text('دسترسی محدود'), findsOneWidget);
-    expect(find.text('اشتراک آموزشی نمونه'), findsNothing);
+      await _go(tester, '/library');
+      await _tap(tester, find.text('طراحی محصول پیشرفته'));
+      expect(source.courseReads.last, lockedRef);
+      expect(find.text('دسترسی منقضی شده'), findsOneWidget);
+      expect(find.text('سرفصل‌ها'), findsNothing);
+      await _save(tester, '09-course-locked');
+      await _tap(tester, find.text('بررسی اشتراک‌ها'));
+      expect(source.subscriptionReads, 1);
+      expect(find.text('اشتراک آموزشی نمونه'), findsOneWidget);
+      await _save(tester, '10-subscriptions');
+      await _go(tester, '/library-lesson', extra: lockedLessonRef);
+      expect(find.text('دسترسی محدود'), findsOneWidget);
+      expect(find.text('اشتراک آموزشی نمونه'), findsNothing);
 
-    await _go(tester, '/library-course');
-    expect(find.text('کتابخانه یادگیری من'), findsOneWidget);
-    await tester.binding.setSurfaceSize(const Size(320, 640));
-    tester.binding.platformDispatcher.textScaleFactorTestValue = 2;
-    await tester.pumpAndSettle();
-    await _save(tester, '11-library-large-text');
-    tester.binding.platformDispatcher.clearTextScaleFactorTestValue();
-    await tester.binding.setSurfaceSize(const Size(390, 844));
-    await tester.pumpAndSettle();
-    await _go(tester, '/account');
-    await _tap(tester, find.byKey(const Key('identity-logout')));
-    final readCount = source.lessonReads.length;
-    await _go(tester, '/library-lesson', extra: lessonRef);
-    expect(find.byKey(const Key('identity-address')), findsOneWidget);
-    expect(source.lessonReads.length, readCount);
-    expect(tester.takeException(), isNull);
-  });
+      await _go(tester, '/library-course');
+      expect(find.text('کتابخانه یادگیری من'), findsOneWidget);
+      await tester.binding.setSurfaceSize(const Size(320, 640));
+      tester.binding.platformDispatcher.textScaleFactorTestValue = 2;
+      await tester.pumpAndSettle();
+      await _save(tester, '11-library-large-text');
+      tester.binding.platformDispatcher.clearTextScaleFactorTestValue();
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      await tester.pumpAndSettle();
+      await _go(tester, '/account');
+      await _tap(tester, find.byKey(const Key('identity-logout')));
+      final readCount = source.lessonReads.length;
+      await _go(tester, '/library-lesson', extra: lessonRef);
+      expect(find.byKey(const Key('identity-address')), findsOneWidget);
+      expect(source.lessonReads.length, readCount);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
-  testWidgets('library can be enabled independently of discovery', (tester) async {
+  testWidgets('library can be enabled independently of discovery', (
+    tester,
+  ) async {
     addTearDown(GetIt.instance.reset);
     final gateway = TestGateway(DateTime.now());
     configureDependencies(

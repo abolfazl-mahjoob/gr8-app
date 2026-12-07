@@ -183,7 +183,9 @@ class _LibraryHero extends StatelessWidget {
                 children: [
                   Text(
                     'فضای شخصی یادگیری',
-                    style: theme.textTheme.labelLarge?.copyWith(color: BrandColors.darkMuted),
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      color: BrandColors.darkMuted,
+                    ),
                   ),
                   const SizedBox(height: 7),
                   Text(
@@ -191,13 +193,17 @@ class _LibraryHero extends StatelessWidget {
                     style: theme.textTheme.headlineSmall?.copyWith(
                       color: Colors.white,
                       fontWeight: FontWeight.w700,
-                      fontFamily: BrandAssets.enabled ? BrandAssets.displayFamily : null,
+                      fontFamily: BrandAssets.enabled
+                          ? BrandAssets.displayFamily
+                          : null,
                     ),
                   ),
                   const SizedBox(height: 8),
                   Text(
                     'دوره‌ها، سرفصل‌ها و ادامه مسیر یادگیری‌ات.',
-                    style: theme.textTheme.bodyMedium?.copyWith(color: BrandColors.darkMuted),
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: BrandColors.darkMuted,
+                    ),
                   ),
                 ],
               ),
@@ -205,7 +211,11 @@ class _LibraryHero extends StatelessWidget {
             if (MediaQuery.sizeOf(context).width >= 640 &&
                 MediaQuery.textScalerOf(context).scale(16) <= 24) ...[
               const SizedBox(width: 16),
-              const Gr8Icon(Gr8Glyph.library, size: 60, color: BrandColors.darkAccent),
+              const Gr8Icon(
+                Gr8Glyph.library,
+                size: 60,
+                color: BrandColors.darkAccent,
+              ),
             ],
           ],
         ),
@@ -218,61 +228,71 @@ class _LibraryResults extends StatelessWidget {
   const _LibraryResults();
 
   @override
-  Widget build(BuildContext context) => BlocBuilder<LibraryListBloc, LibraryListState>(
-    builder: (context, state) {
-      final bloc = context.read<LibraryListBloc>();
-      if (state.stage == LibraryStage.loading) return const _Loading();
-      if (state.stage == LibraryStage.failed) {
-        return _Status(
-          title: _errorLabel(state.error!),
-          glyph: Gr8Glyph.circleAlert,
-          action: () => bloc.load(state.query),
-        );
-      }
-      if (state.courses.isEmpty) {
-        return const _Status(
-          title: 'دوره‌ای پیدا نشد',
-          glyph: Gr8Glyph.search,
-          description: 'فیلتر یا عبارت دیگری را امتحان کن.',
-        );
-      }
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final columns = constraints.maxWidth >= 700 &&
-                      MediaQuery.textScalerOf(context).scale(16) <= 24 ? 2 : 1;
-              final width = (constraints.maxWidth - (columns - 1) * 12) / columns;
-              return Wrap(
-                spacing: 12,
-                runSpacing: 12,
-                children: [
-                  for (final course in state.courses)
-                    SizedBox(width: width, child: _CourseCard(course: course)),
-                ],
-              );
-            },
-          ),
-          if (state.pageError case final error?) ...[
-            const SizedBox(height: 8),
-            Text(_errorLabel(error)),
-          ],
-          if (state.nextCursor != null) ...[
-            const SizedBox(height: 12),
-            if (state.loadingMore)
-              const LinearProgressIndicator()
-            else
-              OutlinedButton(
-                key: const Key('library-next'),
-                onPressed: bloc.next,
-                child: Text(state.pageError == null ? 'مشاهده بیشتر' : 'تلاش دوباره'),
+  Widget build(BuildContext context) =>
+      BlocBuilder<LibraryListBloc, LibraryListState>(
+        builder: (context, state) {
+          final bloc = context.read<LibraryListBloc>();
+          if (state.stage == LibraryStage.loading) return const _Loading();
+          if (state.stage == LibraryStage.failed) {
+            return _Status(
+              title: _errorLabel(state.error!),
+              glyph: Gr8Glyph.circleAlert,
+              action: () => bloc.load(state.query),
+            );
+          }
+          if (state.courses.isEmpty) {
+            return const _Status(
+              title: 'دوره‌ای پیدا نشد',
+              glyph: Gr8Glyph.search,
+              description: 'فیلتر یا عبارت دیگری را امتحان کن.',
+            );
+          }
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final columns =
+                      constraints.maxWidth >= 700 &&
+                          MediaQuery.textScalerOf(context).scale(16) <= 24
+                      ? 2
+                      : 1;
+                  final width =
+                      (constraints.maxWidth - (columns - 1) * 12) / columns;
+                  return Wrap(
+                    spacing: 12,
+                    runSpacing: 12,
+                    children: [
+                      for (final course in state.courses)
+                        SizedBox(
+                          width: width,
+                          child: _CourseCard(course: course),
+                        ),
+                    ],
+                  );
+                },
               ),
-          ],
-        ],
+              if (state.pageError case final error?) ...[
+                const SizedBox(height: 8),
+                Text(_errorLabel(error)),
+              ],
+              if (state.nextCursor != null) ...[
+                const SizedBox(height: 12),
+                if (state.loadingMore)
+                  const LinearProgressIndicator()
+                else
+                  OutlinedButton(
+                    key: const Key('library-next'),
+                    onPressed: bloc.next,
+                    child: Text(
+                      state.pageError == null ? 'مشاهده بیشتر' : 'تلاش دوباره',
+                    ),
+                  ),
+              ],
+            ],
+          );
+        },
       );
-    },
-  );
 }
 
 class _CourseCard extends StatelessWidget {
@@ -299,7 +319,11 @@ class _CourseCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  _GlyphTile(course.access == LibraryAccess.allowed ? Gr8Glyph.bookOpen : Gr8Glyph.lock),
+                  _GlyphTile(
+                    course.access == LibraryAccess.allowed
+                        ? Gr8Glyph.bookOpen
+                        : Gr8Glyph.lock,
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -307,7 +331,10 @@ class _CourseCard extends StatelessWidget {
                       children: [
                         Text(course.title, style: theme.textTheme.titleMedium),
                         if (course.instructor != null)
-                          Text(course.instructor!, style: theme.textTheme.bodySmall),
+                          Text(
+                            course.instructor!,
+                            style: theme.textTheme.bodySmall,
+                          ),
                       ],
                     ),
                   ),
@@ -334,14 +361,21 @@ class _CourseCard extends StatelessWidget {
 }
 
 class LibraryCoursePage extends StatelessWidget {
-  const LibraryCoursePage({required this.source, required this.course, super.key});
+  const LibraryCoursePage({
+    required this.source,
+    required this.course,
+    super.key,
+  });
   final LibrarySource source;
   final CourseRef course;
 
   @override
   Widget build(BuildContext context) => BlocProvider(
     create: (_) => LibraryLoadBloc<LibraryCourseDetail>(
-      () async => LibraryValidation.courseDetail(course, await source.readCourse(course)),
+      () async => LibraryValidation.courseDetail(
+        course,
+        await source.readCourse(course),
+      ),
     )..load(),
     child: _LibraryDetailShell<LibraryCourseDetail>(
       title: 'جزئیات دوره',
@@ -361,7 +395,11 @@ class _CourseContent extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _Heading(glyph: Gr8Glyph.bookOpen, title: course.title, subtitle: course.subtitle),
+        _Heading(
+          glyph: Gr8Glyph.bookOpen,
+          title: course.title,
+          subtitle: course.subtitle,
+        ),
         const SizedBox(height: 12),
         Card(
           child: Padding(
@@ -372,7 +410,9 @@ class _CourseContent extends StatelessWidget {
                 _AccessLine(access: course.access),
                 if (course.access != LibraryAccess.allowed) ...[
                   const SizedBox(height: 8),
-                  const Text('برای مشاهده درس‌ها، دسترسی معتبر از سرور لازم است.'),
+                  const Text(
+                    'برای مشاهده درس‌ها، دسترسی معتبر از سرور لازم است.',
+                  ),
                   const SizedBox(height: 12),
                   OutlinedButton(
                     onPressed: () => context.push<void>('/subscriptions'),
@@ -401,7 +441,10 @@ class _CourseContent extends StatelessWidget {
           Text('سرفصل‌ها', style: theme.textTheme.titleLarge),
           const SizedBox(height: 8),
           if (value.sections.isEmpty)
-            const _Status(title: 'سرفصلی در دسترس نیست', glyph: Gr8Glyph.bookOpen),
+            const _Status(
+              title: 'سرفصلی در دسترس نیست',
+              glyph: Gr8Glyph.bookOpen,
+            ),
           for (final section in value.sections) ...[
             _SectionCard(section: section),
             const SizedBox(height: 10),
@@ -456,13 +499,16 @@ class _SectionCardState extends State<_SectionCard> {
               _LibraryTile(
                 glyph: lesson.access != LibraryAccess.allowed
                     ? Gr8Glyph.lock
-                    : lesson.completed == true ? Gr8Glyph.check : Gr8Glyph.play,
+                    : lesson.completed == true
+                    ? Gr8Glyph.check
+                    : Gr8Glyph.play,
                 title: lesson.title,
                 subtitle: [
                   _kindLabel(lesson.kind),
                   if (lesson.durationSeconds != null)
                     '${(lesson.durationSeconds! / 60).ceil()} دقیقه',
-                  if (lesson.access != LibraryAccess.allowed) _accessLabel(lesson.access),
+                  if (lesson.access != LibraryAccess.allowed)
+                    _accessLabel(lesson.access),
                 ].join(' · '),
                 onTap: lesson.access == LibraryAccess.allowed
                     ? () => _openLesson(context, lesson.ref)
@@ -476,14 +522,21 @@ class _SectionCardState extends State<_SectionCard> {
 }
 
 class LibraryLessonPage extends StatelessWidget {
-  const LibraryLessonPage({required this.source, required this.lesson, super.key});
+  const LibraryLessonPage({
+    required this.source,
+    required this.lesson,
+    super.key,
+  });
   final LibrarySource source;
   final LessonRef lesson;
 
   @override
   Widget build(BuildContext context) => BlocProvider(
     create: (_) => LibraryLoadBloc<LibraryLessonDetail>(
-      () async => LibraryValidation.lessonDetail(lesson, await source.readLesson(lesson)),
+      () async => LibraryValidation.lessonDetail(
+        lesson,
+        await source.readLesson(lesson),
+      ),
     )..load(),
     child: _LibraryDetailShell<LibraryLessonDetail>(
       title: 'درس',
@@ -541,7 +594,8 @@ class LibrarySubscriptionsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => BlocProvider(
     create: (_) => LibraryLoadBloc<List<LibrarySubscription>>(
-      () async => LibraryValidation.subscriptions(await source.readSubscriptions()),
+      () async =>
+          LibraryValidation.subscriptions(await source.readSubscriptions()),
     )..load(),
     child: _LibraryDetailShell<List<LibrarySubscription>>(
       title: 'اشتراک‌های من',
@@ -555,7 +609,10 @@ class LibrarySubscriptionsPage extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           if (values.isEmpty)
-            const _Status(title: 'اشتراکی ثبت نشده است', glyph: Gr8Glyph.wallet),
+            const _Status(
+              title: 'اشتراکی ثبت نشده است',
+              glyph: Gr8Glyph.wallet,
+            ),
           for (final item in values) ...[
             Card(
               child: Padding(
@@ -563,12 +620,17 @@ class LibrarySubscriptionsPage extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(item.title, style: Theme.of(context).textTheme.titleMedium),
+                    Text(
+                      item.title,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
                     const SizedBox(height: 8),
                     Text(_subscriptionLabel(item.status)),
                     if (item.endsAt case final end?) ...[
                       const SizedBox(height: 8),
-                      Text('پایان اعتبار: ${MaterialLocalizations.of(context).formatFullDate(end.toLocal())}'),
+                      Text(
+                        'پایان اعتبار: ${MaterialLocalizations.of(context).formatFullDate(end.toLocal())}',
+                      ),
                     ],
                   ],
                 ),
@@ -576,7 +638,9 @@ class LibrarySubscriptionsPage extends StatelessWidget {
             ),
             const SizedBox(height: 8),
           ],
-          const Text('دسترسی هر دوره مستقل از وضعیت اشتراک، توسط سرور بررسی می‌شود.'),
+          const Text(
+            'دسترسی هر دوره مستقل از وضعیت اشتراک، توسط سرور بررسی می‌شود.',
+          ),
         ],
       ),
     ),
@@ -627,7 +691,11 @@ class _LibraryDetailShell<T> extends StatelessWidget {
 }
 
 class _Heading extends StatelessWidget {
-  const _Heading({required this.glyph, required this.title, required this.subtitle});
+  const _Heading({
+    required this.glyph,
+    required this.title,
+    required this.subtitle,
+  });
   final Gr8Glyph glyph;
   final String title;
   final String subtitle;
@@ -716,9 +784,15 @@ class _AccessLine extends StatelessWidget {
     final color = allowed ? colors.primary : colors.onSurfaceVariant;
     return Row(
       children: [
-        Gr8Icon(allowed ? Gr8Glyph.shieldCheck : Gr8Glyph.lock, color: color, size: 18),
+        Gr8Icon(
+          allowed ? Gr8Glyph.shieldCheck : Gr8Glyph.lock,
+          color: color,
+          size: 18,
+        ),
         const SizedBox(width: 8),
-        Expanded(child: Text(_accessLabel(access), style: TextStyle(color: color))),
+        Expanded(
+          child: Text(_accessLabel(access), style: TextStyle(color: color)),
+        ),
       ],
     );
   }
@@ -737,7 +811,10 @@ class _Progress extends StatelessWidget {
         children: [const Text('پیشرفت دوره'), Text('$percent٪')],
       ),
       const SizedBox(height: 6),
-      LinearProgressIndicator(value: percent / 100, semanticsLabel: 'پیشرفت دوره'),
+      LinearProgressIndicator(
+        value: percent / 100,
+        semanticsLabel: 'پیشرفت دوره',
+      ),
     ],
   );
 }
@@ -747,12 +824,20 @@ class _Loading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const Center(
-    child: Padding(padding: EdgeInsets.all(28), child: CircularProgressIndicator()),
+    child: Padding(
+      padding: EdgeInsets.all(28),
+      child: CircularProgressIndicator(),
+    ),
   );
 }
 
 class _Status extends StatelessWidget {
-  const _Status({required this.title, required this.glyph, this.description, this.action});
+  const _Status({
+    required this.title,
+    required this.glyph,
+    this.description,
+    this.action,
+  });
   final String title;
   final Gr8Glyph glyph;
   final String? description;
@@ -766,7 +851,11 @@ class _Status extends StatelessWidget {
         children: [
           _GlyphTile(glyph),
           const SizedBox(height: 12),
-          Text(title, textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleLarge),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
           if (description != null) ...[
             const SizedBox(height: 6),
             Text(description!, textAlign: TextAlign.center),

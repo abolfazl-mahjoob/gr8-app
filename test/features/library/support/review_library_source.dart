@@ -58,7 +58,10 @@ final class ReviewLibrarySource implements LibrarySource {
   int subscriptionReads = 0;
 
   @override
-  Future<LibraryPageData> readLibrary(LibraryQuery query, {String? cursor}) async {
+  Future<LibraryPageData> readLibrary(
+    LibraryQuery query, {
+    String? cursor,
+  }) async {
     queries.add(query);
     if (failNext) {
       failNext = false;
@@ -68,15 +71,17 @@ final class ReviewLibrarySource implements LibrarySource {
       return LibraryPageData(courses: []);
     }
     if (cursor != null) {
-      return LibraryPageData(courses: const [
-        LibraryCourse(
-          ref: (courseId: 'more-course', versionId: 'more-version'),
-          title: 'تفکر محصول',
-          subtitle: 'تعریف ارزش برای کاربر',
-          access: LibraryAccess.allowed,
-          progressPercent: 70,
-        ),
-      ]);
+      return LibraryPageData(
+        courses: const [
+          LibraryCourse(
+            ref: (courseId: 'more-course', versionId: 'more-version'),
+            title: 'تفکر محصول',
+            subtitle: 'تعریف ارزش برای کاربر',
+            access: LibraryAccess.allowed,
+            progressPercent: 70,
+          ),
+        ],
+      );
     }
     return LibraryPageData(
       courses: query.filter == LibraryFilter.active
@@ -89,7 +94,8 @@ final class ReviewLibrarySource implements LibrarySource {
   @override
   Future<LibraryCourseDetail> readCourse(CourseRef ref) async {
     courseReads.add(ref);
-    if (ref == lockedRef) return LibraryCourseDetail(course: lockedCourse, sections: []);
+    if (ref == lockedRef)
+      return LibraryCourseDetail(course: lockedCourse, sections: []);
     if (ref != courseRef) throw const LibraryFailure(LibraryError.denied);
     if (revokeCourse) {
       return LibraryCourseDetail(

@@ -43,16 +43,25 @@ GoRouter createRouter(
         if (path == '/account' || path == '/devices') return null;
         final fallback = features.discovery
             ? '/home'
-            : features.library ? '/library' : '/account';
+            : features.library
+            ? '/library'
+            : '/account';
         if (features.discovery) {
-          if (const {'/home', '/search', '/paths', '/recommendations'}.contains(path)) {
+          if (const {
+            '/home',
+            '/search',
+            '/paths',
+            '/recommendations',
+          }.contains(path)) {
             return null;
           }
           if (path == '/course-preview' || path == '/related') {
             final entry = state.extra;
             return entry is DiscoveryEntry &&
                     entry.kind == DiscoveryKind.course &&
-                    entry.reference != null ? null : '/search';
+                    entry.reference != null
+                ? null
+                : '/search';
           }
         }
         if (features.library) {
@@ -60,11 +69,13 @@ GoRouter createRouter(
           final extra = state.extra;
           if (path == '/library-course') {
             return extra is CourseRef && LibraryValidation.validCourseRef(extra)
-                ? null : '/library';
+                ? null
+                : '/library';
           }
           if (path == '/library-lesson') {
             return extra is LessonRef && LibraryValidation.validLessonRef(extra)
-                ? null : '/library';
+                ? null
+                : '/library';
           }
         }
         return fallback;

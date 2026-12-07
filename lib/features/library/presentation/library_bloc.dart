@@ -36,7 +36,12 @@ final class LibraryLoadBloc<T> extends Cubit<LibraryLoadState<T>> {
       }
     } catch (_) {
       if (!isClosed && revision == _revision) {
-        emit(LibraryLoadState<T>(LibraryStage.failed, error: LibraryError.unavailable));
+        emit(
+          LibraryLoadState<T>(
+            LibraryStage.failed,
+            error: LibraryError.unavailable,
+          ),
+        );
       }
     }
   }
@@ -81,36 +86,50 @@ final class LibraryListBloc extends Cubit<LibraryListState> {
       if (query.term.runes.length > 100) LibraryValidation.invalid();
       final value = LibraryValidation.page(await _source.readLibrary(query));
       if (!_current(revision)) return;
-      emit(LibraryListState(
-        query,
-        LibraryStage.ready,
-        courses: value.courses,
-        nextCursor: value.nextCursor,
-      ));
+      emit(
+        LibraryListState(
+          query,
+          LibraryStage.ready,
+          courses: value.courses,
+          nextCursor: value.nextCursor,
+        ),
+      );
     } on LibraryFailure catch (failure) {
       if (_current(revision)) {
         emit(LibraryListState(query, LibraryStage.failed, error: failure.kind));
       }
     } catch (_) {
       if (_current(revision)) {
-        emit(LibraryListState(query, LibraryStage.failed, error: LibraryError.unavailable));
+        emit(
+          LibraryListState(
+            query,
+            LibraryStage.failed,
+            error: LibraryError.unavailable,
+          ),
+        );
       }
     }
   }
 
   Future<void> next() async {
-    if (isClosed || state.stage != LibraryStage.ready ||
-        state.loadingMore || state.nextCursor == null) return;
+    if (isClosed ||
+        state.stage != LibraryStage.ready ||
+        state.loadingMore ||
+        state.nextCursor == null) {
+      return;
+    }
     final previous = state;
     final revision = _revision;
     final cursor = previous.nextCursor!;
-    emit(LibraryListState(
-      previous.query,
-      LibraryStage.ready,
-      courses: previous.courses,
-      nextCursor: cursor,
-      loadingMore: true,
-    ));
+    emit(
+      LibraryListState(
+        previous.query,
+        LibraryStage.ready,
+        courses: previous.courses,
+        nextCursor: cursor,
+        loadingMore: true,
+      ),
+    );
     try {
       final value = LibraryValidation.page(
         await _source.readLibrary(previous.query, cursor: cursor),
@@ -124,14 +143,16 @@ final class LibraryListBloc extends Cubit<LibraryListState> {
         for (final course in previous.courses) course.ref: course,
         for (final course in value.courses) course.ref: course,
       };
-      emit(LibraryListState(
-        previous.query,
-        LibraryStage.ready,
-        courses: List.unmodifiable(merged.values),
-        nextCursor: merged.length >= 500 || _consumed.length >= 50
-            ? null
-            : value.nextCursor,
-      ));
+      emit(
+        LibraryListState(
+          previous.query,
+          LibraryStage.ready,
+          courses: List.unmodifiable(merged.values),
+          nextCursor: merged.length >= 500 || _consumed.length >= 50
+              ? null
+              : value.nextCursor,
+        ),
+      );
     } on LibraryFailure catch (failure) {
       if (_current(revision)) _failedPage(previous, failure.kind);
     } catch (_) {
@@ -145,12 +166,14 @@ final class LibraryListBloc extends Cubit<LibraryListState> {
       emit(LibraryListState(previous.query, LibraryStage.failed, error: error));
       return;
     }
-    emit(LibraryListState(
-      previous.query,
-      LibraryStage.ready,
-      courses: previous.courses,
-      nextCursor: previous.nextCursor,
-      pageError: error,
-    ));
+    emit(
+      LibraryListState(
+        previous.query,
+        LibraryStage.ready,
+        courses: previous.courses,
+        nextCursor: previous.nextCursor,
+        pageError: error,
+      ),
+    );
   }
 }
