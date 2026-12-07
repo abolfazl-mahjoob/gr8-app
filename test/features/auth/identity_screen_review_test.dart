@@ -36,10 +36,11 @@ Future<void> _captureScreen(WidgetTester tester, String name) async {
         final preview = base64Encode(bytes);
         for (var start = 0; start < preview.length; start += 6000) {
           final end = (start + 6000).clamp(0, preview.length);
-          debugPrintSynchronously(
+          stdout.writeln(
             'GR8_REVIEW $name $start ${preview.substring(start, end)}',
           );
         }
+        await stdout.flush();
       }
     } finally {
       image.dispose();
@@ -152,20 +153,14 @@ void main() {
     tester.binding.platformDispatcher.platformBrightnessTestValue =
         Brightness.dark;
     await tester.pumpAndSettle();
-    expect(
-      find.byKey(const Key('identity-brand-panel')),
-      findsOneWidget,
-    );
+    expect(find.byKey(const Key('identity-brand-panel')), findsOneWidget);
     await _captureScreen(tester, '04-desktop-dark');
 
     await _tap(tester, find.text('بازیابی حساب'));
     await tester.enterText(address, '+989123456789');
     await _tap(tester, request);
     expect(gateway.requestedIntent?.purpose, AuthPurpose.recover);
-    await tester.enterText(
-      find.byKey(const Key('identity-code')),
-      '١٢٣٤٥٦',
-    );
+    await tester.enterText(find.byKey(const Key('identity-code')), '١٢٣٤٥٦');
     await tester.pumpAndSettle();
     await _tap(tester, find.byKey(const Key('identity-verify')));
     expect(gateway.submittedCode, '123456');
