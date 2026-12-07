@@ -18,4 +18,10 @@ abstract final class BrandColors {
   static const darkSoft = Color(0xFF243659);
   static const danger = Color(0xFFA32A43);
   static const darkDanger = Color(0xFFFF9D96);
+  static const controlLine = Color(0xFF7787A5);
+  static const darkControlLine = Color(0xFF8395B6);
+  static const disabledBackground = Color(0xFFE6EAF2);
+  static const disabledForeground = Color(0xFF526078);
+  static const darkDisabledBackground = Color(0xFF35435F);
+  static const darkDisabledForeground = Color(0xFFBAC6DD);
 }

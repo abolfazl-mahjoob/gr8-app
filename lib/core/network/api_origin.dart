@@ -28,4 +28,7 @@ final class ApiOrigin {
   }
 
   final Uri uri;
+
+  /// Base URI for the versioned client contract, without an environment default.
+  Uri get apiBaseUri => uri.resolve('/api');
 }
