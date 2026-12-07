@@ -60,17 +60,16 @@ jobs:
           echo "capture=$capture" >> "$GITHUB_OUTPUT"
       - name: Flutter tests
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
-        env:
-          CAPTURE: ${{ steps.identity-review.outputs.capture }}
+        run: flutter test --no-pub
+      - name: Capture affected identity review
+        if: ${{ !cancelled() && steps.identity-review.outputs.capture == 'true' }}
         run: |
-          if [ "$CAPTURE" = "true" ]; then
-            export GR8_REVIEW_FONT="$(fc-match -f '%{file}' 'sans:lang=fa')"
-            test -f "$GR8_REVIEW_FONT"
-            flutter_root="$(dirname "$(dirname "$(readlink -f "$(command -v flutter)")")")"
-            export GR8_REVIEW_ICONS="$flutter_root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf"
-            test -f "$GR8_REVIEW_ICONS"
-          fi
-          flutter test --no-pub --dart-define=GR8_CAPTURE_IDENTITY=${CAPTURE:-false}
+          export GR8_REVIEW_FONT="$(fc-match -f '%{file}' 'sans:lang=fa')"
+          test -f "$GR8_REVIEW_FONT"
+          flutter_root="$(dirname "$(dirname "$(readlink -f "$(command -v flutter)")")")"
+          export GR8_REVIEW_ICONS="$flutter_root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf"
+          test -f "$GR8_REVIEW_ICONS"
+          flutter test --no-pub test/features/auth/identity_screen_review_test.dart --dart-define=GR8_CAPTURE_IDENTITY=true
       - name: Upload identity review screenshots
         if: ${{ !cancelled() && steps.identity-review.outputs.capture == 'true' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
