@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../design_system/components/gr8_brand_mark.dart';
 import '../../../design_system/components/gr8_icon.dart';
@@ -115,9 +116,9 @@ class _PlayerExperienceState extends State<PlayerExperience> {
 
   static const _positions = [
     Alignment(-0.74, -0.65),
-    Alignment(0.65, 0.15),
-    Alignment(-0.55, 0.54),
-    Alignment(0.55, -0.45),
+    Alignment(0.65, -0.25),
+    Alignment(-0.55, -0.05),
+    Alignment(0.55, -0.65),
   ];
 
   @override
@@ -363,7 +364,11 @@ class _PlayerHeader extends StatelessWidget {
       children: [
         IconButton(
           tooltip: 'بازگشت',
-          onPressed: () => Navigator.of(context).maybePop(),
+          onPressed: () async {
+            if (!await Navigator.of(context).maybePop() && context.mounted) {
+              GoRouter.maybeOf(context)?.go('/library');
+            }
+          },
           icon: const Gr8Icon(Gr8Glyph.arrowRight, color: Colors.white),
         ),
         const SizedBox(width: 8),
@@ -399,7 +404,7 @@ class _PlaybackNotice extends StatelessWidget {
         if (state.stage == PlaybackStage.loading) ...[
           const CircularProgressIndicator(),
           const SizedBox(height: 16),
-          const Text('در حال بررسی مجوز پخش'),
+          const Text('در حال بررسی مجوز پخش', style: TextStyle(color: Colors.white)),
         ] else ...[
           const Gr8Icon(Gr8Glyph.lock, size: 32, color: BrandColors.accent),
           const SizedBox(height: 16),
@@ -410,6 +415,7 @@ class _PlaybackNotice extends StatelessWidget {
               _ => 'پخش ویدیو متوقف شد',
             },
             textAlign: TextAlign.center,
+            style: const TextStyle(color: Colors.white),
           ),
           const SizedBox(height: 16),
           OutlinedButton(

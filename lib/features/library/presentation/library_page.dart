@@ -577,7 +577,12 @@ class LibraryLessonPage extends StatelessWidget {
                     const SizedBox(height: 12),
                     if (metadata.kind == LessonKind.video && context.read<LearnerFeatures>().video)
                       FilledButton(
-                        onPressed: () => context.push<void>('/player', extra: lesson),
+                        onPressed: () async {
+                          await context.push<void>('/player', extra: lesson);
+                          if (context.mounted) {
+                            await context.read<LibraryLoadBloc<LibraryLessonDetail>>().load();
+                          }
+                        },
                         child: const Text('مشاهده ویدیو'),
                       )
                     else

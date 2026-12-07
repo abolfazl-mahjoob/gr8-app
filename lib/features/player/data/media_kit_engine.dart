@@ -8,6 +8,13 @@ import '../domain/video_playback.dart';
 import 'hls_relay.dart';
 import 'playback_driver.dart';
 
+const gr8PlayerConfiguration = PlayerConfiguration(
+  title: 'GR8',
+  osc: false,
+  protocolWhitelist: ['http', 'tcp', 'crypto'],
+  bufferSize: 16 * 1024 * 1024,
+);
+
 /// Native decoding/rendering only; all transport is scoped by HlsRelay.
 final class MediaKitEngine implements PlaybackDriver {
   MediaKitEngine._(this._player, this._controller) {
@@ -28,14 +35,7 @@ final class MediaKitEngine implements PlaybackDriver {
 
   factory MediaKitEngine.create() {
     MediaKit.ensureInitialized();
-    final player = Player(
-      configuration: const PlayerConfiguration(
-        title: 'GR8',
-        osc: false,
-        protocolWhitelist: ['http', 'tcp', 'crypto'],
-        bufferSize: 16 * 1024 * 1024,
-      ),
-    );
+    final player = Player(configuration: gr8PlayerConfiguration);
     return MediaKitEngine._(player, VideoController(player));
   }
 

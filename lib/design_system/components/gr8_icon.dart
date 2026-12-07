@@ -11,6 +11,12 @@ enum Gr8Glyph {
   library,
   wallet,
   play,
+  pause,
+  rotateCcw,
+  rotateCw,
+  maximize,
+  volume2,
+  volumeX,
   check,
   smartphone,
   shieldCheck,
@@ -87,6 +93,35 @@ class _LucidePainter extends CustomPainter {
             ..close(),
           paint,
         );
+      case Gr8Glyph.pause:
+        canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(6, 4, 4, 16), const Radius.circular(1)), paint);
+        canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(14, 4, 4, 16), const Radius.circular(1)), paint);
+      case Gr8Glyph.rotateCcw:
+      case Gr8Glyph.rotateCw:
+        final reverse = glyph == Gr8Glyph.rotateCcw;
+        canvas.save();
+        if (reverse) {
+          canvas.translate(24, 0);
+          canvas.scale(-1, 1);
+        }
+        canvas.drawArc(const Rect.fromLTWH(3, 3, 18, 18), -0.85, -5.0, false, paint);
+        canvas.drawPath(Path()..moveTo(21, 3)..lineTo(21, 9)..lineTo(15, 9), paint);
+        canvas.restore();
+      case Gr8Glyph.maximize:
+        canvas.drawPath(Path()..moveTo(8, 3)..lineTo(5, 3)..quadraticBezierTo(3, 3, 3, 5)..lineTo(3, 8), paint);
+        canvas.drawPath(Path()..moveTo(16, 3)..lineTo(19, 3)..quadraticBezierTo(21, 3, 21, 5)..lineTo(21, 8), paint);
+        canvas.drawPath(Path()..moveTo(21, 16)..lineTo(21, 19)..quadraticBezierTo(21, 21, 19, 21)..lineTo(16, 21), paint);
+        canvas.drawPath(Path()..moveTo(8, 21)..lineTo(5, 21)..quadraticBezierTo(3, 21, 3, 19)..lineTo(3, 16), paint);
+      case Gr8Glyph.volume2:
+      case Gr8Glyph.volumeX:
+        canvas.drawPath(Path()..moveTo(11, 5)..lineTo(6, 9)..lineTo(3, 9)..lineTo(3, 15)..lineTo(6, 15)..lineTo(11, 19)..close(), paint);
+        if (glyph == Gr8Glyph.volumeX) {
+          canvas.drawLine(const Offset(16, 9), const Offset(22, 15), paint);
+          canvas.drawLine(const Offset(22, 9), const Offset(16, 15), paint);
+        } else {
+          canvas.drawPath(Path()..moveTo(15.5, 8.5)..quadraticBezierTo(19, 12, 15.5, 15.5), paint);
+          canvas.drawPath(Path()..moveTo(19, 5)..quadraticBezierTo(26, 12, 19, 19), paint);
+        }
       case Gr8Glyph.check:
         canvas.drawPath(
           Path()

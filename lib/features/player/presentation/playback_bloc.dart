@@ -133,10 +133,17 @@ final class PlaybackBloc extends Cubit<PlaybackState> {
       final engine = _createDriver();
       _driver = engine;
       _frames = engine.frames.listen((frame) {
-        if (state.stage == PlaybackStage.ready) _publish(frame);
+        if (state.stage == PlaybackStage.ready) {
+          try {
+            _publish(frame);
+          } on PlaybackFailure catch (failure) {
+            unawaited(block(failure.problem));
+          }
+        }
       });
       _failures = engine.failures.listen(
         (_) => unawaited(block(PlaybackProblem.unavailable)),
+        onError: (Object _) => unawaited(block(PlaybackProblem.unavailable)),
       );
       await engine.open(relay);
       if (_terminal) return;
@@ -225,7 +232,7 @@ final class PlaybackBloc extends Cubit<PlaybackState> {
     } else {
       _resume = null;
       if (driver.frame.completed) await driver.seek(Duration.zero);
-      await driver.play();
+      if (!_terminal && _valid) await driver.play();
     }
   });
 

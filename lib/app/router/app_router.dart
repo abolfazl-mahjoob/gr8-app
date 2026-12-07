@@ -152,6 +152,7 @@ GoRouter createRouter(
         GoRoute(
           path: '/player',
           builder: (_, state) => PlayerPage(
+            key: ValueKey(state.extra),
             createBloc: () => PlaybackBloc(
               library: library,
               access: playback,

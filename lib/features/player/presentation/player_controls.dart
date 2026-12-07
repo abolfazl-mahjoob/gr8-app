@@ -120,7 +120,8 @@ class PlayerControls extends StatelessWidget {
                       children: [
                         _PlayerButton(
                           tooltip: '۱۰ ثانیه عقب',
-                          icon: Icons.replay_10_rounded,
+                          glyph: Gr8Glyph.rotateCcw,
+                          skip: true,
                           onPressed: () => onSeek(
                             Duration(
                               milliseconds: (current - 10000)
@@ -131,15 +132,14 @@ class PlayerControls extends StatelessWidget {
                         ),
                         _PlayerButton(
                           tooltip: playing ? 'مکث' : 'پخش',
-                          icon: playing
-                              ? Icons.pause_rounded
-                              : Icons.play_arrow_rounded,
+                          glyph: playing ? Gr8Glyph.pause : Gr8Glyph.play,
                           onPressed: onToggle,
                           primary: true,
                         ),
                         _PlayerButton(
                           tooltip: '۱۰ ثانیه جلو',
-                          icon: Icons.forward_10_rounded,
+                          glyph: Gr8Glyph.rotateCw,
+                          skip: true,
                           onPressed: () => onSeek(
                             Duration(
                               milliseconds: (current + 10000)
@@ -186,14 +186,14 @@ class PlayerControls extends StatelessWidget {
                               for (final level in [0.0, 25.0, 50.0, 75.0, 100.0])
                                 PopupMenuItem(value: level, child: Text('${level.round()}%')),
                             ],
-                            child: const Padding(
-                              padding: EdgeInsets.all(12),
-                              child: Icon(Icons.volume_up_outlined),
+                            child: Padding(
+                              padding: const EdgeInsets.all(12),
+                              child: Gr8Icon(volume == 0 ? Gr8Glyph.volumeX : Gr8Glyph.volume2, color: Colors.white),
                             ),
                           ),
                         _PlayerButton(
                           tooltip: 'حالت تمرکز',
-                          icon: Icons.fullscreen_rounded,
+                          glyph: Gr8Glyph.maximize,
                           onPressed: onFocus,
                         ),
                       ],
@@ -212,13 +212,15 @@ class PlayerControls extends StatelessWidget {
 class _PlayerButton extends StatelessWidget {
   const _PlayerButton({
     required this.tooltip,
-    required this.icon,
+    required this.glyph,
     required this.onPressed,
     this.primary = false,
+    this.skip = false,
   });
 
   final String tooltip;
-  final IconData icon;
+  final Gr8Glyph glyph;
+  final bool skip;
   final VoidCallback onPressed;
   final bool primary;
 
@@ -231,6 +233,12 @@ class _PlayerButton extends StatelessWidget {
       backgroundColor: primary ? BrandColors.accent : Colors.transparent,
       foregroundColor: primary ? BrandColors.ink : Colors.white,
     ),
-    icon: Icon(icon),
+    icon: Stack(
+      alignment: Alignment.center,
+      children: [
+        Gr8Icon(glyph, size: 23, color: primary ? BrandColors.ink : Colors.white),
+        if (skip) const Text('10', style: TextStyle(color: Colors.white, fontSize: 8, fontWeight: FontWeight.w700)),
+      ],
+    ),
   );
 }
