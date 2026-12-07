@@ -5,7 +5,14 @@ import 'package:gr8_app/features/discovery/domain/discovery.dart';
 import 'package:gr8_app/features/discovery/presentation/discovery_bloc.dart';
 
 class ControlledSource implements DiscoverySource {
-  final requests = <({DiscoveryQuery query, String? cursor, Completer<DiscoveryPageData> result})>[];
+  final requests =
+      <
+        ({
+          DiscoveryQuery query,
+          String? cursor,
+          Completer<DiscoveryPageData> result,
+        })
+      >[];
 
   @override
   Future<DiscoveryPageData> read(DiscoveryQuery query, {String? cursor}) {
@@ -128,7 +135,10 @@ void main() {
 
   test('required topic prompts without a network request', () async {
     final source = ControlledSource();
-    const query = DiscoveryQuery(mode: DiscoveryMode.paths, kind: DiscoveryKind.path);
+    const query = DiscoveryQuery(
+      mode: DiscoveryMode.paths,
+      kind: DiscoveryKind.path,
+    );
     final bloc = DiscoveryBloc(source, query);
     addTearDown(bloc.close);
     await bloc.load(query);

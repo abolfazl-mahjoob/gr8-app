@@ -133,7 +133,9 @@ final class DiscoveryBloc extends Cubit<DiscoveryState> {
     final cursor = result.nextCursor;
     if (result.entries.length > 50 ||
         (cursor != null &&
-            (cursor.isEmpty || cursor.length > 2048 || result.entries.isEmpty)) ||
+            (cursor.isEmpty ||
+                cursor.length > 2048 ||
+                result.entries.isEmpty)) ||
         result.entries.any(
           (item) =>
               item.id.trim().isEmpty ||
@@ -144,9 +146,9 @@ final class DiscoveryBloc extends Cubit<DiscoveryState> {
         )) {
       throw const DiscoveryFailure(DiscoveryError.invalidResponse);
     }
-    return List.unmodifiable({
-      for (final item in result.entries) item.id: item,
-    }.values);
+    return List.unmodifiable(
+      {for (final item in result.entries) item.id: item}.values,
+    );
   }
 
   void _pageFailed(DiscoveryState previous, DiscoveryError error) => emit(

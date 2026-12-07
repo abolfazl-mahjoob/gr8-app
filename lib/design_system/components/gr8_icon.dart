@@ -74,18 +74,32 @@ class _LucidePainter extends CustomPainter {
           Path()
             ..moveTo(15, 21)
             ..lineTo(15, 13)
-            ..arcToPoint(const Offset(14, 12), radius: const Radius.circular(1), clockwise: false)
+            ..arcToPoint(
+              const Offset(14, 12),
+              radius: const Radius.circular(1),
+              clockwise: false,
+            )
             ..lineTo(10, 12)
-            ..arcToPoint(const Offset(9, 13), radius: const Radius.circular(1), clockwise: false)
+            ..arcToPoint(
+              const Offset(9, 13),
+              radius: const Radius.circular(1),
+              clockwise: false,
+            )
             ..lineTo(9, 21),
           paint,
         );
         canvas.drawPath(
           Path()
             ..moveTo(3, 10)
-            ..arcToPoint(const Offset(3.709, 8.472), radius: const Radius.circular(2))
+            ..arcToPoint(
+              const Offset(3.709, 8.472),
+              radius: const Radius.circular(2),
+            )
             ..lineTo(10.709, 2.473)
-            ..arcToPoint(const Offset(13.291, 2.473), radius: const Radius.circular(2))
+            ..arcToPoint(
+              const Offset(13.291, 2.473),
+              radius: const Radius.circular(2),
+            )
             ..lineTo(20.291, 8.472)
             ..arcToPoint(const Offset(21, 10), radius: const Radius.circular(2))
             ..lineTo(21, 19)
@@ -103,10 +117,16 @@ class _LucidePainter extends CustomPainter {
           Path()
             ..moveTo(16.24, 7.76)
             ..lineTo(14.436, 13.171)
-            ..arcToPoint(const Offset(13.171, 14.436), radius: const Radius.circular(2))
+            ..arcToPoint(
+              const Offset(13.171, 14.436),
+              radius: const Radius.circular(2),
+            )
             ..lineTo(7.76, 16.24)
             ..lineTo(9.564, 10.829)
-            ..arcToPoint(const Offset(10.829, 9.564), radius: const Radius.circular(2))
+            ..arcToPoint(
+              const Offset(10.829, 9.564),
+              radius: const Radius.circular(2),
+            )
             ..close(),
           paint,
         );
@@ -121,14 +141,26 @@ class _LucidePainter extends CustomPainter {
             ..arcToPoint(const Offset(3, 3), radius: const Radius.circular(1))
             ..lineTo(8, 3)
             ..arcToPoint(const Offset(12, 7), radius: const Radius.circular(4))
-            ..arcToPoint(const Offset(16, 3), radius: const Radius.circular(4), clockwise: false)
+            ..arcToPoint(
+              const Offset(16, 3),
+              radius: const Radius.circular(4),
+              clockwise: false,
+            )
             ..lineTo(21, 3)
             ..arcToPoint(const Offset(22, 4), radius: const Radius.circular(1))
             ..lineTo(22, 17)
             ..arcToPoint(const Offset(21, 18), radius: const Radius.circular(1))
             ..lineTo(15, 18)
-            ..arcToPoint(const Offset(12, 21), radius: const Radius.circular(3), clockwise: false)
-            ..arcToPoint(const Offset(9, 18), radius: const Radius.circular(3), clockwise: false)
+            ..arcToPoint(
+              const Offset(12, 21),
+              radius: const Radius.circular(3),
+              clockwise: false,
+            )
+            ..arcToPoint(
+              const Offset(9, 18),
+              radius: const Radius.circular(3),
+              clockwise: false,
+            )
             ..close(),
           paint,
         );

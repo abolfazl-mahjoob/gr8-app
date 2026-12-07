@@ -12,33 +12,30 @@ import '../domain/discovery.dart';
 import 'discovery_bloc.dart';
 
 class DiscoveryPage extends StatelessWidget {
-  const DiscoveryPage({
-    required this.source,
-    required this.mode,
-    super.key,
-  });
+  const DiscoveryPage({required this.source, required this.mode, super.key});
 
   final DiscoverySource source;
   final DiscoveryMode mode;
 
   @override
   Widget build(BuildContext context) => BlocProvider(
-    create: (_) => DiscoveryBloc(
-      source,
-      DiscoveryQuery(
-        mode: mode,
-        kind: mode == DiscoveryMode.paths
-            ? DiscoveryKind.path
-            : DiscoveryKind.course,
-      ),
-    )..load(
-        DiscoveryQuery(
-          mode: mode,
-          kind: mode == DiscoveryMode.paths
-              ? DiscoveryKind.path
-              : DiscoveryKind.course,
+    create: (_) =>
+        DiscoveryBloc(
+          source,
+          DiscoveryQuery(
+            mode: mode,
+            kind: mode == DiscoveryMode.paths
+                ? DiscoveryKind.path
+                : DiscoveryKind.course,
+          ),
+        )..load(
+          DiscoveryQuery(
+            mode: mode,
+            kind: mode == DiscoveryMode.paths
+                ? DiscoveryKind.path
+                : DiscoveryKind.course,
+          ),
         ),
-      ),
     child: _DiscoveryScreen(mode: mode),
   );
 }
@@ -134,7 +131,8 @@ class _DiscoveryScreenState extends State<_DiscoveryScreen> {
                 : Gr8Glyph.search,
             title: _title,
             subtitle: switch (widget.mode) {
-              DiscoveryMode.paths => 'موضوعی را پیدا کن و مسیر یادگیری‌ات را انتخاب کن.',
+              DiscoveryMode.paths =>
+                'موضوعی را پیدا کن و مسیر یادگیری‌ات را انتخاب کن.',
               DiscoveryMode.recommendations =>
                 'موضوع و سطح را انتخاب کن؛ پیشنهادها بر همین انتخاب‌ها استوارند.',
               _ => 'دوره، مدرس یا مسیر آموزشی مورد نظرت را پیدا کن.',
@@ -458,88 +456,92 @@ class _Results extends StatelessWidget {
   const _Results();
 
   @override
-  Widget build(BuildContext context) => BlocBuilder<DiscoveryBloc, DiscoveryState>(
-    builder: (context, state) {
-      final bloc = context.read<DiscoveryBloc>();
-      switch (state.stage) {
-        case DiscoveryStage.prompt:
-          return const _DiscoveryStatus(
-            glyph: Gr8Glyph.search,
-            title: 'از یک موضوع شروع کن',
-            description: 'موضوع مورد علاقه‌ات را وارد کن.',
-          );
-        case DiscoveryStage.loading:
-          return const Center(
-            child: Padding(
-              padding: EdgeInsets.all(28),
-              child: CircularProgressIndicator(),
-            ),
-          );
-        case DiscoveryStage.failed:
-          return _DiscoveryStatus(
-            glyph: Gr8Glyph.circleAlert,
-            title: _error(state.error!),
-            description: 'دوباره تلاش کن.',
-            action: OutlinedButton(
-              key: const Key('discovery-retry'),
-              onPressed: () => bloc.load(state.query),
-              child: const Text('تلاش دوباره'),
-            ),
-          );
-        case DiscoveryStage.ready:
-          if (state.entries.isEmpty) {
-            return const _DiscoveryStatus(
-              glyph: Gr8Glyph.search,
-              title: 'نتیجه‌ای پیدا نشد',
-              description: 'موضوع یا فیلترهای دیگری را امتحان کن.',
-            );
-          }
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  final columns = constraints.maxWidth >= 700 &&
-                          MediaQuery.textScalerOf(context).scale(16) <= 24
-                      ? 2
-                      : 1;
-                  final width =
-                      (constraints.maxWidth - (columns - 1) * 10) / columns;
-                  return Wrap(
-                    spacing: 10,
-                    runSpacing: 10,
-                    children: [
-                      for (final entry in state.entries)
-                        SizedBox(
-                          width: width,
-                          child: _EntryCard(entry: entry),
-                        ),
-                    ],
-                  );
-                },
-              ),
-              if (state.pageError case final error?) ...[
-                const SizedBox(height: 10),
-                Text(_error(error)),
-              ],
-              if (state.nextCursor != null) ...[
-                const SizedBox(height: 12),
-                if (state.loadingMore)
-                  const LinearProgressIndicator()
-                else
-                  OutlinedButton(
-                    key: const Key('discovery-next'),
-                    onPressed: bloc.next,
-                    child: Text(
-                      state.pageError == null ? 'مشاهده بیشتر' : 'تلاش دوباره',
-                    ),
+  Widget build(BuildContext context) =>
+      BlocBuilder<DiscoveryBloc, DiscoveryState>(
+        builder: (context, state) {
+          final bloc = context.read<DiscoveryBloc>();
+          switch (state.stage) {
+            case DiscoveryStage.prompt:
+              return const _DiscoveryStatus(
+                glyph: Gr8Glyph.search,
+                title: 'از یک موضوع شروع کن',
+                description: 'موضوع مورد علاقه‌ات را وارد کن.',
+              );
+            case DiscoveryStage.loading:
+              return const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(28),
+                  child: CircularProgressIndicator(),
+                ),
+              );
+            case DiscoveryStage.failed:
+              return _DiscoveryStatus(
+                glyph: Gr8Glyph.circleAlert,
+                title: _error(state.error!),
+                description: 'دوباره تلاش کن.',
+                action: OutlinedButton(
+                  key: const Key('discovery-retry'),
+                  onPressed: () => bloc.load(state.query),
+                  child: const Text('تلاش دوباره'),
+                ),
+              );
+            case DiscoveryStage.ready:
+              if (state.entries.isEmpty) {
+                return const _DiscoveryStatus(
+                  glyph: Gr8Glyph.search,
+                  title: 'نتیجه‌ای پیدا نشد',
+                  description: 'موضوع یا فیلترهای دیگری را امتحان کن.',
+                );
+              }
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final columns =
+                          constraints.maxWidth >= 700 &&
+                              MediaQuery.textScalerOf(context).scale(16) <= 24
+                          ? 2
+                          : 1;
+                      final width =
+                          (constraints.maxWidth - (columns - 1) * 10) / columns;
+                      return Wrap(
+                        spacing: 10,
+                        runSpacing: 10,
+                        children: [
+                          for (final entry in state.entries)
+                            SizedBox(
+                              width: width,
+                              child: _EntryCard(entry: entry),
+                            ),
+                        ],
+                      );
+                    },
                   ),
-              ],
-            ],
-          );
-      }
-    },
-  );
+                  if (state.pageError case final error?) ...[
+                    const SizedBox(height: 10),
+                    Text(_error(error)),
+                  ],
+                  if (state.nextCursor != null) ...[
+                    const SizedBox(height: 12),
+                    if (state.loadingMore)
+                      const LinearProgressIndicator()
+                    else
+                      OutlinedButton(
+                        key: const Key('discovery-next'),
+                        onPressed: bloc.next,
+                        child: Text(
+                          state.pageError == null
+                              ? 'مشاهده بیشتر'
+                              : 'تلاش دوباره',
+                        ),
+                      ),
+                  ],
+                ],
+              );
+          }
+        },
+      );
 }
 
 class _DiscoveryStatus extends StatelessWidget {

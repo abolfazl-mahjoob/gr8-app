@@ -28,48 +28,49 @@ GoRouter createRouter(
   IdentityBloc bloc,
   IdentityRouteRefresh refresh,
   DiscoverySource discovery,
-) =>
-    GoRouter(
-      refreshListenable: refresh,
-      redirect: (context, state) {
-        final path = state.uri.path;
-        if (bloc.state.stage == IdentityStage.signedIn) {
-          return const {
+) => GoRouter(
+  refreshListenable: refresh,
+  redirect: (context, state) {
+    final path = state.uri.path;
+    if (bloc.state.stage == IdentityStage.signedIn) {
+      return const {
             '/home',
             '/search',
             '/paths',
             '/recommendations',
             '/account',
             '/devices',
-          }.contains(path) ? null : '/home';
-        }
-        return path == '/login' ? null : '/login';
-      },
-      routes: [
-        GoRoute(path: '/', redirect: (_, _) => '/login'),
-        GoRoute(path: '/identity', redirect: (_, _) => '/login'),
-        GoRoute(
-          path: '/login',
-          builder: (context, state) =>
-              bloc.state.stage == IdentityStage.unconfigured
-              ? const FoundationPage()
-              : const IdentityPage(),
+          }.contains(path)
+          ? null
+          : '/home';
+    }
+    return path == '/login' ? null : '/login';
+  },
+  routes: [
+    GoRoute(path: '/', redirect: (_, _) => '/login'),
+    GoRoute(path: '/identity', redirect: (_, _) => '/login'),
+    GoRoute(
+      path: '/login',
+      builder: (context, state) =>
+          bloc.state.stage == IdentityStage.unconfigured
+          ? const FoundationPage()
+          : const IdentityPage(),
+    ),
+    for (final entry in const [
+      ('/home', DiscoveryMode.browse),
+      ('/search', DiscoveryMode.search),
+      ('/paths', DiscoveryMode.paths),
+      ('/recommendations', DiscoveryMode.recommendations),
+    ])
+      GoRoute(
+        path: entry.$1,
+        builder: (_, state) => DiscoveryPage(
+          key: ValueKey(state.uri.path),
+          source: discovery,
+          mode: entry.$2,
         ),
-        for (final entry in const [
-          ('/home', DiscoveryMode.browse),
-          ('/search', DiscoveryMode.search),
-          ('/paths', DiscoveryMode.paths),
-          ('/recommendations', DiscoveryMode.recommendations),
-        ])
-          GoRoute(
-            path: entry.$1,
-            builder: (_, state) => DiscoveryPage(
-              key: ValueKey(state.uri.path),
-              source: discovery,
-              mode: entry.$2,
-            ),
-          ),
-        GoRoute(path: '/account', builder: (_, _) => const AccountPage()),
-        GoRoute(path: '/devices', builder: (_, _) => const DevicesPage()),
-      ],
-    );
+      ),
+    GoRoute(path: '/account', builder: (_, _) => const AccountPage()),
+    GoRoute(path: '/devices', builder: (_, _) => const DevicesPage()),
+  ],
+);
