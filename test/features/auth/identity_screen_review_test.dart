@@ -197,7 +197,14 @@ void main() {
 
     await tester.binding.setSurfaceSize(const Size(390, 844));
     await tester.pumpAndSettle();
+    expect(find.byKey(const Key('gr8-bottom-navigation')), findsOneWidget);
     await _captureScreen(tester, '05-account');
+    await tester.binding.setSurfaceSize(const Size(1440, 900));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('gr8-side-navigation')), findsOneWidget);
+    await _captureScreen(tester, '08-desktop-account');
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    await tester.pumpAndSettle();
     await _tap(tester, find.byKey(const Key('identity-devices')));
     expect(find.textContaining('نشست فعلی'), findsOneWidget);
     expect(find.textContaining('نشست دیگر'), findsOneWidget);

@@ -114,3 +114,14 @@ confirmed the new single-card geometry and identified test-font issues in
 the app bar and channel controls. Follow-up changes preserve the shared text
 theme for those controls, correct input direction, and add geometry and
 blue-primary regression assertions. No original brand artwork is included.
+
+## Shared reference shell
+
+The visual foundation now uses one native shell, responsive navigation,
+Lucide v0.468.0, an in-session theme control and an isolated brand build
+contract. Auth, profile and devices use the shared geometry; protected
+navigation remains unavailable before sign-in. Only implemented destinations
+are supplied. Real approved artwork and native font files are required for
+branded captures; public CI deliberately excludes them. The 07888dc candidate
+passed 53 tests and analysis but still had format differences. The shared
+shell revision requires its own CI and native verification.

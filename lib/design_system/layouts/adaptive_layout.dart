@@ -1,14 +1,16 @@
 import 'package:flutter/material.dart';
 
-/// Width classes are layout mechanics, not product-specific design tokens.
+import '../tokens/brand_metrics.dart';
+
+/// Shared viewport classes used throughout the learning experience.
 enum LayoutWidth {
   compact,
   medium,
   expanded;
 
   static LayoutWidth fromWidth(double width) {
-    if (width < 600) return compact;
-    if (width < 1024) return medium;
+    if (width < BrandMetrics.compactWidth) return compact;
+    if (width < BrandMetrics.expandedWidth) return medium;
     return expanded;
   }
 }

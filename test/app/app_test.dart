@@ -44,6 +44,15 @@ void main() {
       find.byKey(const Key('identity-address')),
       'learner@example.invalid',
     );
+    final themeToggle = find.byTooltip('تغییر پوسته');
+    final brightness = Theme.of(tester.element(themeToggle)).brightness;
+    await tester.tap(themeToggle);
+    await tester.pumpAndSettle();
+    expect(Theme.of(tester.element(themeToggle)).brightness, isNot(brightness));
+    final input = tester.widget<TextField>(
+      find.byKey(const Key('identity-address')),
+    );
+    expect(input.controller?.text, 'learner@example.invalid');
     await tester.ensureVisible(find.byKey(const Key('identity-request')));
     await tester.tap(find.byKey(const Key('identity-request')));
     await tester.pumpAndSettle();
