@@ -43,7 +43,13 @@ final class DiscoveryBloc extends Cubit<DiscoveryState> {
     if (query.term.runes.length > 100 ||
         (query.mode == DiscoveryMode.related &&
             (query.anchor == null || query.anchor!.trim().isEmpty))) {
-      emit(DiscoveryState(query, DiscoveryStage.failed, error: DiscoveryError.invalidResponse));
+      emit(
+        DiscoveryState(
+          query,
+          DiscoveryStage.failed,
+          error: DiscoveryError.invalidResponse,
+        ),
+      );
       return;
     }
     if (query.requiresTerm && query.term.trim().isEmpty) {
@@ -211,10 +217,12 @@ final class DiscoveryDetailBloc extends Cubit<DiscoveryDetailState> {
       }
     } catch (_) {
       if (!isClosed && revision == _revision) {
-        emit(const DiscoveryDetailState(
-          DiscoveryStage.failed,
-          error: DiscoveryError.unavailable,
-        ));
+        emit(
+          const DiscoveryDetailState(
+            DiscoveryStage.failed,
+            error: DiscoveryError.unavailable,
+          ),
+        );
       }
     }
   }

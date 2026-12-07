@@ -47,3 +47,18 @@ response. Related results use a separate guarded route and the same query-state
 logic. Returning from a preview preserves the original search route. Course
 cards display only metadata supplied by the source. Path membership and access
 remain dependent on a later reviewed contract.
+
+## Candidate verification (2026-12-07)
+
+- Candidate `11dc35f` passed all 66 Flutter tests, the identity and discovery
+  screenshot fixtures, static analysis and exact identity SDK regeneration in
+  [Client CI 47825413181](https://github.com/abolfazl-mahjoob/gr8-app/actions/runs/47825413181).
+  Four formatter differences are corrected using exact output; the temporary
+  formatter diagnostic is removed. Require exact latest candidate CI/build.
+- The earlier private branded widget review captured nine screens with the
+  original fonts/artwork; the current course-card/detail/related refinement
+  requires its own branded review. Fixture data is not production evidence.
+- The private proposed read-only projection and SDK adapter are under
+  separate review against an unaccepted backend candidate. Public production
+  still intentionally fails closed. No contract publication, runtime
+  activation, migration, or deployment is claimed.

@@ -33,14 +33,16 @@ final class ReviewDiscoverySource implements DiscoverySource {
       throw const DiscoveryFailure(DiscoveryError.unavailable);
     }
     if (query.mode == DiscoveryMode.related) {
-      return DiscoveryPageData(entries: const [
-        DiscoveryEntry(
-          id: 'fixture-related',
-          kind: DiscoveryKind.course,
-          title: 'روش‌های تحلیل مسئله',
-          summary: 'مطالعه تکمیلی در همین موضوع',
-        ),
-      ]);
+      return DiscoveryPageData(
+        entries: const [
+          DiscoveryEntry(
+            id: 'fixture-related',
+            kind: DiscoveryKind.course,
+            title: 'روش‌های تحلیل مسئله',
+            summary: 'مطالعه تکمیلی در همین موضوع',
+          ),
+        ],
+      );
     }
     if (query.term == 'no-match') return DiscoveryPageData(entries: []);
     if (query.kind == DiscoveryKind.instructor) {

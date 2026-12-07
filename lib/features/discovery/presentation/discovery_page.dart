@@ -27,7 +27,9 @@ class DiscoveryPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final query = DiscoveryQuery(
       mode: mode,
-      kind: mode == DiscoveryMode.paths ? DiscoveryKind.path : DiscoveryKind.course,
+      kind: mode == DiscoveryMode.paths
+          ? DiscoveryKind.path
+          : DiscoveryKind.course,
       anchor: anchor?.reference,
     );
     return BlocProvider(
@@ -154,7 +156,10 @@ class _DiscoveryScreenState extends State<_DiscoveryScreen> {
                 for (final kind in DiscoveryKind.values)
                   ChoiceChip(
                     key: ValueKey('discovery-kind-${kind.name}'),
-                    label: Text(_kindLabel(kind), style: Theme.of(context).textTheme.labelLarge),
+                    label: Text(
+                      _kindLabel(kind),
+                      style: Theme.of(context).textTheme.labelLarge,
+                    ),
                     selected: _kind == kind,
                     showCheckmark: false,
                     onSelected: (selected) {
@@ -201,7 +206,10 @@ class _DiscoveryScreenState extends State<_DiscoveryScreen> {
                 for (final level in DiscoveryLevel.values)
                   ChoiceChip(
                     key: ValueKey('discovery-level-${level.name}'),
-                    label: Text(_levelLabel(level), style: Theme.of(context).textTheme.labelLarge),
+                    label: Text(
+                      _levelLabel(level),
+                      style: Theme.of(context).textTheme.labelLarge,
+                    ),
                     selected: _level == level,
                     showCheckmark: false,
                     onSelected: (selected) {
@@ -642,7 +650,9 @@ class _EntryCard extends StatelessWidget {
                     if (entry.category != null)
                       Text(
                         entry.category!,
-                        style: muted?.copyWith(color: theme.colorScheme.primary),
+                        style: muted?.copyWith(
+                          color: theme.colorScheme.primary,
+                        ),
                       ),
                     Text(entry.title, style: theme.textTheme.labelLarge),
                     if (entry.summary.isNotEmpty)
@@ -658,7 +668,10 @@ class _EntryCard extends StatelessWidget {
                           if (entry.instructor != null)
                             Text(entry.instructor!, style: muted),
                           if (entry.durationMinutes != null)
-                            Text('${entry.durationMinutes} دقیقه', style: muted),
+                            Text(
+                              '${entry.durationMinutes} دقیقه',
+                              style: muted,
+                            ),
                           if (entry.lessonCount != null)
                             Text('${entry.lessonCount} درس', style: muted),
                         ],
@@ -761,7 +774,10 @@ class DiscoveryCoursePage extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('درباره دوره', style: theme.textTheme.titleLarge),
+                          Text(
+                            'درباره دوره',
+                            style: theme.textTheme.titleLarge,
+                          ),
                           const SizedBox(height: 8),
                           Text(detail.description),
                           const SizedBox(height: 12),
@@ -770,7 +786,8 @@ class DiscoveryCoursePage extends StatelessWidget {
                             runSpacing: 6,
                             children: [
                               if (entry.category != null) Text(entry.category!),
-                              if (entry.instructor != null) Text(entry.instructor!),
+                              if (entry.instructor != null)
+                                Text(entry.instructor!),
                               if (entry.durationMinutes != null)
                                 Text('${entry.durationMinutes} دقیقه'),
                               if (entry.lessonCount != null)
@@ -779,7 +796,10 @@ class DiscoveryCoursePage extends StatelessWidget {
                           ),
                           if (detail.goals.isNotEmpty) ...[
                             const SizedBox(height: 18),
-                            Text('هدف‌های یادگیری', style: theme.textTheme.titleLarge),
+                            Text(
+                              'هدف‌های یادگیری',
+                              style: theme.textTheme.titleLarge,
+                            ),
                             for (final goal in detail.goals)
                               Padding(
                                 padding: const EdgeInsets.only(top: 6),
@@ -788,7 +808,10 @@ class DiscoveryCoursePage extends StatelessWidget {
                           ],
                           if (detail.prerequisites.isNotEmpty) ...[
                             const SizedBox(height: 18),
-                            Text('پیش‌نیازها', style: theme.textTheme.titleLarge),
+                            Text(
+                              'پیش‌نیازها',
+                              style: theme.textTheme.titleLarge,
+                            ),
                             for (final prerequisite in detail.prerequisites)
                               Padding(
                                 padding: const EdgeInsets.only(top: 6),

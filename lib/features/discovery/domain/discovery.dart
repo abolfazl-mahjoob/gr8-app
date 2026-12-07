@@ -44,6 +44,7 @@ final class DiscoveryEntry {
   final DiscoveryKind kind;
   final String title;
   final String summary;
+
   /// Stable catalog reference for a server-authorized course preview.
   final String? reference;
   final String? category;
