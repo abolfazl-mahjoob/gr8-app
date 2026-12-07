@@ -16,6 +16,7 @@
 - [Native development builds](https://github.com/abolfazl-mahjoob/gr8-app/actions/runs/47796991219) passed for Android, iOS simulator, macOS, Windows and Linux.
 - Private branded widget review of the visually equivalent predecessor `e927cdc` captured nine screens with original fonts and artwork. The owner accepted the final desktop light/dark and unchanged mobile composition. The final candidate applies exact formatter output and a scroll-aware geometry assertion; no executable design difference. Private artifacts are not published in the public repository.
 - [PR #7](https://github.com/abolfazl-mahjoob/gr8-app/pull/7) was squash-merged as `95ec53fd0b061d36753b3e7c6b09752c3d12931b`. The resulting Git tree is exactly the verified candidate tree `222db104a869f5a2bd1265532a28eccebd5714e8`. [Main CI](https://github.com/abolfazl-mahjoob/gr8-app/actions/runs/47820088084) is the post-merge check; consult its actual result. This acceptance record changes documentation only.
+- The first Main CI exposed a compact 200% text-scale overflow in the non-capture fixture. The follow-up bounds the home-link text in its Row and runs ordinary widget tests on every CI event before any optional screenshot capture. Source closure requires this correction to pass; the approved normal-size composition is unchanged.
 
 ## Mandatory carried gates
 

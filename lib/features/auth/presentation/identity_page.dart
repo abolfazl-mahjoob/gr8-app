@@ -183,7 +183,12 @@ class _IdentityPageState extends State<IdentityPage> {
                     children: [
                       const Gr8Icon(Gr8Glyph.arrowRight, size: 17),
                       const SizedBox(width: 8),
-                      Text('بازگشت به خانه', style: theme.textTheme.labelLarge),
+                      Flexible(
+                        child: Text(
+                          'بازگشت به خانه',
+                          style: theme.textTheme.labelLarge,
+                        ),
+                      ),
                     ],
                   ),
                 ),
