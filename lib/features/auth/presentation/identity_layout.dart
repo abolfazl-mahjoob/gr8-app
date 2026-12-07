@@ -39,11 +39,7 @@ class IdentityLayout extends StatelessWidget {
 }
 
 class IdentityField extends StatelessWidget {
-  const IdentityField({
-    required this.label,
-    required this.child,
-    super.key,
-  });
+  const IdentityField({required this.label, required this.child, super.key});
 
   final String label;
   final Widget child;

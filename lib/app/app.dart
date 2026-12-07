@@ -56,10 +56,8 @@ class _Gr8AppState extends State<Gr8App> with WidgetsBindingObserver {
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         debugShowCheckedModeBanner: false,
         themeMode: _themeMode,
-        builder: (context, child) => BrandThemeControl(
-          onToggle: _toggleTheme,
-          child: child!,
-        ),
+        builder: (context, child) =>
+            BrandThemeControl(onToggle: _toggleTheme, child: child!),
         theme: buildAppTheme(),
         darkTheme: buildAppTheme(Brightness.dark),
         routerConfig: services<GoRouter>(),

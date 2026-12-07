@@ -74,10 +74,7 @@ class Gr8Workspace extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (sidebar)
-                _SideNavigation(
-                  destinations: destinations,
-                  expanded: expanded,
-                ),
+                _SideNavigation(destinations: destinations, expanded: expanded),
               Expanded(
                 child: Column(
                   children: [
@@ -183,10 +180,7 @@ class Gr8IconAction extends StatelessWidget {
 }
 
 class _SideNavigation extends StatelessWidget {
-  const _SideNavigation({
-    required this.destinations,
-    required this.expanded,
-  });
+  const _SideNavigation({required this.destinations, required this.expanded});
 
   final List<Gr8Destination> destinations;
   final bool expanded;
@@ -199,7 +193,9 @@ class _SideNavigation extends StatelessWidget {
       width: expanded ? 230 : 76,
       decoration: BoxDecoration(
         color: colors.surface,
-        border: BorderDirectional(end: BorderSide(color: colors.outlineVariant)),
+        border: BorderDirectional(
+          end: BorderSide(color: colors.outlineVariant),
+        ),
       ),
       child: ListView(
         padding: EdgeInsets.symmetric(

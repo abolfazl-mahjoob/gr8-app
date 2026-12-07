@@ -72,9 +72,7 @@ void main() {
         theme: buildAppTheme(Brightness.dark),
         home: Scaffold(
           body: Wrap(
-            children: [
-              for (final glyph in Gr8Glyph.values) Gr8Icon(glyph),
-            ],
+            children: [for (final glyph in Gr8Glyph.values) Gr8Icon(glyph)],
           ),
         ),
       ),

@@ -125,3 +125,11 @@ are supplied. Real approved artwork and native font files are required for
 branded captures; public CI deliberately excludes them. The 07888dc candidate
 passed 53 tests and analysis but still had format differences. The shared
 shell revision requires its own CI and native verification.
+
+The shared-shell candidate `a17edcc` passed 56 Flutter tests, seven Python
+tool tests, analysis and exact SDK verification in run 47783081301. Eight
+synthetic screen previews were captured; mobile/light and desktop/dark
+sign-in renders were inspected. The format gate identified five files; the
+following candidate commits the exact formatter output and removes the
+temporary diagnostic. The screenshot review is not an approved branded
+build or installed-device proof.

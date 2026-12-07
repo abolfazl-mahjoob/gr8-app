@@ -8,10 +8,9 @@ import 'app/bootstrap/dependencies.dart';
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   LicenseRegistry.addLicense(() async* {
-    yield LicenseEntryWithLineBreaks(
-      const ['Lucide'],
-      await rootBundle.loadString('licenses/lucide.txt'),
-    );
+    yield LicenseEntryWithLineBreaks(const [
+      'Lucide',
+    ], await rootBundle.loadString('licenses/lucide.txt'));
   });
   configureDependencies();
   runApp(const Gr8App());
