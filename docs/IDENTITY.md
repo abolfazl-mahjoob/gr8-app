@@ -46,3 +46,17 @@ deployment address is published.
   and mocked unit/widget evidence do not replace these checks.
 - No backend schema, runtime or deployment change is implied by this PR.
   Do not close P02 until its owning acceptance evidence is recorded.
+
+## Current verification boundary (2026-12-07)
+
+- Integrated candidate `c6b8e0f`: locked dependencies and analysis passed,
+  40 tests passed; all five development builds passed (Android, iOS simulator,
+  macOS, Windows, Linux). Client CI was not green: formatting and generated
+  SDK byte comparison failed. The generated source and header fixture are
+  corrected in subsequent commits; require fresh exact-head checks.
+- Protected Staging is not ready for identity integration: an authorized,
+  read-only infrastructure check observed the identity API stopped and its
+  HTTPS route returning 503. No service state was changed. Activation belongs
+  to the backend's protected-environment acceptance, not this public client.
+- Real provider delivery, native credential-store operation on installed
+  devices, and approved visual reference remain acceptance blockers.

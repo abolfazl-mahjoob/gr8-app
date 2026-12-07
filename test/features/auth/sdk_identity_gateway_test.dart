@@ -108,8 +108,14 @@ void main() {
     final credentials = await gateway.verifyChallenge(challenge, '123456');
     expect(credentials.identity.sessionId, _session);
     expect((await gateway.current('access')).accountId, _account);
-    expect((await gateway.listSessions('access')).sessions.single.current, true);
-    expect((await gateway.refresh(credentials.refreshToken)).accessToken, 'renewed');
+    expect(
+      (await gateway.listSessions('access')).sessions.single.current,
+      true,
+    );
+    expect(
+      (await gateway.refresh(credentials.refreshToken)).accessToken,
+      'renewed',
+    );
     await gateway.revoke('renewed', RevocationMode.current);
 
     expect(transport.calls, hasLength(6));
@@ -124,7 +130,14 @@ void main() {
     final auth = transport.calls
         .map((request) => request.headers['Authorization'])
         .toList();
-    expect(auth, [null, null, 'Bearer access', 'Bearer access', null, 'Bearer renewed']);
+    expect(auth, [
+      null,
+      null,
+      'Bearer access',
+      'Bearer access',
+      null,
+      'Bearer renewed',
+    ]);
   });
 
   test('denial and rate limit are sanitized without retry', () async {

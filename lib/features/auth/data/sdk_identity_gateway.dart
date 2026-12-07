@@ -12,18 +12,17 @@ final class SdkIdentityGateway implements IdentityGateway {
     ApiOrigin origin, {
     HttpClientAdapter? adapter,
     String deviceLabel = 'GR8',
-  })
-    : _deviceLabel = deviceLabel,
-      _dio = Dio(
-        BaseOptions(
-          baseUrl: origin.apiBaseUri.toString(),
-          connectTimeout: const Duration(seconds: 10),
-          sendTimeout: const Duration(seconds: 10),
-          receiveTimeout: const Duration(seconds: 15),
-          followRedirects: false,
-          maxRedirects: 0,
-        ),
-      ) {
+  }) : _deviceLabel = deviceLabel,
+       _dio = Dio(
+         BaseOptions(
+           baseUrl: origin.apiBaseUri.toString(),
+           connectTimeout: const Duration(seconds: 10),
+           sendTimeout: const Duration(seconds: 10),
+           receiveTimeout: const Duration(seconds: 15),
+           followRedirects: false,
+           maxRedirects: 0,
+         ),
+       ) {
     if (adapter != null) _dio.httpClientAdapter = adapter;
     _api = sdk.Gr8ApiClient(
       dio: _dio,
@@ -66,9 +65,7 @@ final class SdkIdentityGateway implements IdentityGateway {
     return data;
   }
 
-  Map<String, String> _bearer(String token) => {
-    'Authorization': '***',
-  };
+  Map<String, String> _bearer(String token) => {'Authorization': 'Bearer $token'};
 
   SessionIdentity _identity(
     String accountId,
