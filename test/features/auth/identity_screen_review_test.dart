@@ -151,6 +151,8 @@ void main() {
     expect(Directionality.of(tester.element(address)), TextDirection.ltr);
     expect(tester.takeException(), isNull);
     expect(find.byType(AppBar), findsNothing);
+    expect(find.byKey(const Key('identity-logo')), findsOneWidget);
+    expect(find.byKey(const Key('identity-footer')), findsOneWidget);
     expect(find.byKey(const Key('identity-home')), findsOneWidget);
     expect(find.byKey(const Key('gr8-bottom-navigation')), findsNothing);
     expect(find.byKey(const Key('gr8-side-navigation')), findsNothing);

@@ -25,6 +25,9 @@ void main() {
       final card = find.byKey(const Key('identity-form-card'));
       expect(tester.getSize(card).width, size.width >= 1024 ? 560 : 296);
       expect(find.byType(AppBar), findsNothing);
+      expect(find.byKey(const Key('identity-header')), findsOneWidget);
+      expect(find.byKey(const Key('identity-logo')), findsOneWidget);
+      expect(find.byKey(const Key('identity-footer')), findsOneWidget);
       expect(find.byKey(const Key('gr8-bottom-navigation')), findsNothing);
       expect(tester.getCenter(card), Offset(size.width / 2, size.height / 2));
       expect(tester.takeException(), isNull);

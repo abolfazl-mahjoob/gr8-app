@@ -234,8 +234,8 @@ class _IdentityPageState extends State<IdentityPage> {
                 ),
               ),
               const SizedBox(height: 8),
-              Text(
-                locked
+              _IdentityHeading(
+                title: locked
                     ? 'دسترسی موقتاً بسته است'
                     : challenge
                     ? 'کد تأیید'
@@ -450,6 +450,35 @@ class _IdentityPageState extends State<IdentityPage> {
       );
     },
   );
+}
+
+class _IdentityHeading extends StatelessWidget {
+  const _IdentityHeading({required this.title, required this.style});
+
+  final String title;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) {
+    const brand = 'GR8 Academy';
+    if (!title.endsWith(brand)) return Text(title, style: style);
+    return Text.rich(
+      TextSpan(
+        text: title.substring(0, title.length - brand.length),
+        children: [
+          TextSpan(
+            text: brand,
+            style: TextStyle(
+              fontFamily: BrandAssets.enabled
+                  ? BrandAssets.numberFamily
+                  : null,
+            ),
+          ),
+        ],
+      ),
+      style: style,
+    );
+  }
 }
 
 class _ActionLabel extends StatelessWidget {

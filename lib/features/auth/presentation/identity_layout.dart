@@ -2,54 +2,172 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../../design_system/components/gr8_brand_mark.dart';
 import '../../../design_system/components/gr8_icon.dart';
+import '../../../design_system/theme/brand_theme_control.dart';
+import '../../../design_system/tokens/brand_assets.dart';
 import '../../../design_system/tokens/brand_metrics.dart';
 
-/// Authentication is a standalone surface, not the learning workspace.
+/// Authentication has its own restrained chrome, not the learning workspace.
 class IdentityLayout extends StatelessWidget {
   const IdentityLayout({required this.child, super.key});
 
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    body: SafeArea(
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final inset = constraints.maxWidth < 360 ? 12.0 : 16.0;
-          return SingleChildScrollView(
-            padding: EdgeInsets.all(inset),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                minHeight: math.max(0.0, constraints.maxHeight - 2 * inset),
-              ),
-              child: Center(
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Scaffold(
+      body: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: RadialGradient(
+            center: Alignment.topRight,
+            radius: 1.15,
+            colors: [
+              colors.primaryContainer.withValues(alpha: 0.6),
+              Theme.of(context).scaffoldBackgroundColor,
+            ],
+          ),
+        ),
+        child: SafeArea(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final inset = constraints.maxWidth < 360 ? 12.0 : 16.0;
+              return SingleChildScrollView(
+                padding: EdgeInsets.all(inset),
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 560),
-                  child: SizedBox(
-                    width: double.infinity,
-                    child: Card(
-                      key: const Key('identity-form-card'),
-                      child: Padding(
-                        padding: EdgeInsets.all(
-                          constraints.maxWidth < 360
-                              ? 13
-                              : constraints.maxWidth >= 768
-                              ? 28
-                              : 18,
+                  constraints: BoxConstraints(
+                    minHeight: math.max(0.0, constraints.maxHeight - 2 * inset),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const _IdentityHeader(),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 560),
+                            child: SizedBox(
+                              width: double.infinity,
+                              child: Card(
+                                key: const Key('identity-form-card'),
+                                child: Padding(
+                                  padding: EdgeInsets.all(
+                                    constraints.maxWidth < 360
+                                        ? 13
+                                        : constraints.maxWidth >= 768
+                                        ? 28
+                                        : 18,
+                                  ),
+                                  child: child,
+                                ),
+                              ),
+                            ),
+                          ),
                         ),
-                        child: child,
                       ),
-                    ),
+                      const _IdentityFooter(),
+                    ],
                   ),
                 ),
-              ),
-            ),
-          );
-        },
+              );
+            },
+          ),
+        ),
       ),
-    ),
-  );
+    );
+  }
+}
+
+class _IdentityHeader extends StatelessWidget {
+  const _IdentityHeader();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final control = BrandThemeControl.maybeOf(context);
+    return ConstrainedBox(
+      key: const Key('identity-header'),
+      constraints: const BoxConstraints(maxWidth: 1040, minHeight: 64),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(
+            bottom: BorderSide(color: theme.colorScheme.outlineVariant),
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+          child: Row(
+            children: [
+              const Gr8BrandMark(key: Key('identity-logo'), width: 84),
+              const Spacer(),
+              if (control != null)
+                IconButton(
+                  tooltip: 'تغییر پوسته',
+                  onPressed: () => control.onToggle(theme.brightness),
+                  icon: const Gr8Icon(Gr8Glyph.palette),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _IdentityFooter extends StatelessWidget {
+  const _IdentityFooter();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final muted = theme.textTheme.bodySmall?.copyWith(
+      color: colors.onSurfaceVariant,
+    );
+    return ConstrainedBox(
+      key: const Key('identity-footer'),
+      constraints: const BoxConstraints(maxWidth: 1040, minHeight: 64),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(top: BorderSide(color: colors.outlineVariant)),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+          child: Center(
+            child: Wrap(
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 10,
+              runSpacing: 4,
+              children: [
+                Text('یادگیری، هر جا و هر زمان', style: muted),
+                Container(
+                  width: 4,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: colors.primary,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                Text(
+                  'GR8 Academy',
+                  textDirection: TextDirection.ltr,
+                  style: muted?.copyWith(
+                    fontFamily: BrandAssets.enabled
+                        ? BrandAssets.numberFamily
+                        : null,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class IdentityField extends StatelessWidget {

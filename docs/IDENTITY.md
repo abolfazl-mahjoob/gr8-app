@@ -151,3 +151,12 @@ mobile/light and desktop/dark were visually inspected. The card is centered
 and the application header/footer are absent. The following candidate commits
 the exact solver lock and formatter outputs and removes preparation from CI.
 The screenshots use the development fallback font, not accepted typography.
+
+## Auth-only brand chrome
+
+The owner refined the standalone exception to request a minimal coded header
+and footer while preserving the existing form and centered card. The header
+uses the shared brand mark and theme control; the footer uses quiet typography
+and a semantic divider. Latin brand text in headings uses the Nunito family
+when branded assets are enabled. The full learning navigation remains absent.
+Private branded screenshot review is separate from public fallback CI.

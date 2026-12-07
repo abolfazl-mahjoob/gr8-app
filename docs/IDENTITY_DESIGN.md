@@ -4,10 +4,13 @@ Status: reference-aligned candidate, not final visual acceptance.
 
 The owner clarified that sign-in uses the standalone login/register reference
 rather than the learning workspace. Login, registration, recovery and OTP
-have no application header, footer, sidebar or bottom navigation. A single
-card is horizontally and vertically centered within the safe viewport,
-capped at 560 logical pixels. Short windows, keyboards and increased text
-scale allow vertical scrolling rather than clipping.
+have no learning-workspace navigation. A lightweight auth-only header shows
+the original brand mark and working theme control; a quiet footer shows the
+brand and a short learning tagline. Both use a thin semantic border and a
+balanced minimum height. A single card remains centered when space permits,
+capped at 560 logical pixels, on a subtle theme-derived background. Short
+windows, keyboards and increased text scale allow vertical scrolling.
+No marketing panel, invented destination, or additional external link.
 
 The card follows the reference sequence: back-to-home link with Lucide arrow,
 security notice with shield, three progress segments, phone/lock glyph tile,

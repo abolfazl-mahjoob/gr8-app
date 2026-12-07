@@ -46,7 +46,19 @@ void main() {
       'learner@example.invalid',
     );
     expect(find.byType(AppBar), findsNothing);
-    expect(find.byTooltip('تغییر پوسته'), findsNothing);
+    final toggle = find.byTooltip('تغییر پوسته');
+    expect(toggle, findsOneWidget);
+    final brightness = Theme.of(tester.element(toggle)).brightness;
+    await tester.ensureVisible(toggle);
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(Theme.of(tester.element(toggle)).brightness, isNot(brightness));
+    expect(
+      tester.widget<TextField>(
+        find.byKey(const Key('identity-address')),
+      ).controller?.text,
+      'learner@example.invalid',
+    );
     await tester.ensureVisible(find.byKey(const Key('identity-request')));
     await tester.tap(find.byKey(const Key('identity-request')));
     await tester.pumpAndSettle();
