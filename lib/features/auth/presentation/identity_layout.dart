@@ -1,59 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../../design_system/components/gr8_brand_mark.dart';
+import '../../../design_system/components/gr8_icon.dart';
+import '../../../design_system/layouts/gr8_workspace.dart';
 import '../../../design_system/tokens/brand_metrics.dart';
-
-/// The native content surface mirrors the learning app's adaptive content
-/// geometry. Only routes implemented and authorized by the client are shown.
-class IdentityWorkspace extends StatelessWidget {
-  const IdentityWorkspace({
-    required this.child,
-    this.title,
-    this.leading,
-    this.actions,
-    super.key,
-  });
-
-  final Widget child;
-  final String? title;
-  final Widget? leading;
-  final List<Widget>? actions;
-
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) {
-      final width = constraints.maxWidth;
-      final padding = width >= 1024
-          ? 32.0
-          : width >= 640
-          ? 24.0
-          : width < 360
-          ? 12.0
-          : 16.0;
-      return Scaffold(
-        appBar: title == null
-            ? null
-            : AppBar(
-                title: Text(title!),
-                toolbarHeight: width >= 1024 ? 72 : 64,
-                leading: leading,
-                actions: actions,
-              ),
-        body: SafeArea(
-          child: SingleChildScrollView(
-            padding: EdgeInsets.all(padding),
-            child: Align(
-              alignment: Alignment.topCenter,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1040),
-                child: SizedBox(width: double.infinity, child: child),
-              ),
-            ),
-          ),
-        ),
-      );
-    },
-  );
-}
 
 /// One branded card at every width, with no promotional split-screen.
 class IdentityLayout extends StatelessWidget {
@@ -62,7 +12,7 @@ class IdentityLayout extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => IdentityWorkspace(
+  Widget build(BuildContext context) => Gr8Workspace(
     title: 'ورود به حساب',
     child: Card(
       key: const Key('identity-form-card'),
@@ -72,32 +22,16 @@ class IdentityLayout extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Center(child: _BrandSignature()),
+            const Center(
+              child: Gr8BrandMark(
+                key: Key('identity-brand-signature'),
+                width: 96,
+                symbol: true,
+              ),
+            ),
             const SizedBox(height: BrandMetrics.spaceSmall),
             child,
           ],
-        ),
-      ),
-    ),
-  );
-}
-
-/// Text signature until the original brand artwork is cleared for packaging.
-class _BrandSignature extends StatelessWidget {
-  const _BrandSignature();
-
-  @override
-  Widget build(BuildContext context) => SizedBox(
-    key: const Key('identity-brand-signature'),
-    width: 96,
-    height: 96,
-    child: Center(
-      child: Text(
-        'GR8',
-        textDirection: TextDirection.ltr,
-        style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-          color: Theme.of(context).colorScheme.primary,
-          fontWeight: FontWeight.w900,
         ),
       ),
     ),
@@ -162,12 +96,14 @@ class IdentityNotice extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(
-                isError ? Icons.error_outline : Icons.info_outline,
+              Gr8Icon(
+                isError ? Gr8Glyph.circleAlert : Gr8Glyph.info,
                 color: foreground,
               ),
               const SizedBox(width: BrandMetrics.spaceSmall),
-              Expanded(child: Text(message, style: TextStyle(color: foreground))),
+              Expanded(
+                child: Text(message, style: TextStyle(color: foreground)),
+              ),
             ],
           ),
         ),

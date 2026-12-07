@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../design_system/components/gr8_icon.dart';
+import '../../../design_system/layouts/gr8_workspace.dart';
 import '../../../design_system/tokens/brand_metrics.dart';
 import '../domain/identity.dart';
 import 'identity_bloc.dart';
@@ -28,12 +30,22 @@ Future<bool> _confirm(BuildContext context, String message) async =>
     ) ??
     false;
 
+List<Gr8Destination> _accountDestinations(BuildContext context) => [
+  Gr8Destination(
+    label: 'من',
+    glyph: Gr8Glyph.user,
+    selected: true,
+    onTap: () => context.go('/account'),
+  ),
+];
+
 class AccountPage extends StatelessWidget {
   const AccountPage({super.key});
 
   @override
-  Widget build(BuildContext context) => IdentityWorkspace(
-    title: 'حساب کاربری GR8',
+  Widget build(BuildContext context) => Gr8Workspace(
+    title: 'فضای یادگیری',
+    destinations: _accountDestinations(context),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -42,21 +54,21 @@ class AccountPage extends StatelessWidget {
         const SizedBox(height: BrandMetrics.spaceMedium),
         _AccountAction(
           key: const Key('identity-devices'),
-          icon: Icons.devices_outlined,
+          icon: Gr8Glyph.monitorSmartphone,
           label: 'مدیریت دستگاه‌ها',
           onPressed: () => context.go('/devices'),
         ),
         const SizedBox(height: BrandMetrics.spaceSmall),
         _AccountAction(
           key: const Key('identity-logout'),
-          icon: Icons.logout,
+          icon: Gr8Glyph.logOut,
           label: 'خروج',
           onPressed: () =>
               context.read<IdentityBloc>().add(const LogoutRequested()),
         ),
         const SizedBox(height: BrandMetrics.spaceSmall),
         _AccountAction(
-          icon: Icons.lock_outline,
+          icon: Gr8Glyph.lock,
           label: 'خروج از همه دستگاه‌ها',
           onPressed: () async {
             if (await _confirm(context, 'از همه دستگاه‌ها خارج شوید؟') &&
@@ -92,7 +104,7 @@ class _AccountHero extends StatelessWidget {
               radius: 37.5,
               backgroundColor: colors.surface,
               foregroundColor: colors.primary,
-              child: const Icon(Icons.person_outline, size: 36),
+              child: Gr8Icon(Gr8Glyph.user, size: 36, color: colors.primary),
             ),
             const SizedBox(height: BrandMetrics.spaceSmall),
             Text(
@@ -126,7 +138,7 @@ class _AccountAction extends StatelessWidget {
     super.key,
   });
 
-  final IconData icon;
+  final Gr8Glyph icon;
   final String label;
   final VoidCallback onPressed;
 
@@ -145,8 +157,8 @@ class _AccountAction extends StatelessWidget {
               _AccountGlyph(icon: icon),
               const SizedBox(width: 10),
               Expanded(child: Text(label, style: theme.textTheme.labelLarge)),
-              Icon(
-                Icons.chevron_left,
+              Gr8Icon(
+                Gr8Glyph.chevronLeft,
                 color: colors.onSurfaceVariant,
                 size: 20,
               ),
@@ -161,7 +173,7 @@ class _AccountAction extends StatelessWidget {
 class _AccountGlyph extends StatelessWidget {
   const _AccountGlyph({required this.icon});
 
-  final IconData icon;
+  final Gr8Glyph icon;
 
   @override
   Widget build(BuildContext context) {
@@ -173,7 +185,7 @@ class _AccountGlyph extends StatelessWidget {
       ),
       child: SizedBox.square(
         dimension: 39,
-        child: Icon(icon, size: 20, color: colors.primary),
+        child: Gr8Icon(icon, color: colors.primary),
       ),
     );
   }
@@ -214,23 +226,33 @@ class _DevicesPageState extends State<DevicesPage> {
   ) => BlocBuilder<IdentityBloc, IdentityState>(
     builder: (context, state) {
       final devices = state.devices;
-      return IdentityWorkspace(
-        title: 'دستگاه‌ها و نشست‌ها',
-        leading: BackButton(onPressed: () => context.go('/account')),
+      return Gr8Workspace(
+        title: 'فضای یادگیری',
+        destinations: _accountDestinations(context),
+        leading: Gr8IconAction(
+          glyph: Gr8Glyph.arrowRight,
+          tooltip: 'بازگشت',
+          onPressed: () => context.go('/account'),
+        ),
         actions: [
-          IconButton(
+          Gr8IconAction(
+            glyph: Gr8Glyph.refreshCw,
             tooltip: 'به‌روزرسانی نشست‌ها',
             onPressed: state.busy
                 ? null
                 : () => context.read<IdentityBloc>().add(
                     const DevicesRequested(),
                   ),
-            icon: const Icon(Icons.refresh),
           ),
         ],
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            Text(
+              'دستگاه‌ها و نشست‌ها',
+              style: Theme.of(context).textTheme.headlineSmall,
+            ),
+            const SizedBox(height: BrandMetrics.spaceMedium),
             if (state.busy) const LinearProgressIndicator(),
             if (state.error case final error?)
               IdentityNotice(
@@ -249,7 +271,7 @@ class _DevicesPageState extends State<DevicesPage> {
                   padding: const EdgeInsets.only(bottom: BrandMetrics.spaceSmall),
                   child: Card(
                     child: ListTile(
-                      leading: const _AccountGlyph(icon: Icons.devices_outlined),
+                      leading: const _AccountGlyph(icon: Gr8Glyph.monitorSmartphone),
                       title: Text(
                         session.label.isEmpty
                             ? 'دستگاه بدون نام'
@@ -263,6 +285,7 @@ class _DevicesPageState extends State<DevicesPage> {
                           ? null
                           : PopupMenuButton<RevocationMode>(
                               tooltip: 'پایان دسترسی',
+                              icon: const Gr8Icon(Gr8Glyph.ellipsis),
                               onSelected: (mode) => _revoke(session, mode),
                               itemBuilder: (_) => const [
                                 PopupMenuItem(

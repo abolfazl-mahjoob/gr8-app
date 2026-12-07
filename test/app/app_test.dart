@@ -55,7 +55,7 @@ void main() {
     await tester.ensureVisible(find.byKey(const Key('identity-verify')));
     await tester.tap(find.byKey(const Key('identity-verify')));
     await tester.pumpAndSettle();
-    expect(find.text('حساب کاربری GR8'), findsOneWidget);
+    expect(find.text('فضای شخصی من'), findsOneWidget);
     expect(vault.token, isNotNull);
     expect(gateway.submittedCode, '123456');
     await tester.tap(find.byKey(const Key('identity-devices')));

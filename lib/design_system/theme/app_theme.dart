@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../tokens/brand_assets.dart';
 import '../tokens/brand_colors.dart';
 import '../tokens/brand_metrics.dart';
 
@@ -41,6 +42,8 @@ ThemeData buildAppTheme([Brightness brightness = Brightness.light]) {
 
   return ThemeData(
     useMaterial3: true,
+    fontFamily: BrandAssets.enabled ? BrandAssets.bodyFamily : null,
+    fontFamilyFallback: BrandAssets.enabled ? const [BrandAssets.numberFamily] : null,
     colorScheme: scheme,
     scaffoldBackgroundColor: dark ? BrandColors.ink : BrandColors.background,
     materialTapTargetSize: MaterialTapTargetSize.padded,

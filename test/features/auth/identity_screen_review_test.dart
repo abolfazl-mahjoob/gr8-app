@@ -193,7 +193,7 @@ void main() {
     await tester.pumpAndSettle();
     await _tap(tester, find.byKey(const Key('identity-verify')));
     expect(gateway.submittedCode, '123456');
-    expect(find.text('حساب کاربری GR8'), findsOneWidget);
+    expect(find.text('فضای شخصی من'), findsOneWidget);
 
     await tester.binding.setSurfaceSize(const Size(390, 844));
     await tester.pumpAndSettle();
