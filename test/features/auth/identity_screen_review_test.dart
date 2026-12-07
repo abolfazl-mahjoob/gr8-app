@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -10,6 +11,7 @@ import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gr8_app/app/app.dart';
 import 'package:gr8_app/app/bootstrap/dependencies.dart';
+import 'package:gr8_app/design_system/tokens/brand_assets.dart';
 import 'package:gr8_app/features/auth/data/identity_repository.dart';
 import 'package:gr8_app/features/auth/domain/identity.dart';
 
@@ -17,6 +19,45 @@ import 'support/test_identity.dart';
 
 const _capture = bool.fromEnvironment('GR8_CAPTURE_IDENTITY');
 const _surface = Key('identity-review-surface');
+
+Future<void> _primeBrandImages(WidgetTester tester) async {
+  if (!BrandAssets.enabled) return;
+  await tester.runAsync(() async {
+    for (final name in [
+      BrandAssets.lightLogo,
+      BrandAssets.darkLogo,
+      BrandAssets.icon,
+    ]) {
+      final stream = AssetImage(name).resolve(ImageConfiguration.empty);
+      final ready = Completer<void>();
+      final listener = ImageStreamListener(
+        (frame, synchronousCall) {
+          frame.dispose();
+          if (!ready.isCompleted) ready.complete();
+        },
+        onError: (error, stack) {
+          if (!ready.isCompleted) ready.completeError(error, stack);
+        },
+      );
+      stream.addListener(listener);
+      try {
+        await ready.future.timeout(const Duration(seconds: 15));
+      } finally {
+        stream.removeListener(listener);
+      }
+    }
+  });
+}
+
+void _expectBrandLogo(WidgetTester tester) {
+  if (!BrandAssets.enabled) return;
+  final image = find.descendant(
+    of: find.byKey(const Key('identity-logo')),
+    matching: find.byType(RawImage),
+  );
+  expect(image, findsOneWidget);
+  expect(tester.widget<RawImage>(image).image, isNotNull);
+}
 
 Future<void> _captureScreen(WidgetTester tester, String name) async {
   if (!_capture) return;
@@ -104,6 +145,7 @@ void main() {
         await loader.load();
       });
     }
+    await _primeBrandImages(tester);
     await tester.binding.setSurfaceSize(const Size(390, 844));
     tester.binding.platformDispatcher.platformBrightnessTestValue =
         Brightness.light;
@@ -156,6 +198,7 @@ void main() {
     expect(find.byKey(const Key('identity-home')), findsOneWidget);
     expect(find.byKey(const Key('gr8-bottom-navigation')), findsNothing);
     expect(find.byKey(const Key('gr8-side-navigation')), findsNothing);
+    _expectBrandLogo(tester);
     await _captureScreen(tester, '01-mobile-login');
 
     await _tap(tester, find.text('ثبت‌نام'));
@@ -182,6 +225,7 @@ void main() {
       tester.getSize(find.byKey(const Key('identity-form-card'))).width,
       560,
     );
+    _expectBrandLogo(tester);
     await _captureScreen(tester, '04-desktop-dark');
     await tester.binding.setSurfaceSize(const Size(320, 640));
     tester.binding.platformDispatcher.textScaleFactorTestValue = 2;

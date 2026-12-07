@@ -463,10 +463,17 @@ class _IdentityHeading extends StatelessWidget {
     const brand = 'GR8 Academy';
     if (!title.endsWith(brand)) return Text(title, style: style);
     final family = BrandAssets.enabled ? BrandAssets.numberFamily : null;
+    final brandSpan = TextSpan(
+      text: brand,
+      style: TextStyle(
+        fontFamily: family,
+        fontFamilyFallback: BrandAssets.latinFallback,
+      ),
+    );
     return Text.rich(
       TextSpan(
         text: title.substring(0, title.length - brand.length),
-        children: [TextSpan(text: brand, style: TextStyle(fontFamily: family))],
+        children: [brandSpan],
       ),
       style: style,
     );
@@ -559,7 +566,7 @@ class _IdentityOtpFieldState extends State<_IdentityOtpField> {
                           fontSize: 23,
                           fontWeight: FontWeight.w700,
                           fontFamily: BrandAssets.enabled
-                              ? BrandAssets.numberFamily
+                              ? BrandAssets.bodyFamily
                               : null,
                         ),
                       ),

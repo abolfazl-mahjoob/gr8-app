@@ -5,6 +5,9 @@ abstract final class BrandAssets {
   static const enabled = bool.fromEnvironment('GR8_BRAND_ASSETS');
   static const bodyFamily = 'Dana';
   static const numberFamily = 'Nunito';
+  // The original Nunito subset omits spaces and digits. Use Latin system
+  // glyphs for those characters, not the Persian-number face.
+  static const latinFallback = ['Roboto', 'Arial', 'sans-serif'];
   static const displayFamily = 'Pinar';
   static const lightLogo = 'assets/brand/logo-blue.png';
   static const darkLogo = 'assets/brand/logo-white.png';

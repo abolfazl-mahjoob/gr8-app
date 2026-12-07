@@ -165,6 +165,7 @@ class _IdentityFooter extends StatelessWidget {
                       fontFamily: BrandAssets.enabled
                           ? BrandAssets.numberFamily
                           : null,
+                      fontFamilyFallback: BrandAssets.latinFallback,
                     ),
                   ),
                 ],
