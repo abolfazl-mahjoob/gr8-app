@@ -7,13 +7,16 @@ import '../../design_system/layouts/gr8_workspace.dart';
 /// Only implemented routes appear in the shared learner shell.
 List<Gr8Destination> learnerDestinations(
   BuildContext context,
-  String selected,
-) => [
+  String selected, {
+  bool discoveryEnabled = true,
+}) => [
   for (final entry in [
-    ('/home', 'خانه', Gr8Glyph.house),
-    ('/search', 'جست‌وجو', Gr8Glyph.search),
-    ('/paths', 'مسیرها', Gr8Glyph.compass),
-    ('/recommendations', 'پیشنهادها', Gr8Glyph.bookOpen),
+    if (discoveryEnabled) ...[
+      ('/home', 'خانه', Gr8Glyph.house),
+      ('/search', 'جست‌وجو', Gr8Glyph.search),
+      ('/paths', 'مسیرها', Gr8Glyph.compass),
+      ('/recommendations', 'پیشنهادها', Gr8Glyph.bookOpen),
+    ],
     ('/account', 'من', Gr8Glyph.user),
   ])
     Gr8Destination(

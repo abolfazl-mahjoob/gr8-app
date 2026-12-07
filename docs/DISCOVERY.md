@@ -18,8 +18,10 @@ empty, denied, unavailable, retry and incremental-error states are explicit.
 The currently approved native SDK contains identity only. Do not copy
 unreviewed private contracts, guess URLs, add a second HTTP client, or
 introduce a demo repository in production. DiscoverySource is an application
-port, not a wire schema. The configured production source fails visibly
-unavailable until the approved learner projection is extended and regenerated.
+port, not a wire schema. The default unavailable source keeps Discovery routes and navigation hidden
+and preserves the accepted P02 account landing until the approved learner
+projection is extended and regenerated. An explicitly injected real source
+activates the routes; fixtures activate them only inside tests.
 Tests inject synthetic source implementations only. No production API
 integration or actual search results are claimed.
 
@@ -62,3 +64,15 @@ remain dependent on a later reviewed contract.
   separate review against an unaccepted backend candidate. Public production
   still intentionally fails closed. No contract publication, runtime
   activation, migration, or deployment is claimed.
+
+## Safe development integration boundary
+
+P03 presentation can be integrated without degrading the working P02 account.
+The router derives availability from the configured DiscoverySource; a default
+UnavailableDiscoverySource keeps every discovery destination gated, including
+direct links and course previews. Account/device navigation follows that same
+availability. Test-only injection still exercises all views. The owner asked
+to finish the phase; this boundary is a development handoff, not permission to
+claim real API acceptance. Missing path membership, personalization, actual
+SDK publication and protected environment verification remain explicit gates.
+Exact CI and native build evidence is required before merge.
