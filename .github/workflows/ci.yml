@@ -61,3 +61,6 @@ jobs:
           cache: true
       - name: Generate and verify native SDK
         run: bash tools/verify_sdk.sh
+
+      - name: Prepare identity SDK and application lock (draft only)
+        run: bash tools/prepare_identity_candidate.sh

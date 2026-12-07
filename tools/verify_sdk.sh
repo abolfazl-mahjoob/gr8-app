@@ -30,3 +30,9 @@ dart analyze --fatal-infos bin
 dart compile exe bin/contract_probe.dart -o "$work/contract-probe"
 "$work/contract-probe"
 cmp pubspec.lock "$root/contracts/sdk.pubspec.lock"
+
+# Preparation output is generated from the public contract only.
+if [ "$#" -eq 1 ]; then
+  mkdir -p "$1"
+  cp -R lib pubspec.yaml "$1/"
+fi

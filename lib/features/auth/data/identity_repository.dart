@@ -91,7 +91,7 @@ final class IdentityRepository {
     if (!_validRefresh(token)) {
       throw const IdentityFailure(IdentityError.invalidResponse);
     }
-    return _accept(await _gateway.refresh(token));
+    return _accept(await _gateway.refresh(token), previousRefresh: token);
   });
 
   bool _validRefresh(String value) =>

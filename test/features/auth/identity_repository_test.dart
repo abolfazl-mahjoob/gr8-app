@@ -12,7 +12,9 @@ final class TestVault implements RefreshVault {
   Future<String?> read() async => token;
 
   @override
-  Future<void> write(String refreshToken) async => token = refreshToken;
+  Future<void> write(String refreshToken) async {
+    token = refreshToken;
+  }
 
   @override
   Future<void> clear() async {
