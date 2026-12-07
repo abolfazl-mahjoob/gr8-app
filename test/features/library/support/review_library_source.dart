@@ -94,8 +94,9 @@ final class ReviewLibrarySource implements LibrarySource {
   @override
   Future<LibraryCourseDetail> readCourse(CourseRef ref) async {
     courseReads.add(ref);
-    if (ref == lockedRef)
+    if (ref == lockedRef) {
       return LibraryCourseDetail(course: lockedCourse, sections: []);
+    }
     if (ref != courseRef) throw const LibraryFailure(LibraryError.denied);
     if (revokeCourse) {
       return LibraryCourseDetail(
