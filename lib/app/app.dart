@@ -17,6 +17,7 @@ class Gr8App extends StatelessWidget {
         title: 'GR8',
         debugShowCheckedModeBanner: false,
         theme: buildAppTheme(),
+        darkTheme: buildAppTheme(Brightness.dark),
         routerConfig: services<GoRouter>(),
       ),
     );

@@ -6,8 +6,10 @@ acceptance.
 
 ## Implementation boundary
 
-- Neutral, accessible status presentation and constraint-based width classes are
-  reusable infrastructure; they are not approved product styling.
+- Accessible status presentation and constraint-based width classes are reusable
+  infrastructure. The native light and dark themes use the approved brand color
+  palette, without bundling fonts or artwork. Full product visual acceptance
+  still requires the reference design.
 - API origin validation accepts only explicitly supplied HTTPS origins. It does
   not connect to a server, define endpoints or implement authorization.
 - No network, persistence or secure-storage packages are added without an actual
@@ -16,8 +18,10 @@ acceptance.
 - The native impact planner selects changed platform targets and builds all
   targets for shared or unknown native inputs. Regular feature Dart changes
   receive source checks; explicit platform verification remains available.
-- Main source verification remains fresh until trusted equivalent-input
-  promotion is implemented and independently verified. Do not waive it.
+- SDK and dependency caching accelerate hosted checks without replacing evidence.
+  Formatting, analysis and tests are separate failure-reporting steps. Main source
+  verification remains fresh until trusted equivalent-input promotion is
+  implemented and independently verified. Do not waive it.
 
 ## Open acceptance inputs
 
