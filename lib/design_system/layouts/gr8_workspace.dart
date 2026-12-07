@@ -1,0 +1,362 @@
+import 'package:flutter/material.dart';
+
+import '../components/gr8_brand_mark.dart';
+import '../components/gr8_icon.dart';
+import '../theme/brand_theme_control.dart';
+import '../tokens/brand_metrics.dart';
+
+class Gr8Destination {
+  const Gr8Destination({
+    required this.label,
+    required this.glyph,
+    required this.onTap,
+    this.selected = false,
+  });
+
+  final String label;
+  final Gr8Glyph glyph;
+  final VoidCallback onTap;
+  final bool selected;
+}
+
+/// Shared shell for the learning experience. Destinations are supplied by
+/// the authenticated route owner, not inferred from presentation state.
+class Gr8Workspace extends StatelessWidget {
+  const Gr8Workspace({
+    required this.title,
+    required this.child,
+    this.leading,
+    this.actions = const [],
+    this.destinations = const [],
+    super.key,
+  });
+
+  final String title;
+  final Widget child;
+  final Widget? leading;
+  final List<Widget> actions;
+  final List<Gr8Destination> destinations;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final width = constraints.maxWidth;
+      final expanded = width >= BrandMetrics.expandedWidth;
+      final compact = width < BrandMetrics.compactWidth;
+      final sidebar = destinations.isNotEmpty && !compact;
+      final padding = BrandMetrics.contentInset(width);
+      final colors = Theme.of(context).colorScheme;
+      return Scaffold(
+        drawer: destinations.isEmpty
+            ? null
+            : Drawer(
+                backgroundColor: colors.surface,
+                child: SafeArea(
+                  child: ListView(
+                    padding: const EdgeInsets.all(16),
+                    children: [
+                      const Gr8BrandMark(width: 88),
+                      const SizedBox(height: 24),
+                      for (final item in destinations)
+                        _DestinationTile(
+                          item: item,
+                          onTap: () {
+                            Navigator.of(context).pop();
+                            item.onTap();
+                          },
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+        body: SafeArea(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (sidebar)
+                _SideNavigation(
+                  destinations: destinations,
+                  expanded: expanded,
+                ),
+              Expanded(
+                child: Column(
+                  children: [
+                    SizedBox(
+                      height: expanded ? 72 : 64,
+                      child: Builder(
+                        builder: (context) => AppBar(
+                          primary: false,
+                          toolbarHeight: expanded ? 72 : 64,
+                          automaticallyImplyLeading: false,
+                          leading: leading,
+                          titleSpacing: width < 360 ? 10 : 16,
+                          title: sidebar && expanded
+                              ? Text(title)
+                              : Gr8BrandMark(width: width < 360 ? 70 : 76),
+                          actions: [
+                            ...actions,
+                            if (BrandThemeControl.maybeOf(context)
+                                case final control?)
+                              Gr8IconAction(
+                                glyph: Gr8Glyph.palette,
+                                tooltip: 'تغییر پوسته',
+                                onPressed: () => control.onToggle(
+                                  Theme.of(context).brightness,
+                                ),
+                              ),
+                            if (destinations.isNotEmpty)
+                              Gr8IconAction(
+                                glyph: Gr8Glyph.menu,
+                                tooltip: 'منوی اپ',
+                                onPressed: () =>
+                                    Scaffold.of(context).openDrawer(),
+                              ),
+                            const SizedBox(width: 10),
+                          ],
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: SingleChildScrollView(
+                        padding: EdgeInsets.all(padding),
+                        child: Align(
+                          alignment: Alignment.topCenter,
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(
+                              maxWidth: BrandMetrics.contentMaxWidth,
+                            ),
+                            child: SizedBox(
+                              width: double.infinity,
+                              child: child,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (compact && destinations.isNotEmpty)
+                      _BottomNavigation(destinations: destinations),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}
+
+class Gr8IconAction extends StatelessWidget {
+  const Gr8IconAction({
+    required this.glyph,
+    required this.tooltip,
+    required this.onPressed,
+    super.key,
+  });
+
+  final Gr8Glyph glyph;
+  final String tooltip;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 3),
+      child: Center(
+        child: IconButton(
+          tooltip: tooltip,
+          onPressed: onPressed,
+          style: IconButton.styleFrom(
+            foregroundColor: colors.onSurface,
+            minimumSize: const Size.square(BrandMetrics.touchTarget),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(BrandMetrics.radiusMedium),
+              side: BorderSide(color: colors.outlineVariant),
+            ),
+          ),
+          icon: Gr8Icon(glyph),
+        ),
+      ),
+    );
+  }
+}
+
+class _SideNavigation extends StatelessWidget {
+  const _SideNavigation({
+    required this.destinations,
+    required this.expanded,
+  });
+
+  final List<Gr8Destination> destinations;
+  final bool expanded;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      key: const Key('gr8-side-navigation'),
+      width: expanded ? 230 : 76,
+      decoration: BoxDecoration(
+        color: colors.surface,
+        border: BorderDirectional(
+          end: BorderSide(color: colors.outlineVariant),
+        ),
+      ),
+      child: ListView(
+        padding: EdgeInsets.symmetric(
+          horizontal: expanded ? 14 : 7,
+          vertical: expanded ? 20 : 14,
+        ),
+        children: [
+          Center(child: Gr8BrandMark(width: expanded ? 88 : 54)),
+          const SizedBox(height: 16),
+          for (final item in destinations)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: _DestinationTile(item: item, iconOnly: !expanded),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DestinationTile extends StatelessWidget {
+  const _DestinationTile({
+    required this.item,
+    this.iconOnly = false,
+    this.onTap,
+  });
+
+  final Gr8Destination item;
+  final bool iconOnly;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final color = item.selected ? colors.primary : colors.onSurfaceVariant;
+    return Semantics(
+      selected: item.selected,
+      button: true,
+      label: item.label,
+      child: Material(
+        color: item.selected ? colors.primaryContainer : Colors.transparent,
+        borderRadius: BorderRadius.circular(BrandMetrics.radiusMedium),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(BrandMetrics.radiusMedium),
+          onTap: onTap ?? item.onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              child: iconOnly
+                  ? Center(child: Gr8Icon(item.glyph, color: color))
+                  : Row(
+                      children: [
+                        Gr8Icon(item.glyph, color: color),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            item.label,
+                            style: theme.textTheme.labelLarge?.copyWith(
+                              color: color,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BottomNavigation extends StatelessWidget {
+  const _BottomNavigation({required this.destinations});
+
+  final List<Gr8Destination> destinations;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Container(
+      key: const Key('gr8-bottom-navigation'),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        border: Border(top: BorderSide(color: colors.outlineVariant)),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+      child: Row(
+        children: [
+          for (final item in destinations)
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 2),
+                child: Semantics(
+                  selected: item.selected,
+                  button: true,
+                  child: Material(
+                    color: item.selected
+                        ? colors.primaryContainer
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(8),
+                    child: InkWell(
+                      onTap: item.onTap,
+                      borderRadius: BorderRadius.circular(8),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 54),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 4),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (item.selected)
+                                Container(
+                                  width: 20,
+                                  height: 3,
+                                  decoration: BoxDecoration(
+                                    color: colors.primary,
+                                    borderRadius: BorderRadius.circular(3),
+                                  ),
+                                )
+                              else
+                                const SizedBox(height: 3),
+                              const SizedBox(height: 3),
+                              Gr8Icon(
+                                item.glyph,
+                                color: item.selected
+                                    ? colors.primary
+                                    : colors.onSurfaceVariant,
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                item.label,
+                                textAlign: TextAlign.center,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: item.selected
+                                      ? colors.primary
+                                      : colors.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
