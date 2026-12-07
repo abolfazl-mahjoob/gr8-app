@@ -217,7 +217,8 @@ class _PlayerExperienceState extends State<PlayerExperience> {
               },
               child: LayoutBuilder(
                 builder: (context, constraints) {
-                  final portrait = constraints.maxWidth < 600 &&
+                  final portrait =
+                      constraints.maxWidth < 600 &&
                       constraints.maxHeight > constraints.maxWidth;
                   return Column(
                     children: [
@@ -327,10 +328,7 @@ class _PlayerExperienceState extends State<PlayerExperience> {
                     ),
                   ),
                 if (_controls)
-                  Align(
-                    alignment: Alignment.bottomCenter,
-                    child: _deck(state),
-                  ),
+                  Align(alignment: Alignment.bottomCenter, child: _deck(state)),
               ],
             ),
           );

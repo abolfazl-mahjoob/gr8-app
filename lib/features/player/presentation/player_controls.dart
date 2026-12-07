@@ -62,9 +62,7 @@ class _PlayerControlsState extends State<PlayerControls> {
   void _hold() => widget.onInteraction?.call(_menuOpen || _drag != null);
 
   void _seek(double milliseconds, double end) {
-    widget.onSeek(
-      Duration(milliseconds: milliseconds.clamp(0, end).round()),
-    );
+    widget.onSeek(Duration(milliseconds: milliseconds.clamp(0, end).round()));
   }
 
   @override
@@ -98,9 +96,15 @@ class _PlayerControlsState extends State<PlayerControls> {
                     height: 24,
                     child: MouseRegion(
                       onHover: (event) {
-                        final width = (constraints.maxWidth - 24).clamp(1, 10000);
+                        final width = (constraints.maxWidth - 24).clamp(
+                          1,
+                          10000,
+                        );
                         final fraction = (event.localPosition.dx - 12) / width;
-                        setState(() => _hover = fraction.clamp(0.0, 1.0).toDouble() * end);
+                        setState(
+                          () => _hover =
+                              fraction.clamp(0.0, 1.0).toDouble() * end,
+                        );
                       },
                       onExit: (_) => setState(() => _hover = null),
                       child: SliderTheme(
@@ -116,7 +120,7 @@ class _PlayerControlsState extends State<PlayerControls> {
                           overlayShape: const RoundSliderOverlayShape(
                             overlayRadius: 12,
                           ),
-                          showValueIndicator: ShowValueIndicator.always,
+                          showValueIndicator: ShowValueIndicator.onDrag,
                           valueIndicatorColor: BrandColors.ink,
                           valueIndicatorTextStyle: const TextStyle(
                             color: Colors.white,
@@ -161,28 +165,30 @@ class _PlayerControlsState extends State<PlayerControls> {
                       children: [
                         if (!tiny)
                           _PlayerButton(
-                          tooltip: '۱۰ ثانیه عقب',
-                          glyph: Gr8Glyph.rotateCcw,
-                          skip: true,
-                          onPressed: enabled
-                              ? () => _seek(current - 10000, end)
-                              : null,
-                        ),
+                            tooltip: '۱۰ ثانیه عقب',
+                            glyph: Gr8Glyph.rotateCcw,
+                            skip: true,
+                            onPressed: enabled
+                                ? () => _seek(current - 10000, end)
+                                : null,
+                          ),
                         _PlayerButton(
                           tooltip: widget.playing ? 'مکث' : 'پخش',
-                          glyph: widget.playing ? Gr8Glyph.pause : Gr8Glyph.play,
+                          glyph: widget.playing
+                              ? Gr8Glyph.pause
+                              : Gr8Glyph.play,
                           onPressed: widget.onToggle,
                           primary: true,
                         ),
                         if (!tiny)
                           _PlayerButton(
-                          tooltip: '۱۰ ثانیه جلو',
-                          glyph: Gr8Glyph.rotateCw,
-                          skip: true,
-                          onPressed: enabled
-                              ? () => _seek(current + 10000, end)
-                              : null,
-                        ),
+                            tooltip: '۱۰ ثانیه جلو',
+                            glyph: Gr8Glyph.rotateCw,
+                            skip: true,
+                            onPressed: enabled
+                                ? () => _seek(current + 10000, end)
+                                : null,
+                          ),
                         Expanded(
                           child: tiny
                               ? const SizedBox()
@@ -207,9 +213,8 @@ class _PlayerControlsState extends State<PlayerControls> {
                             glyph: widget.volume == 0
                                 ? Gr8Glyph.volumeX
                                 : Gr8Glyph.volume2,
-                            onPressed: () => widget.onVolume!(
-                              widget.volume == 0 ? 100 : 0,
-                            ),
+                            onPressed: () =>
+                                widget.onVolume!(widget.volume == 0 ? 100 : 0),
                           ),
                         _settings(),
                         _PlayerButton(
