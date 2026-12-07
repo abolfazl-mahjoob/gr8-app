@@ -33,6 +33,7 @@ final class DiscoveryEntry {
     required this.kind,
     required this.title,
     required this.summary,
+    this.reference,
     this.category,
     this.instructor,
     this.durationMinutes,
@@ -43,6 +44,8 @@ final class DiscoveryEntry {
   final DiscoveryKind kind;
   final String title;
   final String summary;
+  /// Stable catalog reference for a server-authorized course preview.
+  final String? reference;
   final String? category;
   final String? instructor;
   final int? durationMinutes;
@@ -59,6 +62,21 @@ final class DiscoveryPageData {
   final String? nextCursor;
 }
 
+final class DiscoveryCourseDetail {
+  DiscoveryCourseDetail({
+    required this.entry,
+    required this.description,
+    required Iterable<String> goals,
+    required Iterable<String> prerequisites,
+  }) : goals = List.unmodifiable(goals),
+       prerequisites = List.unmodifiable(prerequisites);
+
+  final DiscoveryEntry entry;
+  final String description;
+  final List<String> goals;
+  final List<String> prerequisites;
+}
+
 enum DiscoveryError { unavailable, denied, rateLimited, invalidResponse }
 
 final class DiscoveryFailure implements Exception {
@@ -71,6 +89,8 @@ final class DiscoveryFailure implements Exception {
 /// published. The production client has no fixture or guessed HTTP fallback.
 abstract interface class DiscoverySource {
   Future<DiscoveryPageData> read(DiscoveryQuery query, {String? cursor});
+
+  Future<DiscoveryCourseDetail> readCourse(String reference);
 }
 
 final class UnavailableDiscoverySource implements DiscoverySource {
@@ -81,4 +101,8 @@ final class UnavailableDiscoverySource implements DiscoverySource {
     DiscoveryQuery query, {
     String? cursor,
   }) async => throw const DiscoveryFailure(DiscoveryError.unavailable);
+
+  @override
+  Future<DiscoveryCourseDetail> readCourse(String reference) async =>
+      throw const DiscoveryFailure(DiscoveryError.unavailable);
 }

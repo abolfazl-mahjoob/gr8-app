@@ -40,6 +40,12 @@ final class DiscoveryBloc extends Cubit<DiscoveryState> {
     if (isClosed) return;
     final revision = ++_revision;
     _consumed.clear();
+    if (query.term.runes.length > 100 ||
+        (query.mode == DiscoveryMode.related &&
+            (query.anchor == null || query.anchor!.trim().isEmpty))) {
+      emit(DiscoveryState(query, DiscoveryStage.failed, error: DiscoveryError.invalidResponse));
+      return;
+    }
     if (query.requiresTerm && query.term.trim().isEmpty) {
       emit(DiscoveryState(query, DiscoveryStage.prompt));
       return;
@@ -141,6 +147,7 @@ final class DiscoveryBloc extends Cubit<DiscoveryState> {
               item.id.trim().isEmpty ||
               item.kind != query.kind ||
               item.title.trim().isEmpty ||
+              (item.reference != null && item.reference!.trim().isEmpty) ||
               (item.durationMinutes ?? 0) < 0 ||
               (item.lessonCount ?? 0) < 0,
         )) {
@@ -160,4 +167,55 @@ final class DiscoveryBloc extends Cubit<DiscoveryState> {
       pageError: error,
     ),
   );
+}
+
+final class DiscoveryDetailState {
+  const DiscoveryDetailState(this.stage, {this.detail, this.error});
+
+  final DiscoveryStage stage;
+  final DiscoveryCourseDetail? detail;
+  final DiscoveryError? error;
+}
+
+/// A selected course is re-read from the catalog. Search metadata never
+/// substitutes for a denied, unpublished or unavailable course detail.
+final class DiscoveryDetailBloc extends Cubit<DiscoveryDetailState> {
+  DiscoveryDetailBloc(this._source, this._selected)
+    : super(const DiscoveryDetailState(DiscoveryStage.loading));
+
+  final DiscoverySource _source;
+  final DiscoveryEntry _selected;
+  int _revision = 0;
+
+  Future<void> load() async {
+    if (isClosed) return;
+    final revision = ++_revision;
+    emit(const DiscoveryDetailState(DiscoveryStage.loading));
+    try {
+      final reference = _selected.reference;
+      if (_selected.kind != DiscoveryKind.course || reference == null) {
+        throw const DiscoveryFailure(DiscoveryError.invalidResponse);
+      }
+      final detail = await _source.readCourse(reference);
+      if (isClosed || revision != _revision) return;
+      if (detail.entry.kind != DiscoveryKind.course ||
+          detail.entry.reference != reference ||
+          detail.entry.id != _selected.id ||
+          detail.entry.title.trim().isEmpty) {
+        throw const DiscoveryFailure(DiscoveryError.invalidResponse);
+      }
+      emit(DiscoveryDetailState(DiscoveryStage.ready, detail: detail));
+    } on DiscoveryFailure catch (failure) {
+      if (!isClosed && revision == _revision) {
+        emit(DiscoveryDetailState(DiscoveryStage.failed, error: failure.kind));
+      }
+    } catch (_) {
+      if (!isClosed && revision == _revision) {
+        emit(const DiscoveryDetailState(
+          DiscoveryStage.failed,
+          error: DiscoveryError.unavailable,
+        ));
+      }
+    }
+  }
 }

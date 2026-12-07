@@ -40,3 +40,10 @@ contract. No purchase, enrollment or lesson playback is granted by discovery.
 - P02 real identity acceptance remains required before live authenticated
   acceptance. No server activation, migration or deployment in this phase
   candidate.
+
+Course previews re-read the selected stable course reference through the same
+source boundary; denied or stale catalog data never substitutes for the full
+response. Related results use a separate guarded route and the same query-state
+logic. Returning from a preview preserves the original search route. Course
+cards display only metadata supplied by the source. Path membership and access
+remain dependent on a later reviewed contract.

@@ -5,6 +5,10 @@ import 'package:gr8_app/features/discovery/domain/discovery.dart';
 import 'package:gr8_app/features/discovery/presentation/discovery_bloc.dart';
 
 class ControlledSource implements DiscoverySource {
+  @override
+  Future<DiscoveryCourseDetail> readCourse(String reference) async =>
+      throw const DiscoveryFailure(DiscoveryError.unavailable);
+
   final requests =
       <
         ({

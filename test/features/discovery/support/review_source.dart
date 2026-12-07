@@ -6,11 +6,41 @@ final class ReviewDiscoverySource implements DiscoverySource {
   bool failNext = false;
 
   @override
+  Future<DiscoveryCourseDetail> readCourse(String reference) async {
+    if (reference != 'fixture-4') {
+      throw const DiscoveryFailure(DiscoveryError.denied);
+    }
+    return DiscoveryCourseDetail(
+      entry: const DiscoveryEntry(
+        id: 'fixture-4',
+        reference: 'fixture-4',
+        kind: DiscoveryKind.course,
+        title: 'مهارت‌های حل مسئله',
+        summary: 'تمرین ساختارمند برای تصمیم‌گیری',
+        lessonCount: 6,
+      ),
+      description: 'آشنایی با روش‌های تحلیل و انتخاب راهکار.',
+      goals: const ['تعریف دقیق مسئله', 'ارزیابی راهکارها'],
+      prerequisites: const [],
+    );
+  }
+
+  @override
   Future<DiscoveryPageData> read(DiscoveryQuery query, {String? cursor}) async {
     requests.add(query);
     if (failNext) {
       failNext = false;
       throw const DiscoveryFailure(DiscoveryError.unavailable);
+    }
+    if (query.mode == DiscoveryMode.related) {
+      return DiscoveryPageData(entries: const [
+        DiscoveryEntry(
+          id: 'fixture-related',
+          kind: DiscoveryKind.course,
+          title: 'روش‌های تحلیل مسئله',
+          summary: 'مطالعه تکمیلی در همین موضوع',
+        ),
+      ]);
     }
     if (query.term == 'no-match') return DiscoveryPageData(entries: []);
     if (query.kind == DiscoveryKind.instructor) {
@@ -78,6 +108,7 @@ final class ReviewDiscoverySource implements DiscoverySource {
           : const [
               DiscoveryEntry(
                 id: 'fixture-4',
+                reference: 'fixture-4',
                 kind: DiscoveryKind.course,
                 title: 'مهارت‌های حل مسئله',
                 summary: 'تمرین ساختارمند برای تصمیم‌گیری',

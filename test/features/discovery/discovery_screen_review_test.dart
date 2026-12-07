@@ -174,14 +174,15 @@ void main() {
       await _tap(tester, find.byKey(const Key('discovery-next')));
       expect(find.text('مهارت‌های حل مسئله'), findsOneWidget);
       await _tap(tester, find.text('مهارت‌های حل مسئله'));
-      expect(
-      find.descendant(
-        of: find.byType(AlertDialog),
-        matching: find.text('تمرین ساختارمند برای تصمیم‌گیری'),
-      ),
-      findsOneWidget,
-    );
-      await _tap(tester, find.text('بستن'));
+      expect(find.text('هدف‌های یادگیری'), findsOneWidget);
+      await _save(tester, '10-course-preview');
+      await _tap(tester, find.text('دوره‌های مشابه'));
+      expect(source.requests.last.mode, DiscoveryMode.related);
+      expect(source.requests.last.anchor, 'fixture-4');
+      expect(find.text('روش‌های تحلیل مسئله'), findsOneWidget);
+      await _save(tester, '11-related');
+      await _tap(tester, find.text('بازگشت'));
+      await _tap(tester, find.text('بازگشت'));
       await _tap(
         tester,
         find.byKey(const ValueKey('discovery-kind-instructor')),

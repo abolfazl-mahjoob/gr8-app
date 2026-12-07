@@ -12,38 +12,36 @@ import '../domain/discovery.dart';
 import 'discovery_bloc.dart';
 
 class DiscoveryPage extends StatelessWidget {
-  const DiscoveryPage({required this.source, required this.mode, super.key});
+  const DiscoveryPage({
+    required this.source,
+    required this.mode,
+    this.anchor,
+    super.key,
+  });
 
   final DiscoverySource source;
   final DiscoveryMode mode;
+  final DiscoveryEntry? anchor;
 
   @override
-  Widget build(BuildContext context) => BlocProvider(
-    create: (_) =>
-        DiscoveryBloc(
-          source,
-          DiscoveryQuery(
-            mode: mode,
-            kind: mode == DiscoveryMode.paths
-                ? DiscoveryKind.path
-                : DiscoveryKind.course,
-          ),
-        )..load(
-          DiscoveryQuery(
-            mode: mode,
-            kind: mode == DiscoveryMode.paths
-                ? DiscoveryKind.path
-                : DiscoveryKind.course,
-          ),
-        ),
-    child: _DiscoveryScreen(mode: mode),
-  );
+  Widget build(BuildContext context) {
+    final query = DiscoveryQuery(
+      mode: mode,
+      kind: mode == DiscoveryMode.paths ? DiscoveryKind.path : DiscoveryKind.course,
+      anchor: anchor?.reference,
+    );
+    return BlocProvider(
+      create: (_) => DiscoveryBloc(source, query)..load(query),
+      child: _DiscoveryScreen(mode: mode, anchor: anchor),
+    );
+  }
 }
 
 class _DiscoveryScreen extends StatefulWidget {
-  const _DiscoveryScreen({required this.mode});
+  const _DiscoveryScreen({required this.mode, this.anchor});
 
   final DiscoveryMode mode;
+  final DiscoveryEntry? anchor;
 
   @override
   State<_DiscoveryScreen> createState() => _DiscoveryScreenState();
@@ -122,6 +120,15 @@ class _DiscoveryScreenState extends State<_DiscoveryScreen> {
               child: const Text('مشاهده همه'),
             ),
           ),
+        ] else if (widget.mode == DiscoveryMode.related) ...[
+          _BackToSearch(),
+          const SizedBox(height: 12),
+          _PageHeading(
+            glyph: Gr8Glyph.bookOpen,
+            title: _title,
+            subtitle: widget.anchor?.title ?? '',
+          ),
+          const SizedBox(height: 16),
         ] else ...[
           _PageHeading(
             glyph: widget.mode == DiscoveryMode.paths
@@ -147,7 +154,7 @@ class _DiscoveryScreenState extends State<_DiscoveryScreen> {
                 for (final kind in DiscoveryKind.values)
                   ChoiceChip(
                     key: ValueKey('discovery-kind-${kind.name}'),
-                    label: Text(_kindLabel(kind)),
+                    label: Text(_kindLabel(kind), style: Theme.of(context).textTheme.labelLarge),
                     selected: _kind == kind,
                     showCheckmark: false,
                     onSelected: (selected) {
@@ -194,7 +201,7 @@ class _DiscoveryScreenState extends State<_DiscoveryScreen> {
                 for (final level in DiscoveryLevel.values)
                   ChoiceChip(
                     key: ValueKey('discovery-level-${level.name}'),
-                    label: Text(_levelLabel(level)),
+                    label: Text(_levelLabel(level), style: Theme.of(context).textTheme.labelLarge),
                     selected: _level == level,
                     showCheckmark: false,
                     onSelected: (selected) {
@@ -590,37 +597,218 @@ class _EntryCard extends StatelessWidget {
     DiscoveryKind.instructor => Gr8Glyph.user,
   };
 
-  @override
-  Widget build(BuildContext context) => _DiscoveryLink(
-    glyph: _glyph,
-    title: entry.title,
-    subtitle: [
-      if (entry.category != null) entry.category!,
-      if (entry.instructor != null) entry.instructor!,
-      entry.summary,
-    ].where((part) => part.isNotEmpty).join(' · '),
-    onTap: () => showDialog<void>(
+  Future<void> _open(BuildContext context) async {
+    if (entry.kind == DiscoveryKind.course && entry.reference != null) {
+      await context.push<void>('/course-preview', extra: entry);
+      return;
+    }
+    await showDialog<void>(
       context: context,
+      useRootNavigator: false,
       builder: (context) => AlertDialog(
         title: Text(entry.title),
-        content: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(entry.summary),
-              if (entry.category != null) Text(entry.category!),
-              if (entry.instructor != null) Text(entry.instructor!),
-              if (entry.durationMinutes != null)
-                Text('${entry.durationMinutes} دقیقه'),
-              if (entry.lessonCount != null) Text('${entry.lessonCount} درس'),
-            ],
-          ),
-        ),
+        content: SingleChildScrollView(child: Text(entry.summary)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
             child: const Text('بستن'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final muted = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => _open(context),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _GlyphTile(glyph: _glyph),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (entry.category != null)
+                      Text(
+                        entry.category!,
+                        style: muted?.copyWith(color: theme.colorScheme.primary),
+                      ),
+                    Text(entry.title, style: theme.textTheme.labelLarge),
+                    if (entry.summary.isNotEmpty)
+                      Text(entry.summary, style: muted),
+                    if (entry.instructor != null ||
+                        entry.durationMinutes != null ||
+                        entry.lessonCount != null) ...[
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 10,
+                        runSpacing: 4,
+                        children: [
+                          if (entry.instructor != null)
+                            Text(entry.instructor!, style: muted),
+                          if (entry.durationMinutes != null)
+                            Text('${entry.durationMinutes} دقیقه', style: muted),
+                          if (entry.lessonCount != null)
+                            Text('${entry.lessonCount} درس', style: muted),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(width: 6),
+              const Gr8Icon(Gr8Glyph.chevronLeft, size: 18),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BackToSearch extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: AlignmentDirectional.centerStart,
+    child: TextButton(
+      onPressed: () {
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go('/search');
+        }
+      },
+      child: const Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Gr8Icon(Gr8Glyph.arrowRight, size: 17),
+          SizedBox(width: 8),
+          Flexible(child: Text('بازگشت')),
+        ],
+      ),
+    ),
+  );
+}
+
+class DiscoveryCoursePage extends StatelessWidget {
+  const DiscoveryCoursePage({
+    required this.source,
+    required this.selected,
+    super.key,
+  });
+
+  final DiscoverySource source;
+  final DiscoveryEntry selected;
+
+  @override
+  Widget build(BuildContext context) => BlocProvider(
+    create: (_) => DiscoveryDetailBloc(source, selected)..load(),
+    child: Gr8Workspace(
+      title: 'جزئیات دوره',
+      destinations: learnerDestinations(context, '/search'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _BackToSearch(),
+          const SizedBox(height: 10),
+          BlocBuilder<DiscoveryDetailBloc, DiscoveryDetailState>(
+            builder: (context, state) {
+              if (state.stage == DiscoveryStage.loading) {
+                return const Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(28),
+                    child: CircularProgressIndicator(),
+                  ),
+                );
+              }
+              final detail = state.detail;
+              if (detail == null) {
+                return _DiscoveryStatus(
+                  glyph: Gr8Glyph.circleAlert,
+                  title: _error(state.error ?? DiscoveryError.invalidResponse),
+                  description: 'جزئیات دوره از کاتالوگ دریافت می‌شود.',
+                  action: OutlinedButton(
+                    onPressed: context.read<DiscoveryDetailBloc>().load,
+                    child: const Text('تلاش دوباره'),
+                  ),
+                );
+              }
+              final entry = detail.entry;
+              final theme = Theme.of(context);
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _PageHeading(
+                    glyph: Gr8Glyph.bookOpen,
+                    title: entry.title,
+                    subtitle: entry.summary,
+                  ),
+                  const SizedBox(height: 12),
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(18),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('درباره دوره', style: theme.textTheme.titleLarge),
+                          const SizedBox(height: 8),
+                          Text(detail.description),
+                          const SizedBox(height: 12),
+                          Wrap(
+                            spacing: 14,
+                            runSpacing: 6,
+                            children: [
+                              if (entry.category != null) Text(entry.category!),
+                              if (entry.instructor != null) Text(entry.instructor!),
+                              if (entry.durationMinutes != null)
+                                Text('${entry.durationMinutes} دقیقه'),
+                              if (entry.lessonCount != null)
+                                Text('${entry.lessonCount} درس'),
+                            ],
+                          ),
+                          if (detail.goals.isNotEmpty) ...[
+                            const SizedBox(height: 18),
+                            Text('هدف‌های یادگیری', style: theme.textTheme.titleLarge),
+                            for (final goal in detail.goals)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 6),
+                                child: Text('• $goal'),
+                              ),
+                          ],
+                          if (detail.prerequisites.isNotEmpty) ...[
+                            const SizedBox(height: 18),
+                            Text('پیش‌نیازها', style: theme.textTheme.titleLarge),
+                            for (final prerequisite in detail.prerequisites)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 6),
+                                child: Text(prerequisite),
+                              ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  _DiscoveryLink(
+                    glyph: Gr8Glyph.bookOpen,
+                    title: 'دوره‌های مشابه',
+                    subtitle: 'پیشنهادهای مرتبط با همین دوره',
+                    onTap: () => context.push<void>('/related', extra: entry),
+                  ),
+                ],
+              );
+            },
           ),
         ],
       ),

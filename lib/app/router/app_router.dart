@@ -33,6 +33,14 @@ GoRouter createRouter(
   redirect: (context, state) {
     final path = state.uri.path;
     if (bloc.state.stage == IdentityStage.signedIn) {
+      if (path == '/course-preview' || path == '/related') {
+        final entry = state.extra;
+        return entry is DiscoveryEntry &&
+                entry.kind == DiscoveryKind.course &&
+                entry.reference != null
+            ? null
+            : '/search';
+      }
       return const {
             '/home',
             '/search',
@@ -70,6 +78,21 @@ GoRouter createRouter(
           mode: entry.$2,
         ),
       ),
+    GoRoute(
+      path: '/course-preview',
+      builder: (_, state) => DiscoveryCoursePage(
+        source: discovery,
+        selected: state.extra as DiscoveryEntry,
+      ),
+    ),
+    GoRoute(
+      path: '/related',
+      builder: (_, state) => DiscoveryPage(
+        source: discovery,
+        mode: DiscoveryMode.related,
+        anchor: state.extra as DiscoveryEntry,
+      ),
+    ),
     GoRoute(path: '/account', builder: (_, _) => const AccountPage()),
     GoRoute(path: '/devices', builder: (_, _) => const DevicesPage()),
   ],
