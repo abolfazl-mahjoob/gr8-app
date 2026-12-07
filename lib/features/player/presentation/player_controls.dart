@@ -64,10 +64,7 @@ class PlayerControls extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    const Gr8Icon(
-                      Gr8Glyph.play,
-                      color: BrandColors.accent,
-                    ),
+                    const Gr8Icon(Gr8Glyph.play, color: BrandColors.accent),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -89,9 +86,8 @@ class PlayerControls extends StatelessWidget {
                     activeColor: BrandColors.accent,
                     inactiveColor: BrandColors.darkLine,
                     onChanged: duration > Duration.zero
-                        ? (value) => onSeek(
-                            Duration(milliseconds: value.round()),
-                          )
+                        ? (value) =>
+                              onSeek(Duration(milliseconds: value.round()))
                         : null,
                   ),
                 ),
@@ -99,10 +95,7 @@ class PlayerControls extends StatelessWidget {
                   textDirection: TextDirection.ltr,
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(_time(position)),
-                      Text(_time(duration)),
-                    ],
+                    children: [Text(_time(position)), Text(_time(duration))],
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -155,7 +148,15 @@ class PlayerControls extends StatelessWidget {
                           initialValue: rate,
                           onSelected: onRate,
                           itemBuilder: (_) => [
-                            for (final speed in [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0])
+                            for (final speed in [
+                              0.5,
+                              0.75,
+                              1.0,
+                              1.25,
+                              1.5,
+                              1.75,
+                              2.0,
+                            ])
                               PopupMenuItem(
                                 value: speed,
                                 child: Text('${speed}x'),

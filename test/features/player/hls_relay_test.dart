@@ -15,13 +15,17 @@ class _Source implements PlaybackSource {
   @override
   Stream<PlaybackProblem> get invalidations => events.stream;
   final objects = <String, Uint8List>{
-    'master.m3u8': Uint8List.fromList(utf8.encode(
-      '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=800000\nlow/index.m3u8\n',
-    )),
-    'low/index.m3u8': Uint8List.fromList(utf8.encode(
-      '#EXTM3U\n#EXT-X-KEY:METHOD=AES-128,URI="../keys/first",IV=0x00000000000000000000000000000001\n'
-      '#EXTINF:6.0,\npart.ts\n#EXT-X-ENDLIST\n',
-    )),
+    'master.m3u8': Uint8List.fromList(
+      utf8.encode(
+        '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=800000\nlow/index.m3u8\n',
+      ),
+    ),
+    'low/index.m3u8': Uint8List.fromList(
+      utf8.encode(
+        '#EXTM3U\n#EXT-X-KEY:METHOD=AES-128,URI="../keys/first",IV=0x00000000000000000000000000000001\n'
+        '#EXTINF:6.0,\npart.ts\n#EXT-X-ENDLIST\n',
+      ),
+    ),
     'keys/first': Uint8List(16),
     'low/part.ts': Uint8List.fromList([1, 2, 3]),
   };
@@ -68,9 +72,11 @@ void main() {
 
   test('relay refuses manifests that point outside the local scope', () async {
     final source = _Source();
-    source.objects['master.m3u8'] = Uint8List.fromList(utf8.encode(
-      '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=800000\nhttps://example.invalid/a.m3u8\n',
-    ));
+    source.objects['master.m3u8'] = Uint8List.fromList(
+      utf8.encode(
+        '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=800000\nhttps://example.invalid/a.m3u8\n',
+      ),
+    );
     final relay = await HlsRelay.start(source);
     final client = HttpClient();
     addTearDown(relay.close);

@@ -147,7 +147,9 @@ final class HlsRelay {
         throw const PlaybackFailure(PlaybackProblem.invalidMedia);
       }
     }
-    if (variant || segment || additions.isEmpty ||
+    if (variant ||
+        segment ||
+        additions.isEmpty ||
         _objects.length + additions.length > 100000) {
       throw const PlaybackFailure(PlaybackProblem.invalidMedia);
     }
@@ -185,9 +187,9 @@ final class HlsRelay {
       admitted = true;
       // The port receives only a validated relative name and object type.
       // No client headers, ranges, redirects or arbitrary target addresses.
-      final bytes = await _source.read(object, kind).timeout(
-        const Duration(seconds: 20),
-      );
+      final bytes = await _source
+          .read(object, kind)
+          .timeout(const Duration(seconds: 20));
       if (!isOpen ||
           bytes.isEmpty ||
           bytes.length > _limits[kind]! ||

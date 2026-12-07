@@ -30,10 +30,7 @@ final class MediaKitEngine {
     await player.open(Media(relay.entry.toString()), play: false);
   }
 
-  Widget surface() => Video(
-    controller: controller,
-    controls: NoVideoControls,
-  );
+  Widget surface() => Video(controller: controller, controls: null);
 
   Future<void> dispose() => player.dispose();
 }
