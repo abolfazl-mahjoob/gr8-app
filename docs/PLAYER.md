@@ -1,0 +1,48 @@
+# P05 Video — initial development candidate
+
+Owner approved media_kit and a new original, restrained, content-first player
+design on 2026-12-07. One Flutter presentation across mobile, desktop and TV;
+native engine capability is verified per target. No vendor DRM. Standard
+protected HLS, backend-controlled entitlement and AES key delivery remain the
+authority. Do not copy unpublished private backend routes, schemas or secrets
+into this public repository.
+
+## First slice
+
+- Pinned media_kit engine, video surface without stock controls, initial
+  branded dark control deck with timeline, playback, skips, speed and focus
+  callback. These are components, not yet a full connected product screen.
+- Candidate per-playback IPv4 loopback relay with random capability, restricted
+  relative HLS object paths, manifest-derived admission and no arbitrary
+  upstream URL/credential forwarding. Port receives typed objects only.
+  No persistent cache. Current parser deliberately restricts playback to a
+  reviewed simple encrypted MPEG-TS VOD subset. Do not activate it until
+  exact manifest interoperability, expiry, cancellation and security tests.
+- No production source, route, or fabricated entitlement. The generated SDK
+  currently cannot issue learner playback grants. The eventual adapter must
+  consume only the approved projection, separate key and segment authority,
+  bind immutable generation/account/session/device, renew single-flight and
+  fail closed on revocation. Never expose raw content keys in logs or storage.
+- Dependency lock must be resolved by pinned Flutter; do not merge until
+  lockfile, format, analyzer, tests, licenses and affected native builds pass.
+
+## Remaining work / acceptance
+
+1. Reconcile secure transport with approved native projection; verify no
+   cross-origin credential leakage, redirects, path traversal, replay, range
+   bypass, stale responses, excessive memory or unsafe local access.
+2. Real synthetic encrypted VOD fixture with rotating keys/IVs, seek across
+   periods, quality selection and measured ABR, renewal, deny/expiry, no
+   plaintext persistence, actual native engine tests per supported target.
+   Verify libmpv/FFmpeg distribution terms and Linux dependencies before release.
+3. Full immersive adaptive page and controller, fullscreen/focus, moving
+   watermark, gestures, keyboard/remote navigation, volume, buffering,
+   errors, capability-gated options. No fabricated subtitles or chapter data.
+   Use shared Lucide geometry; temporary player control icons require parity.
+4. Integration with authorized library route and generated SDK; actual
+   protected learner playback, owner visual acceptance and installed evidence.
+   No API activation, backend mutation, server deployment or DRM purchase.
+
+The local relay is a candidate, not an accepted security mechanism. If native
+engine behavior prevents bounded secure playback, retain a common UX and
+review platform-specific transport; do not weaken the backend contract.
