@@ -44,3 +44,11 @@ native decorative geometry, brand colors and approved Pinar typography.
 The compact form and chrome remain unchanged. At increased text scale the
 panel is omitted, and the same form remains scrollable. This is a desktop
 composition variation requested by the owner, pending visual sign-off.
+
+The subsequent desktop proposal joins the 424-wide form and 440-wide
+editorial panel in one 864-wide, equal-height composition with a restrained
+shadow and rounded outer frame. The original white mark is used on the dark
+brand surface in both themes. Typography and the native orbital backdrop
+replace the detached short promotional card. Mobile and accessibility
+fallback remain single-card. This is a new visual proposal, not owner
+acceptance; light and dark desktop captures are required.

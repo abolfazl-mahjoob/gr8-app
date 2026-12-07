@@ -42,6 +42,26 @@ class IdentityLayout extends StatelessWidget {
                 constraints.maxWidth - 2 * inset,
                 desktop ? 424.0 : 560.0,
               );
+              final form = SizedBox(
+                width: cardWidth,
+                child: Card(
+                  key: const Key('identity-form-card'),
+                  shape: paired ? const RoundedRectangleBorder() : null,
+                  child: Padding(
+                    padding: EdgeInsets.all(
+                      constraints.maxWidth < 360
+                          ? 13
+                          : constraints.maxWidth >= 768
+                          ? 28
+                          : 18,
+                    ),
+                    child: child,
+                  ),
+                ),
+              );
+              final composition = paired
+                  ? _DesktopIdentityComposition(form: form)
+                  : form;
               return SingleChildScrollView(
                 padding: EdgeInsets.all(inset),
                 child: ConstrainedBox(
@@ -56,31 +76,9 @@ class IdentityLayout extends StatelessWidget {
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         child: Center(
-                          child: Row(
+                          child: KeyedSubtree(
                             key: const Key('identity-content-group'),
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              SizedBox(
-                                width: cardWidth,
-                                child: Card(
-                                  key: const Key('identity-form-card'),
-                                  child: Padding(
-                                    padding: EdgeInsets.all(
-                                      constraints.maxWidth < 360
-                                          ? 13
-                                          : constraints.maxWidth >= 768
-                                          ? 28
-                                          : 18,
-                                    ),
-                                    child: child,
-                                  ),
-                                ),
-                              ),
-                              if (paired) ...[
-                                const SizedBox(width: 28),
-                                const _DesktopBrandPanel(),
-                              ],
-                            ],
+                            child: composition,
                           ),
                         ),
                       ),
@@ -97,7 +95,46 @@ class IdentityLayout extends StatelessWidget {
   }
 }
 
-/// A desktop-only editorial companion. It is not a second form or route.
+/// A single, joined desktop composition with equal-height surfaces.
+class _DesktopIdentityComposition extends StatelessWidget {
+  const _DesktopIdentityComposition({required this.form});
+
+  final Widget form;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    const radius = BorderRadius.all(Radius.circular(24));
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: dark ? 0.26 : 0.10),
+            blurRadius: 48,
+            offset: const Offset(0, 20),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: radius,
+        child: IntrinsicHeight(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              form,
+              const _DesktopBrandPanel(),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Editorial companion: brand typography and native, noninteractive artwork.
 class _DesktopBrandPanel extends StatelessWidget {
   const _DesktopBrandPanel();
 
@@ -106,17 +143,15 @@ class _DesktopBrandPanel extends StatelessWidget {
     final theme = Theme.of(context);
     return Container(
       key: const Key('identity-desktop-brand-panel'),
-      width: 360,
-      constraints: const BoxConstraints(minHeight: 420),
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(BrandMetrics.radiusLarge),
-        gradient: const LinearGradient(
+      width: 440,
+      constraints: const BoxConstraints(minHeight: 500),
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
           begin: Alignment.topRight,
           end: Alignment.bottomLeft,
-          colors: [BrandColors.ink, Color(0xFF142C74), BrandColors.primary],
+          colors: [Color(0xFF0C1738), Color(0xFF172F75), Color(0xFF123DC5)],
+          stops: [0, 0.57, 1],
         ),
-        border: Border.all(color: BrandColors.primary.withValues(alpha: 0.3)),
       ),
       child: Stack(
         children: [
@@ -126,65 +161,90 @@ class _DesktopBrandPanel extends StatelessWidget {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.all(28),
+            padding: const EdgeInsets.all(36),
             child: Column(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
               children: [
-                Row(
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Container(
-                      width: 7,
-                      height: 7,
-                      decoration: const BoxDecoration(
-                        color: BrandColors.accent,
-                        shape: BoxShape.circle,
+                    Row(
+                      children: [
+                        Container(
+                          width: 22,
+                          height: 3,
+                          decoration: BoxDecoration(
+                            color: BrandColors.accent,
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            'فضای یادگیری تو',
+                            style: theme.textTheme.labelLarge?.copyWith(
+                              color: BrandColors.soft,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 28),
+                    Text(
+                      'هر روز،\nیک قدم جلوتر.',
+                      style: theme.textTheme.headlineSmall?.copyWith(
+                        fontSize: 36,
+                        height: 1.5,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                        fontFamily: BrandAssets.enabled
+                            ? BrandAssets.displayFamily
+                            : null,
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(height: 16),
                     Text(
-                      'فضای یادگیری تو',
-                      style: theme.textTheme.labelLarge?.copyWith(
-                        color: Colors.white,
+                      'مسیر یادگیری‌ات از همین‌جا ادامه پیدا می‌کند.',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: BrandColors.soft,
+                        height: 1.9,
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 32),
-                Text(
-                  'هر روز،\nیک قدم جلوتر.',
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    fontSize: 33,
-                    height: 1.65,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.white,
-                    fontFamily: BrandAssets.enabled
-                        ? BrandAssets.displayFamily
-                        : null,
+                const SizedBox(height: 24),
+                const SizedBox(
+                  height: 184,
+                  width: double.infinity,
+                  child: Center(
+                    child: Gr8BrandMark(width: 164, onDarkSurface: true),
                   ),
                 ),
                 const SizedBox(height: 12),
-                Text(
-                  'مسیر یادگیری‌ات از همین‌جا ادامه پیدا می‌کند.',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: BrandColors.soft,
-                    height: 1.9,
-                  ),
-                ),
-                const SizedBox(height: 44),
-                Align(
-                  alignment: AlignmentDirectional.centerEnd,
-                  child: Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.18),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Container(
+                        height: 1,
+                        color: Colors.white.withValues(alpha: 0.22),
                       ),
                     ),
-                    child: const Gr8BrandMark(width: 78, symbol: true),
-                  ),
+                    const SizedBox(width: 12),
+                    Text(
+                      'LEARN · GROW',
+                      textDirection: TextDirection.ltr,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        fontFamily: BrandAssets.enabled
+                            ? BrandAssets.numberFamily
+                            : null,
+                        fontFamilyFallback: BrandAssets.latinFallback,
+                        letterSpacing: 1.8,
+                        color: BrandColors.soft,
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -195,50 +255,42 @@ class _DesktopBrandPanel extends StatelessWidget {
   }
 }
 
-/// Decorative native vector geometry using the existing brand palette.
+/// Low-contrast orbital lines and soft light, entirely native vector paint.
 class _BrandOrbitPainter extends CustomPainter {
   const _BrandOrbitPainter();
 
   @override
   void paint(Canvas canvas, Size size) {
-    final origin = Offset(size.width * 0.20, size.height * 0.90);
+    final center = Offset(size.width * 0.48, size.height * 0.72);
+    final halo = Rect.fromCircle(center: center, radius: size.width * 0.68);
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()
+        ..shader = const RadialGradient(
+          colors: [Color(0x4D4C79FF), Color(0x004C79FF)],
+        ).createShader(halo),
+    );
     final ring = Paint()
-      ..color = Colors.white.withValues(alpha: 0.12)
+      ..color = Colors.white.withValues(alpha: 0.10)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1;
-    for (final radius in [64.0, 100.0, 140.0, 184.0]) {
-      canvas.drawCircle(origin, radius, ring);
+    canvas.save();
+    canvas.translate(center.dx, center.dy);
+    canvas.rotate(-0.45);
+    for (final radius in [102.0, 136.0, 172.0, 210.0]) {
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: Offset.zero,
+          width: radius * 2.4,
+          height: radius * 1.45,
+        ),
+        ring,
+      );
     }
-    final center = Offset(size.width * 0.30, size.height * 0.71);
-    const radius = 19.0;
-    final star = Path()
-      ..moveTo(center.dx, center.dy - radius)
-      ..quadraticBezierTo(
-        center.dx + 3,
-        center.dy - 3,
-        center.dx + radius,
-        center.dy,
-      )
-      ..quadraticBezierTo(
-        center.dx + 3,
-        center.dy + 3,
-        center.dx,
-        center.dy + radius,
-      )
-      ..quadraticBezierTo(
-        center.dx - 3,
-        center.dy + 3,
-        center.dx - radius,
-        center.dy,
-      )
-      ..quadraticBezierTo(
-        center.dx - 3,
-        center.dy - 3,
-        center.dx,
-        center.dy - radius,
-      )
-      ..close();
-    canvas.drawPath(star, Paint()..color = BrandColors.accent);
+    canvas.restore();
+    final dots = Paint()..color = BrandColors.accent.withValues(alpha: 0.9);
+    canvas.drawCircle(Offset(size.width * 0.12, size.height * 0.62), 3, dots);
+    canvas.drawCircle(Offset(size.width * 0.86, size.height * 0.83), 2, dots);
   }
 
   @override

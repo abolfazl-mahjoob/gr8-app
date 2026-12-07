@@ -231,6 +231,14 @@ void main() {
     );
     _expectBrandLogo(tester);
     await _captureScreen(tester, '04-desktop-dark');
+    tester.binding.platformDispatcher.platformBrightnessTestValue =
+        Brightness.light;
+    await tester.pumpAndSettle();
+    _expectBrandLogo(tester);
+    await _captureScreen(tester, '09-desktop-light');
+    tester.binding.platformDispatcher.platformBrightnessTestValue =
+        Brightness.dark;
+    await tester.pumpAndSettle();
     await tester.binding.setSurfaceSize(const Size(320, 640));
     tester.binding.platformDispatcher.textScaleFactorTestValue = 2;
     await tester.pumpAndSettle();
