@@ -133,3 +133,13 @@ sign-in renders were inspected. The format gate identified five files; the
 following candidate commits the exact formatter output and removes the
 temporary diagnostic. The screenshot review is not an approved branded
 build or installed-device proof.
+
+## Standalone login correction
+
+Owner requested the standalone sign-in reference, with no header/footer and
+a centered login card. The UI now includes the reference control sequence,
+inline links, six-cell OTP, external website home link and localized
+Iranian phone input; domain authorization, session storage and SDK contract
+are unchanged. The public demonstration's name input and mock data are not
+part of the native identity API. Brand font packaging remains subject to
+approved native assets and verified rights. Exact CI required.

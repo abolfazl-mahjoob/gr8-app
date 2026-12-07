@@ -150,30 +150,35 @@ void main() {
     );
     expect(Directionality.of(tester.element(address)), TextDirection.ltr);
     expect(tester.takeException(), isNull);
+    expect(find.byType(AppBar), findsNothing);
+    expect(find.byKey(const Key('identity-home')), findsOneWidget);
+    expect(find.byKey(const Key('gr8-bottom-navigation')), findsNothing);
+    expect(find.byKey(const Key('gr8-side-navigation')), findsNothing);
     await _captureScreen(tester, '01-mobile-login');
 
     await _tap(tester, find.text('ثبت‌نام'));
-    expect(find.text('حساب خود را بسازید'), findsOneWidget);
+    expect(find.text('ثبت‌نام در GR8 Academy'), findsOneWidget);
     await _captureScreen(tester, '02-register');
-    await _tap(tester, find.text('موبایل'));
-    await tester.enterText(address, '+۹۸۹۱۲۳۴۵۶۷۸۹');
+    await tester.enterText(address, '۰۹۱۲۳۴۵۶۷۸۹');
     await _tap(tester, request);
     expect(gateway.requestedIntent?.purpose, AuthPurpose.register);
     expect(gateway.requestedIntent?.address, '+989123456789');
     final resend = find.byKey(const Key('identity-resend'));
-    expect(tester.widget<OutlinedButton>(resend).onPressed, isNull);
+    expect(tester.widget<TextButton>(resend).onPressed, isNull);
+    for (var index = 0; index < 6; index++) {
+      expect(find.byKey(ValueKey('identity-otp-cell-$index')), findsOneWidget);
+    }
     await _captureScreen(tester, '03-otp');
-    await _tap(tester, find.text('ویرایش اطلاعات ورود'));
-    await _tap(tester, find.text('بازگشت به ورود'));
+    await _tap(tester, find.text('ویرایش اطلاعات'));
+    await _tap(tester, find.text('ورود'));
 
     await tester.binding.setSurfaceSize(const Size(1280, 800));
     tester.binding.platformDispatcher.platformBrightnessTestValue =
         Brightness.dark;
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('identity-brand-signature')), findsOneWidget);
     expect(
       tester.getSize(find.byKey(const Key('identity-form-card'))).width,
-      1040,
+      560,
     );
     await _captureScreen(tester, '04-desktop-dark');
     await tester.binding.setSurfaceSize(const Size(320, 640));

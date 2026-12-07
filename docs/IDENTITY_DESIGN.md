@@ -1,27 +1,31 @@
 # Native identity design
 
-Status: reference-aligned implementation candidate, not visual acceptance.
+Status: reference-aligned candidate, not final visual acceptance.
 
-The identity card follows the learning app's bordered, flat content surface,
-centered 96 logical-pixel brand symbol, 24-point heading, muted copy, external
-field labels, blue primary and outlined secondary actions. It uses the shared
-adaptive shell, brand and Lucide components rather than an independent layout.
-The public design-system fallback is not the final product branding.
+The owner clarified that sign-in uses the standalone login/register reference
+rather than the learning workspace. Login, registration, recovery and OTP
+have no application header, footer, sidebar or bottom navigation. A single
+card is horizontally and vertically centered within the safe viewport,
+capped at 560 logical pixels. Short windows, keyboards and increased text
+scale allow vertical scrolling rather than clipping.
 
-Native extensions: real SMS/email, register/recover modes, OTP expiry and
-resend, session security and revocation. These states use the same primitives
-without demo values, fictional user data, or unauthorized navigation. Account
-uses a centered tinted profile header and bordered icon-led rows; device
-management uses the same content geometry. Signed-out pages do not expose
-protected routes; signed-in navigation contains the implemented account
-destination only. Additional learning destinations belong to their phases.
-Actual backend state remains authoritative.
+The card follows the reference sequence: back-to-home link with Lucide arrow,
+security notice with shield, three progress segments, phone/lock glyph tile,
+heading, description, labeled input, hint, primary button with left arrow,
+and inline underlined sign-up/sign-in link. OTP displays six cells over one
+native input, expiry and resend actions, verify and edit-information links.
+Email and recovery are real supported identity extensions, not demo behavior.
+Domestic Iranian mobile input is converted to E.164 before submission.
 
-The shell's theme control changes the displayed theme without reinitializing
-identity state. Its initial value follows the OS. Persisted user preferences
-and notification actions belong to their feature phases.
+Back to home opens the canonical public website in the external system
+browser; no WebView, fake native catalog or unsafe route bypass. The native
+registration contract has no display-name field, so the demo-only name field
+is not collected or silently discarded. The authorized session is the final
+identity outcome; onboarding and profile data belong to their feature phases.
+No demo number/code or assurance of delivery is copied. The account and
+device screens continue to use the shared authenticated learning shell.
 
-For a branded native build, use the approved local asset contract in
-[BRAND_BUILD.md](BRAND_BUILD.md). Original logo/typography and exact reference
-state screenshot comparison remain required for visual acceptance. No web
-source, fixture behavior or unauthorized private assets are included.
+All explicit icons use Lucide 0.468.0 native vector geometry. Brand-font
+selection uses the existing approved local brand build contract. Public CI
+uses fallback text fonts and cannot constitute final typography acceptance.
+Private font rights and actual branded comparison remain required.
