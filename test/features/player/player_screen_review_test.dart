@@ -12,7 +12,9 @@ const _capture = bool.fromEnvironment('GR8_CAPTURE_PLAYER');
 const _surface = Key('player-review-surface');
 
 void main() {
-  testWidgets('immersive controls retain watermark and adapt to viewports', (tester) async {
+  testWidgets('immersive controls retain watermark and adapt to viewports', (
+    tester,
+  ) async {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await prepareReviewFonts(tester, capture: _capture);
     Future<void> show(PlaybackState state) async {
@@ -42,14 +44,22 @@ void main() {
     }
 
     Future<void> save(String name) => saveReview(
-      tester, name, capture: _capture, surface: _surface, directoryName: 'player-review',
+      tester,
+      name,
+      capture: _capture,
+      surface: _surface,
+      directoryName: 'player-review',
     );
 
     const ready = PlaybackState(
       PlaybackStage.ready,
       title: 'مبانی طراحی تجربه کاربری',
       watermark: 'GR8 · REVIEW-ONLY',
-      frame: PlaybackFrame(position: Duration(seconds: 22), duration: Duration(minutes: 8), rate: 1.25),
+      frame: PlaybackFrame(
+        position: Duration(seconds: 22),
+        duration: Duration(minutes: 8),
+        rate: 1.25,
+      ),
       resume: Duration(seconds: 22),
     );
     await tester.binding.setSurfaceSize(const Size(390, 844));
@@ -75,7 +85,12 @@ void main() {
     await tester.pumpAndSettle();
     await save('05-tv-layout');
 
-    await show(const PlaybackState(PlaybackStage.blocked, problem: PlaybackProblem.expired));
+    await show(
+      const PlaybackState(
+        PlaybackStage.blocked,
+        problem: PlaybackProblem.expired,
+      ),
+    );
     expect(find.text(ready.watermark), findsNothing);
     expect(find.text('مجوز پخش منقضی شده است'), findsOneWidget);
     expect(find.byTooltip('پخش'), findsNothing);

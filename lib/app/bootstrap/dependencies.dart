@@ -61,7 +61,14 @@ void configureDependencies({
     dispose: (refresh) => refresh.dispose(),
   );
   services.registerLazySingleton<GoRouter>(
-    () => createRouter(bloc, refresh, discovery, library, features, playback: playback),
+    () => createRouter(
+      bloc,
+      refresh,
+      discovery,
+      library,
+      features,
+      playback: playback,
+    ),
     dispose: (router) => router.dispose(),
   );
 }

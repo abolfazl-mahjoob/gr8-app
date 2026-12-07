@@ -28,11 +28,14 @@ class _Fixture implements PlaybackSource {
   Future<void> close() => events.close();
 }
 
-Future<void> _until(bool Function() condition) async {
+Future<void> _until(
+  bool Function() condition,
+  String Function() diagnostic,
+) async {
   final deadline = DateTime.now().add(const Duration(seconds: 25));
   while (!condition()) {
     if (DateTime.now().isAfter(deadline)) {
-      throw StateError('Native playback probe timed out');
+      throw StateError('Native playback probe timed out: ${diagnostic()}');
     }
     await Future<void>.delayed(const Duration(milliseconds: 100));
   }
@@ -49,22 +52,48 @@ void main() {
       addTearDown(relay.close);
       final player = Player(configuration: gr8PlayerConfiguration);
       addTearDown(player.dispose);
+      // The fixture is video-only, and this test has no Flutter texture.
+      // media_kit disables video until a VideoController is attached.
+      // Enable headless decoding explicitly without changing app options.
+      final native = player.platform as NativePlayer;
+      await native.setProperty('vo', 'null');
+      await native.setProperty('ao', 'null');
+      await native.setProperty('vid', 'auto');
       final failures = <String>[];
-      final errors = player.stream.error.listen(failures.add);
+      final errors = player.stream.error.listen((message) {
+        failures.add(message.replaceAll(relay.entry.toString(), '[fixture]'));
+      });
       addTearDown(errors.cancel);
-      await player.open(Media(relay.entry.toString()), play: true)
+      await player
+          .open(Media(relay.entry.toString()), play: true)
           .timeout(const Duration(seconds: 25));
-      await _until(() => player.state.position >= const Duration(seconds: 2));
+      await _until(
+        () => player.state.position >= const Duration(seconds: 2),
+        () => 'initial playback; position=${player.state.position}, '
+            'duration=${player.state.duration}, '
+            'playing=${player.state.playing}, '
+            'requests=${source.requests}, errors=${failures.length}',
+      );
       expect(player.state.duration.inSeconds, greaterThanOrEqualTo(11));
       await player.seek(const Duration(seconds: 8));
-      await _until(() => player.state.position >= const Duration(seconds: 9));
+      await _until(
+        () => player.state.position >= const Duration(seconds: 9),
+        () => 'seek; position=${player.state.position}, '
+            'requests=${source.requests}, errors=${failures.length}',
+      );
       expect(
-        source.requests.where((entry) => entry.$2 == PlaybackObjectKind.key)
-            .map((entry) => entry.$1).toSet().length,
+        source.requests
+            .where((entry) => entry.$2 == PlaybackObjectKind.key)
+            .map((entry) => entry.$1)
+            .toSet()
+            .length,
         greaterThanOrEqualTo(2),
       );
-      expect(source.requests.any((entry) => entry.$2 == PlaybackObjectKind.segment), isTrue);
-      expect(failures, isEmpty);
+      expect(
+        source.requests.any((entry) => entry.$2 == PlaybackObjectKind.segment),
+        isTrue,
+      );
+      expect(failures.length, 0);
       await player.pause();
     },
     skip: !enabled,

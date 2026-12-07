@@ -186,8 +186,7 @@ final class PlaybackBloc extends Cubit<PlaybackState> {
     }
     final source = _source!;
     final previous = source.expiresAt;
-    if (_renewing ||
-        previous.difference(DateTime.now()) > _renewLead) {
+    if (_renewing || previous.difference(DateTime.now()) > _renewLead) {
       return;
     }
     _renewing = true;
@@ -263,7 +262,8 @@ final class PlaybackBloc extends Cubit<PlaybackState> {
   });
 
   Future<void> setVolume(double volume) => _perform((driver) async {
-    if (volume.isFinite) await driver.setVolume(volume.clamp(0, 100).toDouble());
+    if (volume.isFinite)
+      await driver.setVolume(volume.clamp(0, 100).toDouble());
   });
 
   Future<void> block(PlaybackProblem problem) {

@@ -23,7 +23,13 @@ class _Library implements LibrarySource {
       ref: lesson,
       access: access,
       lesson: access == LibraryAccess.allowed
-          ? LibraryLesson(ref: lesson, title: 'Lesson', kind: LessonKind.video, access: access, durationSeconds: 100)
+          ? LibraryLesson(
+              ref: lesson,
+              title: 'Lesson',
+              kind: LessonKind.video,
+              access: access,
+              durationSeconds: 100,
+            )
           : null,
       resumePositionSeconds: access == LibraryAccess.allowed ? 17 : null,
     );
@@ -55,6 +61,7 @@ class _Source implements AuthorizedPlaybackSource {
     renewals++;
     expiresAt = DateTime.now().add(const Duration(minutes: 5));
   }
+
   @override
   Future<Uint8List> read(String object, PlaybackObjectKind kind) =>
       throw UnimplementedError();
@@ -89,7 +96,8 @@ class _Driver implements PlaybackDriver {
   bool played = false;
   Duration? sought;
   @override
-  PlaybackFrame get frame => const PlaybackFrame(duration: Duration(seconds: 100));
+  PlaybackFrame get frame =>
+      const PlaybackFrame(duration: Duration(seconds: 100));
   @override
   Stream<PlaybackFrame> get frames => changes.stream;
   @override
@@ -98,12 +106,19 @@ class _Driver implements PlaybackDriver {
   Future<void> open(HlsRelay relay) async {
     opened = relay.isOpen;
   }
+
   @override
-  Future<void> play() async { played = true; }
+  Future<void> play() async {
+    played = true;
+  }
+
   @override
   Future<void> pause() async {}
   @override
-  Future<void> seek(Duration position) async { sought = position; }
+  Future<void> seek(Duration position) async {
+    sought = position;
+  }
+
   @override
   Future<void> setRate(double rate) async {}
   @override
@@ -123,7 +138,12 @@ void main() {
     final library = _Library()..access = LibraryAccess.denied;
     final access = _Access();
     final driver = _Driver();
-    final bloc = PlaybackBloc(library: library, access: access, lesson: ref, driver: () => driver);
+    final bloc = PlaybackBloc(
+      library: library,
+      access: access,
+      lesson: ref,
+      driver: () => driver,
+    );
     addTearDown(bloc.close);
     addTearDown(access.source.close);
     addTearDown(driver.dispose);
@@ -137,7 +157,12 @@ void main() {
   test('session scope mismatch fails before opening engine', () async {
     final access = _Access()..responseRef = other;
     final driver = _Driver();
-    final bloc = PlaybackBloc(library: _Library(), access: access, lesson: ref, driver: () => driver);
+    final bloc = PlaybackBloc(
+      library: _Library(),
+      access: access,
+      lesson: ref,
+      driver: () => driver,
+    );
     addTearDown(bloc.close);
     addTearDown(driver.dispose);
     await bloc.start();
@@ -146,38 +171,55 @@ void main() {
     expect(driver.opened, isFalse);
   });
 
-  test('authorized session resumes and revocation immediately hides surface', () async {
-    final access = _Access();
-    final driver = _Driver();
-    final bloc = PlaybackBloc(library: _Library(), access: access, lesson: ref, driver: () => driver);
-    addTearDown(bloc.close);
-    await bloc.start();
-    expect(bloc.state.stage, PlaybackStage.ready);
-    expect(bloc.state.watermark, 'Synthetic viewer');
-    expect(driver.opened, isTrue);
-    await bloc.resume();
-    expect(driver.sought, const Duration(seconds: 17));
-    expect(driver.played, isTrue);
-    final blocked = bloc.stream.firstWhere((state) => state.stage == PlaybackStage.blocked);
-    access.source.events.add(PlaybackProblem.denied);
-    await blocked;
-    expect(bloc.driver, isNull);
-    expect(bloc.state.watermark, isEmpty);
-    await bloc.block(PlaybackProblem.denied);
-    expect(driver.disposed, isTrue);
-    expect(access.source.closed, isTrue);
-  });
+  test(
+    'authorized session resumes and revocation immediately hides surface',
+    () async {
+      final access = _Access();
+      final driver = _Driver();
+      final bloc = PlaybackBloc(
+        library: _Library(),
+        access: access,
+        lesson: ref,
+        driver: () => driver,
+      );
+      addTearDown(bloc.close);
+      await bloc.start();
+      expect(bloc.state.stage, PlaybackStage.ready);
+      expect(bloc.state.watermark, 'Synthetic viewer');
+      expect(driver.opened, isTrue);
+      await bloc.resume();
+      expect(driver.sought, const Duration(seconds: 17));
+      expect(driver.played, isTrue);
+      final blocked = bloc.stream.firstWhere(
+        (state) => state.stage == PlaybackStage.blocked,
+      );
+      access.source.events.add(PlaybackProblem.denied);
+      await blocked;
+      expect(bloc.driver, isNull);
+      expect(bloc.state.watermark, isEmpty);
+      await bloc.block(PlaybackProblem.denied);
+      expect(driver.disposed, isTrue);
+      expect(access.source.closed, isTrue);
+    },
+  );
 
   test('a grant returned after route close never opens a driver', () async {
     final access = _Access()..pending = Completer<VideoPlaybackSession>();
     final driver = _Driver();
-    final bloc = PlaybackBloc(library: _Library(), access: access, lesson: ref, driver: () => driver);
+    final bloc = PlaybackBloc(
+      library: _Library(),
+      access: access,
+      lesson: ref,
+      driver: () => driver,
+    );
     addTearDown(driver.dispose);
     final start = bloc.start();
     await Future<void>.delayed(Duration.zero);
     expect(access.calls, 1);
     await bloc.close();
-    access.pending!.complete(VideoPlaybackSession(lesson: ref, source: access.source));
+    access.pending!.complete(
+      VideoPlaybackSession(lesson: ref, source: access.source),
+    );
     await start;
     expect(access.source.closed, isTrue);
     expect(driver.opened, isFalse);
@@ -187,7 +229,12 @@ void main() {
     final access = _Access();
     access.source.expiresAt = DateTime.now().add(const Duration(seconds: 25));
     final driver = _Driver();
-    final bloc = PlaybackBloc(library: _Library(), access: access, lesson: ref, driver: () => driver);
+    final bloc = PlaybackBloc(
+      library: _Library(),
+      access: access,
+      lesson: ref,
+      driver: () => driver,
+    );
     addTearDown(bloc.close);
     await bloc.start();
     await Future<void>.delayed(const Duration(milliseconds: 1250));
@@ -199,10 +246,17 @@ void main() {
   test('expiry blocks the next command and releases the session', () async {
     final access = _Access();
     final driver = _Driver();
-    final bloc = PlaybackBloc(library: _Library(), access: access, lesson: ref, driver: () => driver);
+    final bloc = PlaybackBloc(
+      library: _Library(),
+      access: access,
+      lesson: ref,
+      driver: () => driver,
+    );
     addTearDown(bloc.close);
     await bloc.start();
-    access.source.expiresAt = DateTime.now().subtract(const Duration(seconds: 1));
+    access.source.expiresAt = DateTime.now().subtract(
+      const Duration(seconds: 1),
+    );
     await bloc.toggle();
     expect(bloc.state.problem, PlaybackProblem.expired);
     expect(driver.played, isFalse);

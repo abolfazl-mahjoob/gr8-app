@@ -78,8 +78,12 @@ GoRouter createRouter(
                 : '/library';
           }
           if (path == '/player') {
-            return features.video && playback != null && extra is LessonRef && LibraryValidation.validLessonRef(extra)
-                ? null : '/library';
+            return features.video &&
+                    playback != null &&
+                    extra is LessonRef &&
+                    LibraryValidation.validLessonRef(extra)
+                ? null
+                : '/library';
           }
           if (path == '/library-lesson') {
             return extra is LessonRef && LibraryValidation.validLessonRef(extra)

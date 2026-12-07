@@ -62,20 +62,21 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   }
 
   @override
-  Widget build(BuildContext context) => BlocBuilder<PlaybackBloc, PlaybackState>(
-    bloc: _bloc,
-    builder: (context, state) => PlayerExperience(
-      key: ObjectKey(_bloc),
-      state: state,
-      surface: _bloc.driver?.surface() ?? const SizedBox.expand(),
-      onToggle: () => unawaited(_bloc.toggle()),
-      onSeek: (value) => unawaited(_bloc.seek(value)),
-      onRate: (value) => unawaited(_bloc.setRate(value)),
-      onVolume: (value) => unawaited(_bloc.setVolume(value)),
-      onResume: () => unawaited(_bloc.resume()),
-      onRetry: () => unawaited(_retry()),
-    ),
-  );
+  Widget build(BuildContext context) =>
+      BlocBuilder<PlaybackBloc, PlaybackState>(
+        bloc: _bloc,
+        builder: (context, state) => PlayerExperience(
+          key: ObjectKey(_bloc),
+          state: state,
+          surface: _bloc.driver?.surface() ?? const SizedBox.expand(),
+          onToggle: () => unawaited(_bloc.toggle()),
+          onSeek: (value) => unawaited(_bloc.seek(value)),
+          onRate: (value) => unawaited(_bloc.setRate(value)),
+          onVolume: (value) => unawaited(_bloc.setVolume(value)),
+          onResume: () => unawaited(_bloc.resume()),
+          onRetry: () => unawaited(_retry()),
+        ),
+      );
 }
 
 /// One immersive layout. The watermark belongs to the video stack, not the
@@ -195,7 +196,8 @@ class _PlayerExperienceState extends State<PlayerExperience> {
                         _skip(-10),
                     const SingleActivator(LogicalKeyboardKey.keyL): () =>
                         _skip(10),
-                    const SingleActivator(LogicalKeyboardKey.keyF): _toggleFocus,
+                    const SingleActivator(LogicalKeyboardKey.keyF):
+                        _toggleFocus,
                     const SingleActivator(LogicalKeyboardKey.escape): () {
                       if (_focusMode) _toggleFocus();
                     },
@@ -230,46 +232,59 @@ class _PlayerExperienceState extends State<PlayerExperience> {
                                   if (ready)
                                     Center(
                                       child: AspectRatio(
-                                        aspectRatio: frame.aspectRatio.isFinite && frame.aspectRatio > 0
-                                            ? frame.aspectRatio.clamp(0.25, 4).toDouble()
+                                        aspectRatio:
+                                            frame.aspectRatio.isFinite &&
+                                                frame.aspectRatio > 0
+                                            ? frame.aspectRatio
+                                                  .clamp(0.25, 4)
+                                                  .toDouble()
                                             : 16 / 9,
                                         child: Stack(
                                           fit: StackFit.expand,
                                           children: [
                                             widget.surface,
-                                    IgnorePointer(
-                                      child: Padding(
-                                        padding: const EdgeInsets.all(14),
-                                        child: AnimatedAlign(
-                                          alignment:
-                                              _positions[_watermarkPosition],
-                                          duration: const Duration(
-                                            milliseconds: 350,
-                                          ),
-                                          child: DecoratedBox(
-                                            decoration: BoxDecoration(
-                                              color: Colors.black.withValues(
-                                                alpha: 0.35,
-                                              ),
-                                              borderRadius:
-                                                  BorderRadius.circular(5),
-                                            ),
-                                            child: Padding(
-                                              padding: const EdgeInsets.all(6),
-                                              child: Text(
-                                                state.watermark,
-                                                maxLines: 1,
-                                                overflow: TextOverflow.ellipsis,
-                                                style: const TextStyle(
-                                                  color: Colors.white70,
-                                                  fontSize: 12,
+                                            IgnorePointer(
+                                              child: Padding(
+                                                padding: const EdgeInsets.all(
+                                                  14,
+                                                ),
+                                                child: AnimatedAlign(
+                                                  alignment:
+                                                      _positions[_watermarkPosition],
+                                                  duration: const Duration(
+                                                    milliseconds: 350,
+                                                  ),
+                                                  child: DecoratedBox(
+                                                    decoration: BoxDecoration(
+                                                      color: Colors.black
+                                                          .withValues(
+                                                            alpha: 0.35,
+                                                          ),
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                            5,
+                                                          ),
+                                                    ),
+                                                    child: Padding(
+                                                      padding:
+                                                          const EdgeInsets.all(
+                                                            6,
+                                                          ),
+                                                      child: Text(
+                                                        state.watermark,
+                                                        maxLines: 1,
+                                                        overflow: TextOverflow
+                                                            .ellipsis,
+                                                        style: const TextStyle(
+                                                          color: Colors.white70,
+                                                          fontSize: 12,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ),
                                                 ),
                                               ),
                                             ),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
                                           ],
                                         ),
                                       ),
@@ -416,7 +431,10 @@ class _PlaybackNotice extends StatelessWidget {
         if (state.stage == PlaybackStage.loading) ...[
           const CircularProgressIndicator(),
           const SizedBox(height: 16),
-          const Text('در حال بررسی مجوز پخش', style: TextStyle(color: Colors.white)),
+          const Text(
+            'در حال بررسی مجوز پخش',
+            style: TextStyle(color: Colors.white),
+          ),
         ] else ...[
           const Gr8Icon(Gr8Glyph.lock, size: 32, color: BrandColors.accent),
           const SizedBox(height: 16),

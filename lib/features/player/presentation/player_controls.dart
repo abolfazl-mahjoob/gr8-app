@@ -106,8 +106,13 @@ class PlayerControls extends StatelessWidget {
                     children: [Text(_time(position)), Text(_time(duration))],
                   ),
                 ),
-                if (resume != null && onResume != null && duration > Duration.zero)
-                  TextButton(onPressed: onResume, child: const Text('ادامه از آخرین موقعیت')),
+                if (resume != null &&
+                    onResume != null &&
+                    duration > Duration.zero)
+                  TextButton(
+                    onPressed: onResume,
+                    child: const Text('ادامه از آخرین موقعیت'),
+                  ),
                 const SizedBox(height: 4),
                 Wrap(
                   alignment: WrapAlignment.spaceBetween,
@@ -183,12 +188,26 @@ class PlayerControls extends StatelessWidget {
                             initialValue: volume,
                             onSelected: onVolume,
                             itemBuilder: (_) => [
-                              for (final level in [0.0, 25.0, 50.0, 75.0, 100.0])
-                                PopupMenuItem(value: level, child: Text('${level.round()}%')),
+                              for (final level in [
+                                0.0,
+                                25.0,
+                                50.0,
+                                75.0,
+                                100.0,
+                              ])
+                                PopupMenuItem(
+                                  value: level,
+                                  child: Text('${level.round()}%'),
+                                ),
                             ],
                             child: Padding(
                               padding: const EdgeInsets.all(12),
-                              child: Gr8Icon(volume == 0 ? Gr8Glyph.volumeX : Gr8Glyph.volume2, color: Colors.white),
+                              child: Gr8Icon(
+                                volume == 0
+                                    ? Gr8Glyph.volumeX
+                                    : Gr8Glyph.volume2,
+                                color: Colors.white,
+                              ),
                             ),
                           ),
                         _PlayerButton(
@@ -236,8 +255,20 @@ class _PlayerButton extends StatelessWidget {
     icon: Stack(
       alignment: Alignment.center,
       children: [
-        Gr8Icon(glyph, size: 23, color: primary ? BrandColors.ink : Colors.white),
-        if (skip) const Text('10', style: TextStyle(color: Colors.white, fontSize: 8, fontWeight: FontWeight.w700)),
+        Gr8Icon(
+          glyph,
+          size: 23,
+          color: primary ? BrandColors.ink : Colors.white,
+        ),
+        if (skip)
+          const Text(
+            '10',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 8,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
       ],
     ),
   );

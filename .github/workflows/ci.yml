@@ -175,7 +175,7 @@ jobs:
         if: ${{ !cancelled() && steps.player-review.outputs.capture == 'true' }}
         run: |
           sudo apt-get update
-          sudo apt-get install -y libmpv-dev ffmpeg openssl
+          sudo apt-get install -y --no-install-recommends libmpv2 ffmpeg openssl
           python3 tools/create_player_probe.py build/player-probe
           flutter test --no-pub test/features/player/hls_native_probe_test.dart --dart-define=GR8_HLS_PROBE=true
 
