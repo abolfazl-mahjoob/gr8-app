@@ -33,6 +33,8 @@ jobs:
           channel: stable
       - name: Resolve locked dependencies
         run: flutter pub get --enforce-lockfile
+      - name: Verify native impact rules
+        run: python3 -m unittest discover -s tools -p 'test_*.py'
       - name: Verify source
         run: |
           dart format --output=none --set-exit-if-changed lib test

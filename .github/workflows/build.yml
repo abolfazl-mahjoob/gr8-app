@@ -2,10 +2,9 @@ name: Native build
 
 on:
   pull_request:
-    paths:
-      - '.metadata'
-      - '.fvmrc'
-      - '.github/workflows/build.yml'
+    paths-ignore:
+      - '**/*.md'
+      - 'licenses/**'
   workflow_dispatch:
     inputs:
       target:
@@ -23,12 +22,45 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: native-${{ github.workflow }}-${{ github.ref }}-${{ inputs.target || 'affected' }}
+  cancel-in-progress: true
+
 jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      targets: ${{ steps.impact.outputs.targets }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify native impact rules
+        run: python3 -m unittest discover -s tools -p 'test_*.py'
+      - name: Plan native targets
+        id: impact
+        shell: bash
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          TARGET: ${{ inputs.target }}
+        run: |
+          if [ "$EVENT" = "pull_request" ]; then
+            targets=$(python3 tools/native_impact.py --base "$BASE")
+          else
+            targets=$(python3 tools/native_impact.py --target "$TARGET")
+          fi
+          echo "Selected targets: $targets"
+          echo "targets=$targets" >> "$GITHUB_OUTPUT"
   build:
+    needs: plan
+    if: needs.plan.outputs.targets != '[]'
     strategy:
       fail-fast: false
       matrix:
-        target: ${{ fromJSON(github.event_name == 'pull_request' && '["android","ios-simulator","windows","macos","linux"]' || inputs.target == 'all' && '["android","ios-simulator","windows","macos","linux"]' || format('["{0}"]', inputs.target)) }}
+        target: ${{ fromJSON(needs.plan.outputs.targets) }}
     runs-on: ${{ fromJSON('{"android":"ubuntu-24.04","ios-simulator":"macos-15","windows":"windows-2022","macos":"macos-15","linux":"ubuntu-24.04"}')[matrix.target] }}
     timeout-minutes: 45
     steps:

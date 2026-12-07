@@ -25,4 +25,4 @@ Each phase reports source changes, tests actually executed, real API/device evid
 
 ## Current baseline
 
-P01 in progress. P02–P12 not started. The visual reference, approved redistributable assets, published API contract, device matrix and release signing remain separate acceptance inputs. Do not treat the foundation as a shipped application.
+P01 in progress; the initial foundation is merged, and development builds passed for Android, iOS simulator, Windows, macOS and Linux. See [Foundation acceptance](FOUNDATION.md) for scope and remaining evidence. P02–P12 not started. The visual reference, approved redistributable assets, published API contract, device matrix and release signing remain separate acceptance inputs. Do not treat the foundation as a shipped application.

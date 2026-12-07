@@ -19,4 +19,4 @@ Plan Dio for network access, Drift for structured local data, secure storage for
 
 ## Delivery
 
-Pin the Flutter toolchain, commit SDK-generated native sources and the dependency lockfile. Run Linux format/analyze/tests on changes; build specific native targets on demand with standard GitHub-hosted runners. Verify native binaries on real targets before release. No public pull request receives signing credentials or server privileges. Release signing is a separate trusted operation, configured only when needed.
+Pin the Flutter toolchain, commit SDK-generated native sources and the dependency lockfile. Run Linux format/analyze/tests on changes; build affected native targets on pull requests and specific targets on demand with standard GitHub-hosted runners. The impact planner uses the candidate merge tree; unknown inputs trigger all native targets. Source checks remain mandatory for regular Dart changes. See [Foundation acceptance](FOUNDATION.md). Verify native binaries on real targets before release. No public pull request receives signing credentials or server privileges. Release signing is a separate trusted operation, configured only when needed.
