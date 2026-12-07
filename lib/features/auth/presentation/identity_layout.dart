@@ -123,10 +123,7 @@ class _DesktopIdentityComposition extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              form,
-              const _DesktopBrandPanel(),
-            ],
+            children: [form, const _DesktopBrandPanel()],
           ),
         ),
       ),

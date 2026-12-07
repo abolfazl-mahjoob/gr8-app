@@ -36,7 +36,9 @@ class Gr8BrandMark extends StatelessWidget {
                 'GR8',
                 textDirection: TextDirection.ltr,
                 style: theme.textTheme.titleLarge?.copyWith(
-                  color: onDarkSurface ? Colors.white : theme.colorScheme.primary,
+                  color: onDarkSurface
+                      ? Colors.white
+                      : theme.colorScheme.primary,
                   fontWeight: FontWeight.w900,
                 ),
               ),

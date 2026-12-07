@@ -36,7 +36,14 @@ void main() {
       final group = find.byKey(const Key('identity-content-group'));
       final panel = find.byKey(const Key('identity-desktop-brand-panel'));
       expect(panel, size.width >= 1024 ? findsOneWidget : findsNothing);
-      expect(tester.getCenter(group), Offset(size.width / 2, size.height / 2));
+      final center = tester.getCenter(group);
+      expect(center.dx, closeTo(size.width / 2, 0.01));
+      // Short viewports may scroll when the intrinsic content does not fit.
+      final scroll = tester.state<ScrollableState>(find.byType(Scrollable));
+      expect(
+        center.dy,
+        closeTo(size.height / 2, scroll.position.maxScrollExtent / 2 + 0.01),
+      );
       if (size.width >= 1024) {
         expect(tester.getSize(panel).width, 440);
         expect(tester.getSize(panel).height, tester.getSize(card).height);
@@ -56,7 +63,9 @@ void main() {
       MaterialApp(
         home: Builder(
           builder: (context) => MediaQuery(
-            data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(2)),
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: TextScaler.linear(2)),
             child: const IdentityLayout(child: Text('Form')),
           ),
         ),
