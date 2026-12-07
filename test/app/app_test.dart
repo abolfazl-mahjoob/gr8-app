@@ -42,9 +42,11 @@ void main() {
       find.byKey(const Key('identity-address')),
       'learner@example.invalid',
     );
+    await tester.ensureVisible(find.byKey(const Key('identity-request')));
     await tester.tap(find.byKey(const Key('identity-request')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('identity-code')), '123456');
+    await tester.ensureVisible(find.byKey(const Key('identity-verify')));
     await tester.tap(find.byKey(const Key('identity-verify')));
     await tester.pumpAndSettle();
     expect(find.text('GR8 account'), findsOneWidget);
@@ -54,6 +56,7 @@ void main() {
     expect(find.text('Devices and sessions'), findsOneWidget);
     services<GoRouter>().go('/account');
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('identity-logout')));
     await tester.tap(find.byKey(const Key('identity-logout')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('identity-address')), findsOneWidget);

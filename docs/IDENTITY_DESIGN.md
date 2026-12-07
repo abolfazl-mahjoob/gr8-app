@@ -1,0 +1,37 @@
+# P02 native screen design reference
+
+Status: implementation design candidate, not owner visual sign-off.
+This is the P02 screen reference; P11 owns further device-specific UX
+optimization, not the initial product design.
+
+## Composition
+
+- Use the existing native brand color projection, Material theme and spacing
+  tokens. No new palette, font binaries, logo artwork or design dependencies.
+- Mobile/tablet and narrow desktop: GR8 wordmark text, a single centered
+  scrollable form card (max 480 logical px), one sequential focus order.
+- Expanded desktop (1024+): brand panel and the same form side by side,
+  content max 1080 logical px. No duplicate domain state.
+- Heading, purpose and step are visible before input; primary action is
+  a filled button. Account creation is a separate secondary action; recovery
+  and return to login are text actions. Both use the same validated OTP flow.
+- OTP: a single accessible six-digit input with platform autofill, left-to-right
+  digits, visible expiry time and disabled verification until six digits.
+  Resend remains server-rate-limited; changing contact cancels the challenge.
+- Loading: shared status view for checking sessions, inline progress while
+  requesting or verifying. Error and unconfirmed remote sign-out: live-region
+  notices. Do not promise delivery or reveal account existence.
+- Signed-in landing: confirmed-session card with access-management actions.
+  Devices: current/other session status, device cards, refresh, confirmation
+  before revocation, empty/error/truncated states. No fictional user profile.
+- Dark/light use theme colors; no custom bitmap artwork. English copy is
+  inherited from the candidate. Final localization and permitted brand fonts
+  require review; do not imply that translation or font licensing is accepted.
+
+## Verification
+
+Run the actual app at narrow and expanded widths, both themes, increased text
+scale and RTL. Check focus traversal, clipping, error/status announcements,
+OTP autofill, all purpose transitions and device revocation confirmation.
+Widget assertions support layout/interaction, but a rendered screenshot
+comparison against this reference and real-device visual review remain open.

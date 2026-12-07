@@ -60,3 +60,11 @@ deployment address is published.
   to the backend's protected-environment acceptance, not this public client.
 - Real provider delivery, native credential-store operation on installed
   devices, and approved visual reference remain acceptance blockers.
+
+## Design implementation
+
+See [P02 screen reference](IDENTITY_DESIGN.md). The functional baseline
+`63dc743` passed Client CI 47769986304 and all five development builds in
+47769986254, including 47 Flutter tests. The adaptive UI revision requires
+its own affected-source verification. Design and real-device acceptance are
+still distinct; the protected backend remains a separate runtime gate.

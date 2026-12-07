@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../design_system/tokens/brand_metrics.dart';
 import '../domain/identity.dart';
 import 'identity_bloc.dart';
+import 'identity_layout.dart';
 import 'identity_page.dart';
 
 Future<bool> _confirm(BuildContext context, String message) async =>
@@ -43,7 +44,29 @@ class AccountPage extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text('You are signed in.'),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(BrandMetrics.spaceLarge),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          Icons.verified_user_outlined,
+                          color: Theme.of(context).colorScheme.primary,
+                          size: 40,
+                        ),
+                        const SizedBox(height: BrandMetrics.spaceMedium),
+                        Text(
+                          'You are signed in.',
+                          style: Theme.of(context).textTheme.headlineSmall,
+                        ),
+                        const Text(
+                          'Manage access to your GR8 account from here.',
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
                 const SizedBox(height: BrandMetrics.spaceLarge),
                 FilledButton(
                   key: const Key('identity-devices'),
@@ -132,39 +155,42 @@ class _DevicesPageState extends State<DevicesPage> {
                 children: [
                   if (state.busy) const LinearProgressIndicator(),
                   if (state.error case final error?)
-                    Semantics(
-                      liveRegion: true,
-                      child: Text(identityErrorMessage(error)),
+                    IdentityNotice(
+                      message: identityErrorMessage(error),
+                      isError: true,
                     ),
                   if (devices != null) ...[
                     if (devices.truncated)
                       const Text('Some sessions are not shown.'),
                     if (devices.sessions.isEmpty)
-                      const Text('No sessions returned.'),
+                      const IdentityNotice(message: 'No sessions returned.'),
                     for (final session in devices.sessions)
-                      ListTile(
-                        title: Text(
-                          session.label.isEmpty ? 'Device' : session.label,
+                      Card(
+                        child: ListTile(
+                          leading: const Icon(Icons.devices_outlined),
+                          title: Text(
+                            session.label.isEmpty ? 'Device' : session.label,
+                          ),
+                          subtitle: Text(
+                            session.current ? 'Current session' : 'Other session',
+                          ),
+                          trailing: session.current || state.busy
+                              ? null
+                              : PopupMenuButton<RevocationMode>(
+                                  tooltip: 'Revoke access',
+                                  onSelected: (mode) => _revoke(session, mode),
+                                  itemBuilder: (_) => const [
+                                    PopupMenuItem(
+                                      value: RevocationMode.session,
+                                      child: Text('Revoke session'),
+                                    ),
+                                    PopupMenuItem(
+                                      value: RevocationMode.device,
+                                      child: Text('Revoke device'),
+                                    ),
+                                  ],
+                                ),
                         ),
-                        subtitle: Text(
-                          session.current ? 'Current session' : 'Other session',
-                        ),
-                        trailing: session.current || state.busy
-                            ? null
-                            : PopupMenuButton<RevocationMode>(
-                                tooltip: 'Revoke access',
-                                onSelected: (mode) => _revoke(session, mode),
-                                itemBuilder: (_) => const [
-                                  PopupMenuItem(
-                                    value: RevocationMode.session,
-                                    child: Text('Revoke session'),
-                                  ),
-                                  PopupMenuItem(
-                                    value: RevocationMode.device,
-                                    child: Text('Revoke device'),
-                                  ),
-                                ],
-                              ),
                       ),
                   ],
                 ],
