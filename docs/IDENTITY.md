@@ -98,3 +98,12 @@ A fresh read-only infrastructure check still observed an unavailable
 protected HTTPS identity route (503). Keep live integration and installed
 device acceptance open. Source verification, visual candidate review,
 and runtime acceptance are distinct; no production readiness claimed.
+
+## Reference-aligned visual revision
+
+The previously verified `015ad52` baseline passed Client CI 47774526464 and
+Native build 47774526461. This revision replaces the independent sign-in
+composition with the learning app's card, field, content-width and profile
+patterns. Domain, gateway, secure storage, routing and authorization behavior
+are unchanged. Existing mock visual review remains distinct from exact
+reference comparison, licensed typography/artwork and real devices.

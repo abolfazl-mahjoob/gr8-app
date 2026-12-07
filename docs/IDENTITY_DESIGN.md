@@ -1,54 +1,30 @@
-# P02 native screen design reference
+# Native identity design
 
-Status: implementation design candidate, not owner visual sign-off.
-This is the P02 screen reference; P11 owns further device-specific UX
-optimization, not the initial product design.
+Status: reference-aligned implementation candidate, not visual acceptance.
 
-## Composition
+The native identity surface follows the current learning app design rather
+than an independent sign-in composition. The reference uses one flat,
+bordered card in the adaptive content column, a centered 96 logical-pixel
+brand signature, centered 24-point heading, muted supporting copy, labeled
+fields, and full-width blue primary and outlined secondary actions.
+Compact/medium/expanded horizontal insets are 16/24/32 (12 below 360);
+the content column is capped at 1040. No desktop promotional split panel.
 
-- Use the existing native brand color projection, Material theme and spacing
-  tokens. No new palette, font binaries, logo artwork or design dependencies.
-- Mobile/tablet and narrow desktop: GR8 wordmark text, a single centered
-  scrollable form card (max 480 logical px), one sequential focus order.
-- Expanded desktop (1024+): brand panel and the same form side by side,
-  content max 1080 logical px. No duplicate domain state.
-- Heading, purpose and step are visible before input; primary action is
-  a filled button. Account creation is a separate secondary action; recovery
-  and return to login are text actions. Both use the same validated OTP flow.
-- OTP: a single accessible six-digit input with platform autofill, left-to-right
-  digits, visible expiry countdown and disabled verification until six digits and
-  before expiry.
-  The 60-second resend hint follows the public retry contract; the server
-  still enforces the rate limit. Changing contact cancels the challenge. A
-  definite rate-limit denial preserves the prior still-valid challenge.
-- Loading: shared status view for checking sessions, inline progress while
-  requesting or verifying. Error and unconfirmed remote sign-out: live-region
-  notices. Do not promise delivery or reveal account existence.
-- Signed-in landing: confirmed-session card with access-management actions.
-  Devices: current/other session status, device cards, refresh, confirmation
-  before revocation, empty/error/truncated states. No fictional user profile.
-- Dark/light use theme colors; no custom bitmap artwork. Persian is the initial product locale, aligned with the existing GR8 UI.
-  Material localization and RTL come from Flutter's SDK. Normalize Persian
-  and Arabic-Indic digits while preserving explicit international dialing.
-  Permitted brand fonts still require review; no font licensing is implied.
+The existing brand palette is retained. Primary actions remain blue with
+white text in both themes; link, input, card and selection surfaces follow
+semantic light/dark roles. Controls retain native touch and keyboard targets.
 
-## Verification
+Native extensions: real SMS/email, register/recover modes, OTP expiry and
+resend, session security and revocation. These states use the same primitives
+without demo values, fictional user data, or unauthorized navigation. Account
+uses a centered tinted profile header and bordered icon-led rows; device
+management uses the same content geometry. Actual backend state remains
+authoritative.
 
-Run the actual app at narrow and expanded widths, both themes, increased text
-scale and RTL. Check focus traversal, clipping, error/status announcements,
-OTP autofill, all purpose transitions and device revocation confirmation.
-Widget assertions exercise the real app and purpose transitions. Affected CI
-also captures synthetic native widget screenshots using the runner's installed
-review font (not a redistributable GR8 font or installed-device evidence).
-Owner review and actual device visual acceptance remain separate.
-
-## Review evidence
-
-The 2026-12-07 rendered screen review includes seven PNGs: mobile login,
-registration, OTP, desktop dark login, account, devices, and compact
-large-text layout. The [artifact](https://github.com/abolfazl-mahjoob/gr8-app/actions/runs/47774178403/artifacts/16039429301)
-contains only synthetic widget data, uses the runner's installed text font
-and the SDK's Material icon font, and is retained for seven days.
-The mobile/light and desktop/dark images were visually inspected;
-the other states have automated interaction/layout evidence and are
-available for owner review. This is not a signed build or device screenshot.
+The text signature and system font are development fallbacks; original
+brand artwork, approved redistributable typefaces and exact icon parity
+remain visual acceptance inputs. Do not copy web sources, private assets or
+demo state into the native client. Navigation outside P02 is not fabricated.
+Compare actual rendered Flutter surfaces and approved reference states at
+matching widths, themes and text scales; native focus/accessibility and real
+device/identity integration are separate checks. No pixel parity claim.

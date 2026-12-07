@@ -155,7 +155,7 @@ void main() {
     expect(gateway.requestedIntent?.purpose, AuthPurpose.register);
     expect(gateway.requestedIntent?.address, '+989123456789');
     final resend = find.byKey(const Key('identity-resend'));
-    expect(tester.widget<TextButton>(resend).onPressed, isNull);
+    expect(tester.widget<OutlinedButton>(resend).onPressed, isNull);
     await _captureScreen(tester, '03-otp');
     await _tap(tester, find.text('ویرایش اطلاعات ورود'));
     await _tap(tester, find.text('بازگشت به ورود'));
@@ -164,7 +164,11 @@ void main() {
     tester.binding.platformDispatcher.platformBrightnessTestValue =
         Brightness.dark;
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('identity-brand-panel')), findsOneWidget);
+    expect(find.byKey(const Key('identity-brand-signature')), findsOneWidget);
+    expect(
+      tester.getSize(find.byKey(const Key('identity-form-card'))).width,
+      1040,
+    );
     await _captureScreen(tester, '04-desktop-dark');
     await tester.binding.setSurfaceSize(const Size(320, 640));
     tester.binding.platformDispatcher.textScaleFactorTestValue = 2;

@@ -23,9 +23,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Form'), findsOneWidget);
       expect(
-        find.byKey(const Key('identity-brand-panel')),
-        size.width >= 1024 ? findsOneWidget : findsNothing,
+        find.byKey(const Key('identity-brand-signature')),
+        findsOneWidget,
       );
+      final card = find.byKey(const Key('identity-form-card'));
+      expect(tester.getSize(card).width, size.width >= 1024 ? 1040 : 296);
       expect(tester.takeException(), isNull);
     }
   });

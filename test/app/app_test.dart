@@ -38,6 +38,8 @@ void main() {
     services<GoRouter>().go('/devices');
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('identity-address')), findsOneWidget);
+    await tester.tap(find.text('ایمیل'));
+    await tester.pumpAndSettle();
     await tester.enterText(
       find.byKey(const Key('identity-address')),
       'learner@example.invalid',

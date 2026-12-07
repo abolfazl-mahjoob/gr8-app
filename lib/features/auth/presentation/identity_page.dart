@@ -33,7 +33,7 @@ class _IdentityPageState extends State<IdentityPage> {
   final _address = TextEditingController();
   final _code = TextEditingController();
   Timer? _clock;
-  ContactChannel _channel = ContactChannel.email;
+  ContactChannel _channel = ContactChannel.sms;
   AuthPurpose _purpose = AuthPurpose.login;
 
   @override
@@ -88,7 +88,7 @@ class _IdentityPageState extends State<IdentityPage> {
   }
 
   String get _purposeTitle => switch (_purpose) {
-    AuthPurpose.login => 'خوش برگشتید',
+    AuthPurpose.login => 'به GR8 Academy خوش آمدید',
     AuthPurpose.register => 'حساب خود را بسازید',
     AuthPurpose.recover => 'بازیابی حساب',
   };
@@ -123,48 +123,31 @@ class _IdentityPageState extends State<IdentityPage> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                children: [
-                  Icon(
-                    locked
-                        ? Icons.lock_outline
-                        : challenge
-                        ? Icons.verified_user_outlined
-                        : Icons.person_outline,
-                    color: theme.colorScheme.primary,
-                  ),
-                  const SizedBox(width: BrandMetrics.spaceSmall),
-                  Expanded(
-                    child: Text(
-                      locked
-                          ? 'امنیت حساب'
-                          : challenge
-                          ? 'مرحله ۲ از ۲'
-                          : 'مرحله ۱ از ۲',
-                      style: theme.textTheme.labelLarge,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: BrandMetrics.spaceMedium),
               Text(
                 locked
                     ? 'دسترسی موقتاً بسته است'
                     : challenge
                     ? 'کد تأیید را وارد کنید'
                     : _purposeTitle,
+                textAlign: TextAlign.center,
                 style: theme.textTheme.headlineSmall?.copyWith(
+                  fontSize: 24,
+                  height: 1.7,
                   fontWeight: FontWeight.w700,
                 ),
               ),
-              const SizedBox(height: BrandMetrics.spaceSmall),
+              const SizedBox(height: 9),
               Text(
                 locked
                     ? 'نشست خود را بررسی کنید یا دسترسی این دستگاه را پاک کنید.'
                     : challenge
                     ? 'در صورت امکان، کد شش‌رقمی برای شما ارسال می‌شود.'
                     : 'با کد یک‌بارمصرف وارد شوید؛ بدون نیاز به رمز عبور.',
-                style: theme.textTheme.bodyMedium,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  fontSize: 13,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
               if (state.error case final error?) ...[
                 const SizedBox(height: BrandMetrics.spaceMedium),
@@ -181,7 +164,7 @@ class _IdentityPageState extends State<IdentityPage> {
                       'تأیید نشده است.',
                 ),
               ],
-              const SizedBox(height: BrandMetrics.spaceLarge),
+              const SizedBox(height: 9),
               if (locked) ...[
                 FilledButton(
                   onPressed: () => bloc.add(const IdentityStarted()),
@@ -192,34 +175,40 @@ class _IdentityPageState extends State<IdentityPage> {
                   child: const Text('پاک کردن نشست این دستگاه'),
                 ),
               ] else if (challenge) ...[
-                TextField(
-                  key: const Key('identity-code'),
-                  controller: _code,
-                  enabled: !state.busy,
-                  keyboardType: TextInputType.number,
-                  autofillHints: const [AutofillHints.oneTimeCode],
-                  inputFormatters: [
-                    TextInputFormatter.withFunction(
-                      (oldValue, newValue) => newValue.copyWith(
-                        text: normalizeIdentityDigits(newValue.text),
+                IdentityField(
+                  label: 'کد شش‌رقمی',
+                  child: TextField(
+                    key: const Key('identity-code'),
+                    controller: _code,
+                    enabled: !state.busy,
+                    keyboardType: TextInputType.number,
+                    autofillHints: const [AutofillHints.oneTimeCode],
+                    inputFormatters: [
+                      TextInputFormatter.withFunction(
+                        (oldValue, newValue) => newValue.copyWith(
+                          text: normalizeIdentityDigits(newValue.text),
+                        ),
                       ),
-                    ),
-                    FilteringTextInputFormatter.digitsOnly,
-                  ],
-                  maxLength: 6,
-                  autocorrect: false,
-                  enableSuggestions: false,
-                  textAlign: TextAlign.center,
-                  textDirection: TextDirection.ltr,
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    letterSpacing: 8,
+                      FilteringTextInputFormatter.digitsOnly,
+                    ],
+                    maxLength: 6,
+                    autocorrect: false,
+                    enableSuggestions: false,
+                    textAlign: TextAlign.start,
+                    textDirection: TextDirection.ltr,
+                    style: theme.textTheme.labelLarge,
+                    decoration: const InputDecoration(counterText: ''),
+                    onSubmitted: (_) => _verify(),
                   ),
-                  decoration: const InputDecoration(labelText: 'کد شش‌رقمی'),
-                  onSubmitted: (_) => _verify(),
                 ),
+                const SizedBox(height: 9),
                 if (state.challengeExpiresAt case final expires?) ...[
-                  Text(_remaining(expires), style: theme.textTheme.bodySmall),
-                  const SizedBox(height: BrandMetrics.spaceMedium),
+                  Text(
+                    _remaining(expires),
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodySmall,
+                  ),
+                  const SizedBox(height: 9),
                 ],
                 ValueListenableBuilder<TextEditingValue>(
                   valueListenable: _code,
@@ -231,10 +220,11 @@ class _IdentityPageState extends State<IdentityPage> {
                             value.text.length != 6
                         ? null
                         : _verify,
-                    child: const Text('تأیید کد'),
+                    child: const Text('تأیید و ادامه'),
                   ),
                 ),
-                TextButton(
+                const SizedBox(height: 9),
+                OutlinedButton(
                   key: const Key('identity-resend'),
                   onPressed: state.busy || resendWaiting
                       ? null
@@ -245,73 +235,76 @@ class _IdentityPageState extends State<IdentityPage> {
                         : 'دریافت کد جدید',
                   ),
                 ),
-                OutlinedButton(
+                TextButton(
                   onPressed: state.busy
                       ? null
                       : () => bloc.add(const ChallengeCancelled()),
                   child: const Text('ویرایش اطلاعات ورود'),
                 ),
               ] else ...[
-                SegmentedButton<ContactChannel>(
-                  segments: const [
-                    ButtonSegment(
-                      value: ContactChannel.email,
-                      label: Text('ایمیل'),
-                    ),
-                    ButtonSegment(
-                      value: ContactChannel.sms,
-                      label: Text('موبایل'),
-                    ),
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: BrandMetrics.spaceSmall,
+                  runSpacing: BrandMetrics.spaceSmall,
+                  children: [
+                    for (final channel in ContactChannel.values)
+                      ChoiceChip(
+                        label: Text(
+                          channel == ContactChannel.sms ? 'موبایل' : 'ایمیل',
+                        ),
+                        selected: _channel == channel,
+                        showCheckmark: false,
+                        onSelected: state.busy
+                            ? null
+                            : (selected) {
+                                if (!selected || _channel == channel) return;
+                                setState(() {
+                                  _channel = channel;
+                                  _address.clear();
+                                });
+                              },
+                      ),
                   ],
-                  selected: {_channel},
-                  onSelectionChanged: state.busy
-                      ? null
-                      : (selection) => setState(() {
-                          _channel = selection.single;
-                          _address.clear();
-                        }),
                 ),
-                const SizedBox(height: BrandMetrics.spaceMedium),
-                TextField(
-                  key: const Key('identity-address'),
-                  controller: _address,
-                  enabled: !state.busy,
-                  keyboardType: _channel == ContactChannel.email
-                      ? TextInputType.emailAddress
-                      : TextInputType.phone,
-                  autofillHints: [
-                    _channel == ContactChannel.email
-                        ? AutofillHints.email
-                        : AutofillHints.telephoneNumber,
-                  ],
-                  autocorrect: false,
-                  enableSuggestions: false,
-                  textDirection: TextDirection.ltr,
-                  decoration: InputDecoration(
-                    labelText: _channel == ContactChannel.email
-                        ? 'ایمیل'
-                        : 'موبایل با کد کشور',
-                    counterText: '',
-                    hintText: _channel == ContactChannel.email
-                        ? 'name@example.com'
-                        : '+98…',
-                    prefixIcon: Icon(
+                const SizedBox(height: 9),
+                IdentityField(
+                  label: _channel == ContactChannel.email
+                      ? 'نشانی ایمیل'
+                      : 'شماره موبایل با کد کشور',
+                  child: TextField(
+                    key: const Key('identity-address'),
+                    controller: _address,
+                    enabled: !state.busy,
+                    keyboardType: _channel == ContactChannel.email
+                        ? TextInputType.emailAddress
+                        : TextInputType.phone,
+                    autofillHints: [
                       _channel == ContactChannel.email
-                          ? Icons.mail_outline
-                          : Icons.phone_outlined,
+                          ? AutofillHints.email
+                          : AutofillHints.telephoneNumber,
+                    ],
+                    autocorrect: false,
+                    enableSuggestions: false,
+                    textDirection: TextDirection.ltr,
+                    textAlign: TextAlign.start,
+                    style: theme.textTheme.labelLarge,
+                    decoration: InputDecoration(
+                      counterText: '',
+                      hintText: _channel == ContactChannel.email
+                          ? 'name@example.com'
+                          : '+98…',
                     ),
+                    maxLength: 254,
+                    onSubmitted: (_) => _request(),
                   ),
-                  maxLength: 254,
-                  onSubmitted: (_) => _request(),
                 ),
-                const SizedBox(height: BrandMetrics.spaceMedium),
+                const SizedBox(height: 9),
                 FilledButton(
                   key: const Key('identity-request'),
                   onPressed: state.busy ? null : _request,
                   child: const Text('دریافت کد'),
                 ),
-                const SizedBox(height: BrandMetrics.spaceSmall),
-                const Divider(),
+                const SizedBox(height: 9),
                 if (_purpose != AuthPurpose.login)
                   TextButton(
                     onPressed: state.busy

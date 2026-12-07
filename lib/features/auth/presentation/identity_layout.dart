@@ -2,119 +2,135 @@ import 'package:flutter/material.dart';
 
 import '../../../design_system/tokens/brand_metrics.dart';
 
-/// P02 adaptive composition. The form remains a single scrollable focus order.
+/// The native content surface mirrors the learning app's adaptive content
+/// geometry. Only routes implemented and authorized by the client are shown.
+class IdentityWorkspace extends StatelessWidget {
+  const IdentityWorkspace({
+    required this.child,
+    this.title,
+    this.leading,
+    this.actions,
+    super.key,
+  });
+
+  final Widget child;
+  final String? title;
+  final Widget? leading;
+  final List<Widget>? actions;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: title == null
+        ? null
+        : AppBar(
+            title: Text(title!),
+            leading: leading,
+            actions: actions,
+          ),
+    body: SafeArea(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final width = constraints.maxWidth;
+          final padding = width >= 1024
+              ? 32.0
+              : width >= 640
+              ? 24.0
+              : width < 360
+              ? 12.0
+              : 16.0;
+          return SingleChildScrollView(
+            padding: EdgeInsets.all(padding),
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 1040),
+                child: SizedBox(width: double.infinity, child: child),
+              ),
+            ),
+          );
+        },
+      ),
+    ),
+  );
+}
+
+/// One branded card at every width, with no promotional split-screen.
 class IdentityLayout extends StatelessWidget {
   const IdentityLayout({required this.child, super.key});
 
   final Widget child;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Scaffold(
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final wide = constraints.maxWidth >= 1024;
-            final form = ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 480),
-              child: Card(
-                child: Padding(
-                  padding: EdgeInsets.all(
-                    constraints.maxWidth < 400
-                        ? BrandMetrics.spaceMedium
-                        : BrandMetrics.spaceLarge,
-                  ),
-                  child: child,
-                ),
-              ),
-            );
-            return Center(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(BrandMetrics.spaceMedium),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 1080),
-                  child: wide
-                      ? Row(
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          children: [
-                            const Expanded(child: _IdentityBrandPanel()),
-                            const SizedBox(width: BrandMetrics.spaceLarge),
-                            Expanded(child: Center(child: form)),
-                          ],
-                        )
-                      : Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              'GR8',
-                              style: theme.textTheme.headlineMedium?.copyWith(
-                                fontWeight: FontWeight.w900,
-                                color: theme.colorScheme.primary,
-                              ),
-                            ),
-                            const SizedBox(height: BrandMetrics.spaceMedium),
-                            form,
-                          ],
-                        ),
-                ),
-              ),
-            );
-          },
-        ),
-      ),
-    );
-  }
-}
-
-class _IdentityBrandPanel extends StatelessWidget {
-  const _IdentityBrandPanel();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    return DecoratedBox(
-      key: const Key('identity-brand-panel'),
-      decoration: BoxDecoration(
-        color: colors.primaryContainer,
-        borderRadius: BorderRadius.circular(BrandMetrics.radiusLarge),
-      ),
+  Widget build(BuildContext context) => IdentityWorkspace(
+    title: 'ورود به حساب',
+    child: Card(
+      key: const Key('identity-form-card'),
       child: Padding(
-        padding: const EdgeInsets.all(BrandMetrics.spaceLarge),
+        padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 25),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              'GR8',
-              style: theme.textTheme.displayMedium?.copyWith(
-                fontWeight: FontWeight.w900,
-                color: colors.primary,
-              ),
-            ),
-            const SizedBox(height: BrandMetrics.spaceLarge),
-            Icon(Icons.school_outlined, size: 64, color: colors.primary),
-            const SizedBox(height: BrandMetrics.spaceLarge),
-            Text(
-              'یادگیری، قدم بعدی شماست.',
-              style: theme.textTheme.headlineMedium?.copyWith(
-                color: colors.onPrimaryContainer,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: BrandMetrics.spaceMedium),
-            Text(
-              'یک حساب برای همراهی در مسیر یادگیری.',
-              style: theme.textTheme.bodyLarge?.copyWith(
-                color: colors.onPrimaryContainer,
-              ),
-            ),
+            const Center(child: _BrandSignature()),
+            const SizedBox(height: BrandMetrics.spaceSmall),
+            child,
           ],
         ),
       ),
-    );
-  }
+    ),
+  );
+}
+
+/// Text signature until the original brand artwork is cleared for packaging.
+class _BrandSignature extends StatelessWidget {
+  const _BrandSignature();
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    key: const Key('identity-brand-signature'),
+    width: 96,
+    height: 96,
+    child: Center(
+      child: Text(
+        'GR8',
+        textDirection: TextDirection.ltr,
+        style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+          color: Theme.of(context).colorScheme.primary,
+          fontWeight: FontWeight.w900,
+        ),
+      ),
+    ),
+  );
+}
+
+class IdentityField extends StatelessWidget {
+  const IdentityField({
+    required this.label,
+    required this.child,
+    super.key,
+  });
+
+  final String label;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Text(
+        label,
+        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+          fontWeight: FontWeight.w700,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
+      ),
+      const SizedBox(height: 5),
+      Semantics(
+        label: label,
+        child: child,
+      ),
+    ],
+  );
 }
 
 class IdentityNotice extends StatelessWidget {
@@ -150,9 +166,7 @@ class IdentityNotice extends StatelessWidget {
                 color: foreground,
               ),
               const SizedBox(width: BrandMetrics.spaceSmall),
-              Expanded(
-                child: Text(message, style: TextStyle(color: foreground)),
-              ),
+              Expanded(child: Text(message, style: TextStyle(color: foreground))),
             ],
           ),
         ),

@@ -46,17 +46,21 @@ ThemeData buildAppTheme([Brightness brightness = Brightness.light]) {
     materialTapTargetSize: MaterialTapTargetSize.padded,
     visualDensity: VisualDensity.standard,
     textTheme: const TextTheme(
-      headlineSmall: TextStyle(fontSize: 22, height: 1.55),
+      headlineSmall: TextStyle(fontSize: 24, height: 1.7),
       titleLarge: TextStyle(fontSize: 18, height: 1.55),
       titleMedium: TextStyle(fontSize: 18, height: 1.55),
       bodyMedium: TextStyle(fontSize: 14, height: 1.75),
       bodySmall: TextStyle(fontSize: 12, height: 1.75),
-      labelLarge: TextStyle(fontSize: 13, height: 1.55),
+      labelLarge: TextStyle(
+        fontSize: 13,
+        height: 1.55,
+        fontWeight: FontWeight.w700,
+      ),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        backgroundColor: scheme.primary,
-        foregroundColor: scheme.onPrimary,
+        backgroundColor: BrandColors.primary,
+        foregroundColor: BrandColors.onPrimary,
         disabledBackgroundColor: dark
             ? BrandColors.darkDisabledBackground
             : BrandColors.disabledBackground,
@@ -70,11 +74,36 @@ ThemeData buildAppTheme([Brightness brightness = Brightness.light]) {
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        foregroundColor: scheme.onSurface,
+        foregroundColor: scheme.primary,
+        backgroundColor: scheme.surface,
         minimumSize: controlSize,
         padding: padding,
         shape: shape,
         side: BorderSide(color: scheme.outline),
+      ),
+    ),
+    appBarTheme: AppBarThemeData(
+      backgroundColor: scheme.surface,
+      foregroundColor: scheme.onSurface,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      centerTitle: false,
+      titleTextStyle: TextStyle(
+        color: scheme.onSurface,
+        fontSize: 18,
+        fontWeight: FontWeight.w700,
+      ),
+      shape: Border(bottom: BorderSide(color: scheme.outlineVariant)),
+    ),
+    chipTheme: ChipThemeData(
+      backgroundColor: scheme.surface,
+      selectedColor: scheme.primaryContainer,
+      side: BorderSide(color: scheme.outlineVariant),
+      shape: const StadiumBorder(),
+      labelStyle: TextStyle(
+        color: scheme.onSurfaceVariant,
+        fontSize: 13,
+        fontWeight: FontWeight.w700,
       ),
     ),
     iconButtonTheme: IconButtonThemeData(
@@ -84,8 +113,9 @@ ThemeData buildAppTheme([Brightness brightness = Brightness.light]) {
     ),
     inputDecorationTheme: InputDecorationThemeData(
       filled: true,
-      fillColor: scheme.surface,
-      contentPadding: padding,
+      fillColor: dark ? BrandColors.ink : BrandColors.background,
+      contentPadding: const EdgeInsets.all(10),
+      constraints: const BoxConstraints(minHeight: BrandMetrics.touchTarget),
       border: fieldBorder(scheme.outline),
       enabledBorder: fieldBorder(scheme.outline),
       focusedBorder: fieldBorder(scheme.primary, width: 2),

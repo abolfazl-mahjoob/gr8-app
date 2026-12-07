@@ -32,74 +32,154 @@ class AccountPage extends StatelessWidget {
   const AccountPage({super.key});
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('حساب کاربری GR8')),
-    body: SafeArea(
-      child: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(BrandMetrics.spaceLarge),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 460),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(BrandMetrics.spaceLarge),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(
-                          Icons.verified_user_outlined,
-                          color: Theme.of(context).colorScheme.primary,
-                          size: 40,
-                        ),
-                        const SizedBox(height: BrandMetrics.spaceMedium),
-                        Text(
-                          'با موفقیت وارد شدید.',
-                          style: Theme.of(context).textTheme.headlineSmall,
-                        ),
-                        const Text(
-                          'Manage access to your حساب کاربری GR8 from here.',
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: BrandMetrics.spaceLarge),
-                FilledButton(
-                  key: const Key('identity-devices'),
-                  onPressed: () => context.go('/devices'),
-                  child: const Text('مدیریت دستگاه‌ها'),
-                ),
-                TextButton(
-                  key: const Key('identity-logout'),
-                  onPressed: () =>
-                      context.read<IdentityBloc>().add(const LogoutRequested()),
-                  child: const Text('خروج'),
-                ),
-                TextButton(
-                  onPressed: () async {
-                    if (await _confirm(
-                          context,
-                          'از همه دستگاه‌ها خارج شوید؟',
-                        ) &&
-                        context.mounted) {
-                      context.read<IdentityBloc>().add(
-                        const LogoutRequested(all: true),
-                      );
-                    }
-                  },
-                  child: const Text('خروج از همه دستگاه‌ها'),
-                ),
-              ],
+  Widget build(BuildContext context) => IdentityWorkspace(
+    title: 'حساب کاربری GR8',
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _AccountHero(),
+        const SizedBox(height: BrandMetrics.spaceMedium),
+        _AccountAction(
+          key: const Key('identity-devices'),
+          icon: Icons.devices_outlined,
+          label: 'مدیریت دستگاه‌ها',
+          onPressed: () => context.go('/devices'),
+        ),
+        const SizedBox(height: BrandMetrics.spaceSmall),
+        _AccountAction(
+          key: const Key('identity-logout'),
+          icon: Icons.logout,
+          label: 'خروج',
+          onPressed: () =>
+              context.read<IdentityBloc>().add(const LogoutRequested()),
+        ),
+        const SizedBox(height: BrandMetrics.spaceSmall),
+        _AccountAction(
+          icon: Icons.lock_outline,
+          label: 'خروج از همه دستگاه‌ها',
+          onPressed: () async {
+            if (await _confirm(context, 'از همه دستگاه‌ها خارج شوید؟') &&
+                context.mounted) {
+              context.read<IdentityBloc>().add(
+                const LogoutRequested(all: true),
+              );
+            }
+          },
+        ),
+      ],
+    ),
+  );
+}
+
+class _AccountHero extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: colors.primaryContainer,
+        borderRadius: BorderRadius.circular(22),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 25),
+        child: Column(
+          children: [
+            CircleAvatar(
+              radius: 37.5,
+              backgroundColor: colors.surface,
+              foregroundColor: colors.primary,
+              child: const Icon(Icons.person_outline, size: 36),
             ),
+            const SizedBox(height: BrandMetrics.spaceSmall),
+            Text(
+              'فضای شخصی من',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.headlineSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: colors.onPrimaryContainer,
+              ),
+            ),
+            const SizedBox(height: BrandMetrics.spaceSmall),
+            Text(
+              'حساب فعال · GR8 Academy',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: colors.onPrimaryContainer,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _AccountAction extends StatelessWidget {
+  const _AccountAction({
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+    super.key,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onPressed,
+        child: Padding(
+          padding: const EdgeInsets.all(11),
+          child: Row(
+            children: [
+              _AccountGlyph(icon: icon),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  label,
+                  style: theme.textTheme.labelLarge,
+                ),
+              ),
+              Icon(
+                Icons.chevron_left,
+                color: colors.onSurfaceVariant,
+                size: 20,
+              ),
+            ],
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
+}
+
+class _AccountGlyph extends StatelessWidget {
+  const _AccountGlyph({required this.icon});
+
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: colors.primaryContainer,
+        borderRadius: BorderRadius.circular(BrandMetrics.radiusMedium),
+      ),
+      child: SizedBox.square(
+        dimension: 39,
+        child: Icon(icon, size: 20, color: colors.primary),
+      ),
+    );
+  }
 }
 
 class DevicesPage extends StatefulWidget {
@@ -137,11 +217,10 @@ class _DevicesPageState extends State<DevicesPage> {
   ) => BlocBuilder<IdentityBloc, IdentityState>(
     builder: (context, state) {
       final devices = state.devices;
-      return Scaffold(
-        appBar: AppBar(
-          title: const Text('دستگاه‌ها و نشست‌ها'),
-          leading: BackButton(onPressed: () => context.go('/account')),
-          actions: [
+      return IdentityWorkspace(
+        title: 'دستگاه‌ها و نشست‌ها',
+        leading: BackButton(onPressed: () => context.go('/account')),
+        actions: [
             IconButton(
               tooltip: 'به‌روزرسانی نشست‌ها',
               onPressed: state.busy
@@ -151,12 +230,10 @@ class _DevicesPageState extends State<DevicesPage> {
                     ),
               icon: const Icon(Icons.refresh),
             ),
-          ],
-        ),
-        body: SafeArea(
-          child: ListView(
-            padding: const EdgeInsets.all(BrandMetrics.spaceLarge),
-            children: [
+        ],
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
               if (state.busy) const LinearProgressIndicator(),
               if (state.error case final error?)
                 IdentityNotice(
@@ -177,7 +254,9 @@ class _DevicesPageState extends State<DevicesPage> {
                     ),
                     child: Card(
                       child: ListTile(
-                        leading: const Icon(Icons.devices_outlined),
+                        leading: const _AccountGlyph(
+                          icon: Icons.devices_outlined,
+                        ),
                         title: Text(
                           session.label.isEmpty
                               ? 'دستگاه بدون نام'
@@ -207,8 +286,7 @@ class _DevicesPageState extends State<DevicesPage> {
                     ),
                   ),
               ],
-            ],
-          ),
+          ],
         ),
       );
     },
