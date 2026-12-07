@@ -4,10 +4,11 @@ import '../tokens/brand_colors.dart';
 
 ThemeData buildAppTheme([Brightness brightness = Brightness.light]) {
   final dark = brightness == Brightness.dark;
-  final scheme = ColorScheme.fromSeed(
+  final base = ColorScheme.fromSeed(
     seedColor: BrandColors.primary,
     brightness: brightness,
-  ).copyWith(
+  );
+  final scheme = base.copyWith(
     primary: dark ? BrandColors.darkAccent : BrandColors.primary,
     onPrimary: dark ? BrandColors.ink : BrandColors.onPrimary,
     primaryContainer: dark ? BrandColors.darkSoft : BrandColors.soft,

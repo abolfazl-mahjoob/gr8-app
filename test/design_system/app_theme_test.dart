@@ -9,6 +9,10 @@ double contrast(Color foreground, Color background) {
   return a > b ? (a + 0.05) / (b + 0.05) : (b + 0.05) / (a + 0.05);
 }
 
+void expectContrast(Color foreground, Color background) {
+  expect(contrast(foreground, background), greaterThanOrEqualTo(4.5));
+}
+
 void main() {
   test('light and dark themes use the brand palette', () {
     final light = buildAppTheme();
@@ -25,30 +29,12 @@ void main() {
     test('semantic text contrast in ${brightness.name}', () {
       final theme = buildAppTheme(brightness);
       final scheme = theme.colorScheme;
-      expect(
-        contrast(scheme.onPrimary, scheme.primary),
-        greaterThanOrEqualTo(4.5),
-      );
-      expect(
-        contrast(scheme.onSecondary, scheme.secondary),
-        greaterThanOrEqualTo(4.5),
-      );
-      expect(
-        contrast(scheme.onSurface, scheme.surface),
-        greaterThanOrEqualTo(4.5),
-      );
-      expect(
-        contrast(scheme.onSurfaceVariant, scheme.surface),
-        greaterThanOrEqualTo(4.5),
-      );
-      expect(
-        contrast(scheme.onError, scheme.error),
-        greaterThanOrEqualTo(4.5),
-      );
-      expect(
-        contrast(scheme.onSurface, theme.scaffoldBackgroundColor),
-        greaterThanOrEqualTo(4.5),
-      );
+      expectContrast(scheme.onPrimary, scheme.primary);
+      expectContrast(scheme.onSecondary, scheme.secondary);
+      expectContrast(scheme.onSurface, scheme.surface);
+      expectContrast(scheme.onSurfaceVariant, scheme.surface);
+      expectContrast(scheme.onError, scheme.error);
+      expectContrast(scheme.onSurface, theme.scaffoldBackgroundColor);
     });
   }
 }
