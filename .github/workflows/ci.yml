@@ -29,7 +29,9 @@ jobs:
         shell: bash
         run: |
           if [ ! -f .metadata ]; then
-            flutter create --no-pub --project-name gr8_app --org academy.gr8 --platforms=android,ios,linux,macos,windows .
+            scaffold="$RUNNER_TEMP/gr8_app"
+            flutter create --no-pub --project-name gr8_app --org academy.gr8 --platforms=android,ios,linux,macos,windows "$scaffold"
+            cp -R "$scaffold"/{android,ios,linux,macos,windows,.metadata} .
           fi
       - name: Resolve dependencies
         run: |
@@ -59,18 +61,3 @@ jobs:
               if len(raw) > 200000: raise RuntimeError(f'Unexpected file size: {name}')
               print('NATIVE_SOURCE ' + json.dumps({'path': name, 'data': base64.b64encode(raw).decode()}, separators=(',', ':')))
           PY
-      - name: Upload initial scaffold
-        if: always() && github.event_name == 'pull_request'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: initial-native-scaffold
-          path: |
-            android/
-            ios/
-            macos/
-            windows/
-            linux/
-            pubspec.lock
-            .metadata
-          retention-days: 1
-          if-no-files-found: warn
