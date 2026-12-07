@@ -4,6 +4,10 @@ import 'package:flutter/material.dart';
 
 enum Gr8Glyph {
   user,
+  smartphone,
+  shieldCheck,
+  arrowLeft,
+  mail,
   monitorSmartphone,
   logOut,
   lock,
@@ -59,6 +63,79 @@ class _LucidePainter extends CustomPainter {
       ..strokeJoin = StrokeJoin.round;
     final fill = Paint()..color = color;
     switch (glyph) {
+      case Gr8Glyph.smartphone:
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            const Rect.fromLTWH(5, 2, 14, 20),
+            const Radius.circular(2),
+          ),
+          paint,
+        );
+        canvas.drawLine(const Offset(12, 18), const Offset(12.01, 18), paint);
+      case Gr8Glyph.shieldCheck:
+        canvas.drawPath(
+          Path()
+            ..moveTo(20, 13)
+            ..cubicTo(20, 18, 16.5, 20.5, 12.34, 21.95)
+            ..arcToPoint(
+              const Offset(11.67, 21.94),
+              radius: const Radius.circular(1),
+              clockwise: true,
+            )
+            ..cubicTo(7.5, 20.5, 4, 18, 4, 13)
+            ..lineTo(4, 6)
+            ..arcToPoint(const Offset(5, 5), radius: const Radius.circular(1))
+            ..cubicTo(7, 5, 9.5, 3.8, 11.24, 2.28)
+            ..arcToPoint(
+              const Offset(12.76, 2.28),
+              radius: const Radius.circular(1.17),
+              clockwise: true,
+            )
+            ..cubicTo(14.51, 3.81, 17, 5, 19, 5)
+            ..arcToPoint(
+              const Offset(20, 6),
+              radius: const Radius.circular(1),
+              clockwise: true,
+            )
+            ..close(),
+          paint,
+        );
+        canvas.drawPath(
+          Path()
+            ..moveTo(9, 12)
+            ..lineTo(11, 14)
+            ..lineTo(15, 10),
+          paint,
+        );
+      case Gr8Glyph.arrowLeft:
+        canvas.drawPath(
+          Path()
+            ..moveTo(12, 19)
+            ..lineTo(5, 12)
+            ..lineTo(12, 5),
+          paint,
+        );
+        canvas.drawLine(const Offset(19, 12), const Offset(5, 12), paint);
+      case Gr8Glyph.mail:
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            const Rect.fromLTWH(2, 4, 20, 16),
+            const Radius.circular(2),
+          ),
+          paint,
+        );
+        canvas.drawPath(
+          Path()
+            ..moveTo(22, 7)
+            ..lineTo(13.03, 12.7)
+            ..arcToPoint(
+              const Offset(10.97, 12.7),
+              radius: const Radius.circular(1.94),
+              clockwise: true,
+            )
+            ..lineTo(2, 7),
+          paint,
+        );
       case Gr8Glyph.user:
         canvas.drawPath(
           Path()

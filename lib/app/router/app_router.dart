@@ -30,12 +30,13 @@ GoRouter createRouter(IdentityBloc bloc, IdentityRouteRefresh refresh) =>
         if (bloc.state.stage == IdentityStage.signedIn) {
           return path == '/account' || path == '/devices' ? null : '/account';
         }
-        return path == '/identity' ? null : '/identity';
+        return path == '/login' ? null : '/login';
       },
       routes: [
-        GoRoute(path: '/', redirect: (_, _) => '/identity'),
+        GoRoute(path: '/', redirect: (_, _) => '/login'),
+        GoRoute(path: '/identity', redirect: (_, _) => '/login'),
         GoRoute(
-          path: '/identity',
+          path: '/login',
           builder: (context, state) =>
               bloc.state.stage == IdentityStage.unconfigured
               ? const FoundationPage()
