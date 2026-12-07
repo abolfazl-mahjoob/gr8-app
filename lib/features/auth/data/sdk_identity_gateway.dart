@@ -65,7 +65,9 @@ final class SdkIdentityGateway implements IdentityGateway {
     return data;
   }
 
-  Map<String, String> _bearer(String token) => {'Authorization': 'Bearer $token'};
+  Map<String, String> _bearer(String token) => {
+    'Authorization': 'Bearer $token',
+  };
 
   SessionIdentity _identity(
     String accountId,
