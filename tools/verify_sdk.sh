@@ -20,13 +20,6 @@ test "$("$generator" version)" = 7.28.0
 
 cd "$work/sdk"
 cp "$root/contracts/sdk.pubspec.lock" pubspec.lock
-lock_changed=0
-if ! dart pub get --enforce-lockfile; then
-  dart pub get
-  lock_changed=1
-  # Only the public dependency lock diff is emitted for review.
-  diff -u "$root/contracts/sdk.pubspec.lock" pubspec.lock || test "$?" -eq 1
-fi
 dart pub get --enforce-lockfile
 dart run build_runner build
 printf 'analyzer:\n  errors:\n    unused_import: info\n' > analysis_options.yaml
@@ -36,5 +29,4 @@ dart analyze --fatal-warnings lib
 dart analyze --fatal-infos bin
 dart compile exe bin/contract_probe.dart -o "$work/contract-probe"
 "$work/contract-probe"
-test "$lock_changed" -eq 0 || { echo "Reviewed SDK lock update required"; exit 1; }
 cmp pubspec.lock "$root/contracts/sdk.pubspec.lock"

@@ -50,10 +50,12 @@ Future<void> main() async {
           require(body['channel'] == 'email' && body['purpose'] == 'login', 'challenge payload');
           response.statusCode = 202;
           response.write(jsonEncode({'id': challenge, 'expires_at': expires}));
+          break;
         case 'POST /api/v1/auth/sessions':
           require(bearer == null, 'session authorization');
           require(body['challenge_id'] == challenge && body['code'] == '123456', 'verification payload');
           response.write(jsonEncode(credentials('sample-access', refresh)));
+          break;
         case 'GET /api/v1/auth/session':
           if (bearer == 'Bearer sample-access') {
             response.write(jsonEncode({
@@ -72,6 +74,7 @@ Future<void> main() async {
               'request_id': requestId,
             }));
           }
+          break;
         case 'GET /api/v1/me/sessions':
           require(bearer == 'Bearer sample-access', 'list authorization');
           response.write(jsonEncode({
@@ -87,14 +90,18 @@ Future<void> main() async {
             ],
             'truncated': false,
           }));
+          break;
         case 'POST /api/v1/auth/refresh':
           require(bearer == null && body['refresh_token'] == refresh, 'refresh payload');
           response.write(jsonEncode(credentials('next-access', rotated)));
+          break;
         case 'POST /api/v1/auth/revoke':
           require(bearer == 'Bearer next-access' && body['mode'] == 'current', 'revoke payload');
           response.statusCode = 204;
+          break;
         default:
           response.statusCode = 404;
+          break;
       }
     } catch (_) {
       response.statusCode = 500;
