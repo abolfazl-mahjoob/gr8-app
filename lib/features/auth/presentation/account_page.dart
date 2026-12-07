@@ -32,18 +32,12 @@ Future<bool> _confirm(BuildContext context, String message) async =>
     false;
 
 class AccountPage extends StatelessWidget {
-  const AccountPage({this.discoveryEnabled = false, super.key});
-
-  final bool discoveryEnabled;
+  const AccountPage({super.key});
 
   @override
   Widget build(BuildContext context) => Gr8Workspace(
     title: 'فضای یادگیری',
-    destinations: learnerDestinations(
-      context,
-      '/account',
-      discoveryEnabled: discoveryEnabled,
-    ),
+    destinations: learnerDestinations(context, '/account'),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -190,9 +184,7 @@ class _AccountGlyph extends StatelessWidget {
 }
 
 class DevicesPage extends StatefulWidget {
-  const DevicesPage({this.discoveryEnabled = false, super.key});
-
-  final bool discoveryEnabled;
+  const DevicesPage({super.key});
 
   @override
   State<DevicesPage> createState() => _DevicesPageState();
@@ -228,11 +220,7 @@ class _DevicesPageState extends State<DevicesPage> {
       final devices = state.devices;
       return Gr8Workspace(
         title: 'فضای یادگیری',
-        destinations: learnerDestinations(
-          context,
-          '/account',
-          discoveryEnabled: widget.discoveryEnabled,
-        ),
+        destinations: learnerDestinations(context, '/account'),
         leading: Gr8IconAction(
           glyph: Gr8Glyph.arrowRight,
           tooltip: 'بازگشت',

@@ -8,6 +8,10 @@ enum Gr8Glyph {
   search,
   compass,
   bookOpen,
+  library,
+  wallet,
+  play,
+  check,
   smartphone,
   shieldCheck,
   arrowLeft,
@@ -69,6 +73,42 @@ class _LucidePainter extends CustomPainter {
       ..strokeJoin = StrokeJoin.round;
     final fill = Paint()..color = color;
     switch (glyph) {
+      case Gr8Glyph.library:
+        canvas.drawLine(const Offset(16, 6), const Offset(20, 20), paint);
+        canvas.drawLine(const Offset(12, 6), const Offset(12, 20), paint);
+        canvas.drawLine(const Offset(8, 8), const Offset(8, 20), paint);
+        canvas.drawLine(const Offset(4, 4), const Offset(4, 20), paint);
+      case Gr8Glyph.play:
+        canvas.drawPath(
+          Path()..moveTo(6, 3)..lineTo(20, 12)..lineTo(6, 21)..close(),
+          paint,
+        );
+      case Gr8Glyph.check:
+        canvas.drawPath(
+          Path()..moveTo(20, 6)..lineTo(9, 17)..lineTo(4, 12),
+          paint,
+        );
+      case Gr8Glyph.wallet:
+        canvas.drawPath(
+          Path()
+            ..moveTo(19, 7)
+            ..lineTo(19, 4)
+            ..arcToPoint(const Offset(18, 3), radius: const Radius.circular(1), clockwise: false)
+            ..lineTo(5, 3)
+            ..arcToPoint(const Offset(5, 7), radius: const Radius.circular(2), clockwise: false)
+            ..lineTo(20, 7)
+            ..arcToPoint(const Offset(21, 8), radius: const Radius.circular(1))
+            ..lineTo(21, 12)
+            ..lineTo(18, 12)
+            ..arcToPoint(const Offset(18, 16), radius: const Radius.circular(2), clockwise: false)
+            ..lineTo(21, 16)
+            ..lineTo(21, 20)
+            ..arcToPoint(const Offset(20, 21), radius: const Radius.circular(1))
+            ..lineTo(5, 21)
+            ..arcToPoint(const Offset(3, 19), radius: const Radius.circular(2))
+            ..lineTo(3, 5),
+          paint,
+        );
       case Gr8Glyph.house:
         canvas.drawPath(
           Path()

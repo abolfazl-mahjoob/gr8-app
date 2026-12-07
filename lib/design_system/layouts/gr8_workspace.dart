@@ -11,12 +11,14 @@ class Gr8Destination {
     required this.glyph,
     required this.onTap,
     this.selected = false,
+    this.showInBottomNavigation = true,
   });
 
   final String label;
   final Gr8Glyph glyph;
   final VoidCallback onTap;
   final bool selected;
+  final bool showInBottomNavigation;
 }
 
 /// Shared shell for the learning experience. Destinations are supplied by
@@ -133,7 +135,9 @@ class Gr8Workspace extends StatelessWidget {
                       ),
                     ),
                     if (compact && destinations.isNotEmpty)
-                      _BottomNavigation(destinations: destinations),
+                      _BottomNavigation(
+                        destinations: destinations.where((item) => item.showInBottomNavigation).toList(),
+                      ),
                   ],
                 ),
               ),

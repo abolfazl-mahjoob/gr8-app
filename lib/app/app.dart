@@ -8,6 +8,7 @@ import '../design_system/theme/brand_theme_control.dart';
 import '../features/auth/presentation/identity_bloc.dart';
 import 'bootstrap/app_bloc.dart';
 import 'bootstrap/dependencies.dart';
+import 'router/learner_destinations.dart';
 
 class Gr8App extends StatefulWidget {
   const Gr8App({super.key});
@@ -57,7 +58,10 @@ class _Gr8AppState extends State<Gr8App> with WidgetsBindingObserver {
         debugShowCheckedModeBanner: false,
         themeMode: _themeMode,
         builder: (context, child) =>
-            BrandThemeControl(onToggle: _toggleTheme, child: child!),
+            RepositoryProvider.value(
+              value: services<LearnerFeatures>(),
+              child: BrandThemeControl(onToggle: _toggleTheme, child: child!),
+            ),
         theme: buildAppTheme(),
         darkTheme: buildAppTheme(Brightness.dark),
         routerConfig: services<GoRouter>(),
