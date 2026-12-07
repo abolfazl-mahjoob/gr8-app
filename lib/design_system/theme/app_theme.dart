@@ -43,7 +43,9 @@ ThemeData buildAppTheme([Brightness brightness = Brightness.light]) {
   return ThemeData(
     useMaterial3: true,
     fontFamily: BrandAssets.enabled ? BrandAssets.bodyFamily : null,
-    fontFamilyFallback: BrandAssets.enabled ? const [BrandAssets.numberFamily] : null,
+    fontFamilyFallback: BrandAssets.enabled
+        ? const [BrandAssets.numberFamily]
+        : null,
     colorScheme: scheme,
     scaffoldBackgroundColor: dark ? BrandColors.ink : BrandColors.background,
     materialTapTargetSize: MaterialTapTargetSize.padded,

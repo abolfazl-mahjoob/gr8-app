@@ -26,13 +26,17 @@ class Gr8Icon extends StatelessWidget {
   final Color? color;
 
   @override
-  Widget build(BuildContext context) => CustomPaint(
-    size: Size.square(size),
-    painter: _LucidePainter(
-      glyph,
-      color ??
-          IconTheme.of(context).color ??
-          Theme.of(context).colorScheme.onSurface,
+  Widget build(BuildContext context) => Center(
+    widthFactor: 1,
+    heightFactor: 1,
+    child: CustomPaint(
+      size: Size.square(size),
+      painter: _LucidePainter(
+        glyph,
+        color ??
+            IconTheme.of(context).color ??
+            Theme.of(context).colorScheme.onSurface,
+      ),
     ),
   );
 }

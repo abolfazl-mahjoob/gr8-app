@@ -1,17 +1,19 @@
 # Native design foundation
 
-The shared theme maps the brand palette and semantic type scale onto standard
-Flutter Material controls. Reuse themed buttons, text fields and cards instead
-of introducing feature-specific visual styles. Spacing and shape metrics are
-shared with layout primitives; native touch controls retain a 48 logical-pixel
-minimum target. Text scales with the operating system and layout must support
-both text directions.
+The learning client uses a single native design system: the approved learning
+experience's semantic palette, type scale, spacing and shape tokens, shared
+card/field/button styles, Lucide v0.468.0 stroke geometry and adaptive shell.
+Native controls retain a 48 logical-pixel minimum action target and keyboard
+focus. The shell switches between bottom navigation below 640, a 76-wide
+rail from 640 and a 230-wide sidebar from 1024; content is capped at 1040.
+Feature routes supply only implemented, authorized destinations.
 
-The initial development route is not a product screen. The default platform
-font is a development fallback; approved, redistributable brand typefaces and
-the reference-screen review are separate visual acceptance inputs. Do not copy
-unlicensed fonts or artwork.
+The brand artwork and typography are separate local build inputs. Development
+and public CI intentionally use a text signature and system font. For an
+approved, privately assembled release, use the [brand build guide](BRAND_BUILD.md).
+No remote asset fetching or private repository dependency is introduced.
 
-Widget regressions cover light/dark semantic styles, native control metrics,
-narrow RTL layouts and increased text scale. They are not reference screenshot
-parity or physical device acceptance.
+Review the real reference states and native captures at matching viewport
+sizes and themes, including increased text scale and RTL. Widget tests and
+synthetic screenshots are development evidence, not visual parity or
+installed-device acceptance. Do not copy unlicensed fonts or artwork.

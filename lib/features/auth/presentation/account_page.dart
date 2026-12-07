@@ -185,7 +185,7 @@ class _AccountGlyph extends StatelessWidget {
       ),
       child: SizedBox.square(
         dimension: 39,
-        child: Gr8Icon(icon, color: colors.primary),
+        child: Center(child: Gr8Icon(icon, color: colors.primary)),
       ),
     );
   }
@@ -268,10 +268,14 @@ class _DevicesPageState extends State<DevicesPage> {
                 const IdentityNotice(message: 'نشست فعالی یافت نشد.'),
               for (final session in devices.sessions)
                 Padding(
-                  padding: const EdgeInsets.only(bottom: BrandMetrics.spaceSmall),
+                  padding: const EdgeInsets.only(
+                    bottom: BrandMetrics.spaceSmall,
+                  ),
                   child: Card(
                     child: ListTile(
-                      leading: const _AccountGlyph(icon: Gr8Glyph.monitorSmartphone),
+                      leading: const _AccountGlyph(
+                        icon: Gr8Glyph.monitorSmartphone,
+                      ),
                       title: Text(
                         session.label.isEmpty
                             ? 'دستگاه بدون نام'

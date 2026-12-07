@@ -199,9 +199,7 @@ class _SideNavigation extends StatelessWidget {
       width: expanded ? 230 : 76,
       decoration: BoxDecoration(
         color: colors.surface,
-        border: BorderDirectional(
-          end: BorderSide(color: colors.outlineVariant),
-        ),
+        border: BorderDirectional(end: BorderSide(color: colors.outlineVariant)),
       ),
       child: ListView(
         padding: EdgeInsets.symmetric(
