@@ -1,0 +1,76 @@
+name: Client CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: client-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          flutter-version: '3.44.0'
+          channel: stable
+      - name: Generate initial native sources
+        shell: bash
+        run: |
+          if [ ! -f .metadata ]; then
+            flutter create --no-pub --project-name gr8_app --org academy.gr8 --platforms=android,ios,linux,macos,windows .
+          fi
+      - name: Resolve dependencies
+        run: |
+          if git ls-files --error-unmatch pubspec.lock >/dev/null 2>&1; then
+            flutter pub get --enforce-lockfile
+          else
+            flutter pub get
+          fi
+      - name: Verify source
+        run: |
+          dart format --output=none --set-exit-if-changed lib test
+          flutter analyze --fatal-infos
+          flutter test
+      - name: Export initial generated sources
+        if: always() && github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          if git ls-files --error-unmatch .metadata >/dev/null 2>&1; then exit 0; fi
+          if [ ! -f pubspec.lock ] || [ ! -f .metadata ]; then exit 0; fi
+          python3 - <<'PY'
+          import base64, json, pathlib, subprocess
+          paths = subprocess.check_output(['git', 'ls-files', '--others', '--exclude-standard', '-z']).decode().split('\0')
+          for name in sorted(p for p in paths if p == 'pubspec.lock' or p == '.metadata' or p.startswith(('android/', 'ios/', 'macos/', 'windows/', 'linux/'))):
+              p = pathlib.Path(name)
+              if not p.is_file() or p.is_symlink(): continue
+              raw = p.read_bytes()
+              if len(raw) > 200000: raise RuntimeError(f'Unexpected file size: {name}')
+              print('NATIVE_SOURCE ' + json.dumps({'path': name, 'data': base64.b64encode(raw).decode()}, separators=(',', ':')))
+          PY
+      - name: Upload initial scaffold
+        if: always() && github.event_name == 'pull_request'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: initial-native-scaffold
+          path: |
+            android/
+            ios/
+            macos/
+            windows/
+            linux/
+            pubspec.lock
+            .metadata
+          retention-days: 1
+          if-no-files-found: warn
