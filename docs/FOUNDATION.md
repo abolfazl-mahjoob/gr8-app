@@ -10,8 +10,10 @@ acceptance.
   infrastructure. The native light and dark themes use the approved brand color
   palette, without bundling fonts or artwork. Full product visual acceptance
   still requires the reference design.
-- API origin validation accepts only explicitly supplied HTTPS origins. It does
-  not connect to a server, define endpoints or implement authorization.
+- API origin validation accepts only explicitly supplied HTTPS origins. The
+  versioned native contract is validated and generated in a disposable SDK
+  verification job; see [native contract](../contracts/README.md). Live API
+  integration and authorization remain separate acceptance gates.
 - No network, persistence or secure-storage packages are added without an actual
   feature and reviewed contract. Use Dio, Drift and platform secure storage when
   their first concrete use is implemented; do not create a parallel API model.
@@ -28,11 +30,10 @@ acceptance.
 | Input | Required evidence |
 | --- | --- |
 | Product visual reference | Approved layouts, state variants and redistributable tokens/assets; compare screenshots to that reference |
-| API contract | Reviewed client-facing OpenAPI projection, immutable version and reproducible Dart generation |
+| API contract | Successful native contract generation, compiler and loopback probe; reviewed application integration |
 | Native capability | Installed smoke checks on the target devices; TV focus and remote validation |
 | Release credentials | Separate trusted release workflow in P12, never public PR jobs |
 
 Keep real configuration outside source, and never publish internal API
-specifications, credentials, private assets or test user data. Product designs
-and the generated API client remain pending until their approved inputs exist.
+specifications, credentials, private assets or test user data. Product designs and integration of the generated API client remain pending until their approved inputs and evidence exist.
 The current milestone is a development foundation, not a fully accepted P01.

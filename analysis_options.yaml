@@ -1,6 +1,9 @@
 include: package:flutter_lints/flutter.yaml
 
 analyzer:
+  exclude:
+    # This probe is analyzed in its generated SDK package, not the app.
+    - tools/sdk_probe.dart
   language:
     strict-casts: true
     strict-inference: true

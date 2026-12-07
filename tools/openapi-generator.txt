@@ -1,0 +1,1 @@
+openapi-generator-cli==7.28.0 --hash=sha256:e9805cefb696c313d02ed450d7bbdaa01bdc1e087120598eeb414f2463fc0e07
