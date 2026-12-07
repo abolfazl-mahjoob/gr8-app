@@ -4,6 +4,8 @@ analyzer:
   exclude:
     # This probe is analyzed in its generated SDK package, not the app.
     - tools/sdk_probe.dart
+    # Generated sources have their own reproducibility and analyzer gate.
+    - packages/gr8_api_client/**
   language:
     strict-casts: true
     strict-inference: true

@@ -4,7 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../design_system/components/status_view.dart';
 import '../bootstrap/app_bloc.dart';
 
-/// Development entry point; not a product screen.
+/// Deliberately unavailable without an explicit HTTPS configuration.
 class FoundationPage extends StatelessWidget {
   const FoundationPage({super.key});
 
@@ -15,7 +15,7 @@ class FoundationPage extends StatelessWidget {
     return Scaffold(
       body: SafeArea(
         child: StatusView(
-          message: ready ? 'GR8' : 'Starting GR8',
+          message: ready ? 'GR8 — API not configured' : 'Starting GR8',
           loading: !ready,
         ),
       ),

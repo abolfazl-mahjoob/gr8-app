@@ -1,33 +1,48 @@
 # P02 — Identity implementation and acceptance
 
-Status: **in development; not accepted**. P01 remains closed. The learner
-identity projection in contracts/openapi.json is the only native wire
-contract. The application's identity boundary must use the generated SDK,
-not independently maintained request JSON or URLs.
+Status: **functional source candidate; not accepted**. P01 remains closed.
+The learner projection in contracts/openapi.json is the only native wire
+contract. The generated SDK is a runtime path dependency, independently
+regenerated and compared in CI. The application lock was resolved using the
+pinned Flutter toolchain, not manually edited. No private backend source or
+deployment address is published.
 
-## Core design
+## Design
 
-One session repository serializes challenge, verification, restore, renewal,
-validation, listing, revocation and logout. A refresh token is removed from
-native secret storage before rotation: an ambiguous response or crash cannot
-cause the old token to be retried. A new session is persisted only after the
-server confirms identity. Access tokens stay in memory. All session errors
-are sanitized, and local sign-out and remote revocation are distinct outcomes.
-Test doubles are confined to tests.
+- One repository serializes challenge, verification, restore, renewal,
+  validation, session listing, revocation and logout. Delete the old refresh
+  token before sending it: crash or ambiguous response cannot replay it.
+- Store only the origin-bound refresh record in native credential storage.
+  Access tokens are in memory. Confirm server identity before persisting a
+  session. Read back writes and deletion; fail closed on storage error.
+- Explicit HTTPS origin via GR8_API_ORIGIN. Missing/invalid config is
+  unavailable, not a demo login. SDK transport sets native headers and
+  per-request bearer; no cookies, redirects, token logging or automatic retries.
+- BLoC handles sequential events, route guards and resume validation.
+  Functional sign-in/register/recover OTP, current account and device/session
+  views reuse the shared theme. Reference design and localized production
+  copy are not accepted. The account route is the next-feature entry point.
+- Local logout and confirmed remote revocation are distinct. A storage
+  cleanup failure is a blocking error, not success. Multiple independent
+  desktop processes may race a rotation; server reuse protection fails
+  closed. Verify multi-instance behavior on supported devices.
+- Android backup disabled, min SDK 23. iOS Keychain device-only access;
+  macOS ordinary login Keychain avoids cross-app sharing/provisioning.
+  Linux requires a functioning Secret Service/keyring and libsecret.
+  No fallback to plain storage. Installed behavior is not yet verified.
 
-## Remaining acceptance
+## Acceptance
 
-- Integrate the generated SDK and origin-bound OS credential storage; pin
-  dependencies and validate the application lockfile and platform configuration.
-- Implement BLoC, guarded navigation, register/login/recovery OTP and device
-  management screens; approve reference design and compare actual screens.
-- Verify restart, foreground, concurrency, storage failure, denial, revocation,
-  OTP expiry and invalid input; test on the actual native targets.
-- Confirm actual HTTPS identity API, authorized test account and provider
-  delivery in an approved test environment. Synthetic probes are not live
-  acceptance. No privileged runtime address or credential belongs in this
-  public repository.
-- Record exact candidate and main CI, affected build/device evidence, and
-  accepted design and backend integration before closing P02.
-
-No backend schema, runtime or deployment change is implied by this candidate.
+- Exact candidate format, analyze, tests, SDK reproducibility and native
+  development builds; then reviewed merge and exact main CI.
+- Approve reference screens, compare actual UI, text scale, keyboard, RTL,
+  states and licensed assets; functional candidate is not visual sign-off.
+- Real HTTPS identity API, authorized synthetic learner and actual provider
+  sandbox/approved delivery in a safe environment. Verify OTP, expiry,
+  restart, renewal, concurrent requests, revoke current/device/all and
+  negative authorization. No public privileged addresses or credentials.
+- Installed secure storage write/read/delete, restart, backup exclusion
+  and foreground validation on actual target platforms. Native build
+  and mocked unit/widget evidence do not replace these checks.
+- No backend schema, runtime or deployment change is implied by this PR.
+  Do not close P02 until its owning acceptance evidence is recorded.

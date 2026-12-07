@@ -1,13 +1,47 @@
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/network/api_origin.dart';
+import '../../features/auth/data/identity_repository.dart';
+import '../../features/auth/data/native_refresh_vault.dart';
+import '../../features/auth/data/sdk_identity_gateway.dart';
+import '../../features/auth/presentation/identity_bloc.dart';
 import '../router/app_router.dart';
 
 final services = GetIt.instance;
 
-void configureDependencies() {
+void configureDependencies({
+  IdentityRepository? identity,
+  String apiOrigin = const String.fromEnvironment('GR8_API_ORIGIN'),
+}) {
+  if (identity == null && apiOrigin.isNotEmpty) {
+    ApiOrigin? origin;
+    try {
+      origin = ApiOrigin.parse(apiOrigin);
+    } on FormatException {
+      // Invalid or absent configuration stays visibly unconfigured.
+    }
+    if (origin != null) {
+      final gateway = SdkIdentityGateway(origin);
+      services.registerSingleton<SdkIdentityGateway>(
+        gateway,
+        dispose: (gateway) => gateway.close(),
+      );
+      identity = IdentityRepository(
+        gateway: gateway,
+        vault: NativeRefreshVault(origin),
+      );
+    }
+  }
+  final bloc = IdentityBloc(identity)..add(const IdentityStarted());
+  services.registerSingleton<IdentityBloc>(bloc, dispose: (bloc) => bloc.close());
+  final refresh = IdentityRouteRefresh(bloc);
+  services.registerSingleton<IdentityRouteRefresh>(
+    refresh,
+    dispose: (refresh) => refresh.dispose(),
+  );
   services.registerLazySingleton<GoRouter>(
-    createRouter,
+    () => createRouter(bloc, refresh),
     dispose: (router) => router.dispose(),
   );
 }

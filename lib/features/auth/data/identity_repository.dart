@@ -18,6 +18,7 @@ final class IdentityRepository {
   Future<void> _tail = Future<void>.value();
   SessionCredentials? _active;
   ChallengeTicket? _pending;
+  bool _mustClear = false;
 
   SessionIdentity? get identity => _active?.identity;
 
@@ -36,10 +37,16 @@ final class IdentityRepository {
     }
   }
 
+  Future<void> _clearVault() async {
+    _mustClear = true;
+    await _storage(_vault.clear);
+    _mustClear = false;
+  }
+
   Future<void> _clear() async {
     _active = null;
     _pending = null;
-    await _storage(_vault.clear);
+    await _clearVault();
   }
 
   Future<ChallengeTicket> requestChallenge(AuthIntent intent) => _serial(
@@ -74,7 +81,7 @@ final class IdentityRepository {
       throw const IdentityFailure(IdentityError.invalidInput);
     }
     // A previous unconfirmed local logout must not revive another session.
-    await _storage(_vault.clear);
+    await _clearVault();
     final credentials = await _gateway.verifyChallenge(ticket, code);
     _pending = null;
     return _accept(credentials);
@@ -85,9 +92,12 @@ final class IdentityRepository {
     if (_active != null) {
       return (await _requireCredentials()).identity;
     }
+    if (_mustClear) {
+      throw const IdentityFailure(IdentityError.storage);
+    }
     final token = await _storage(_vault.read);
     if (token == null) return null;
-    await _storage(_vault.clear);
+    await _clearVault();
     if (!_validRefresh(token)) {
       throw const IdentityFailure(IdentityError.invalidResponse);
     }
@@ -118,7 +128,12 @@ final class IdentityRepository {
         !confirmed.expiresAt.isAfter(_now())) {
       throw const IdentityFailure(IdentityError.invalidResponse);
     }
-    await _storage(() => _vault.write(credentials.refreshToken));
+    try {
+      await _storage(() => _vault.write(credentials.refreshToken));
+    } on IdentityFailure {
+      await _clearVault();
+      rethrow;
+    }
     _active = credentials;
     return confirmed;
   }
@@ -138,7 +153,7 @@ final class IdentityRepository {
       return credentials;
     }
     _active = null;
-    await _storage(_vault.clear);
+    await _clearVault();
     final next = await _gateway.refresh(credentials.refreshToken);
     await _accept(
       next,

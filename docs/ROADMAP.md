@@ -25,4 +25,4 @@ Each phase reports evidence appropriate to its scope. Real API, device and relea
 
 ## Current baseline
 
-P01 accepted and closed (2026-12-07), at source, development-build and contract-verification scope. See [Foundation acceptance](FOUNDATION.md) for evidence and downstream gates. P02–P12 not started. No product release or live API acceptance is implied.
+P01 accepted and closed (2026-12-07), at source, development-build and contract-verification scope. See [Foundation acceptance](FOUNDATION.md) for evidence and downstream gates. P02 in development (see [Identity acceptance](IDENTITY.md)); P03–P12 not started. No product release or live API acceptance is implied.
