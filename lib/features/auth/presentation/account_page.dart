@@ -12,16 +12,16 @@ Future<bool> _confirm(BuildContext context, String message) async =>
     await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Confirm'),
+        title: const Text('تأیید'),
         content: Text(message),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: const Text('انصراف'),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Continue'),
+            child: const Text('ادامه'),
           ),
         ],
       ),
@@ -33,7 +33,7 @@ class AccountPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('GR8 account')),
+    appBar: AppBar(title: const Text('حساب کاربری GR8')),
     body: SafeArea(
       child: Center(
         child: SingleChildScrollView(
@@ -57,11 +57,11 @@ class AccountPage extends StatelessWidget {
                         ),
                         const SizedBox(height: BrandMetrics.spaceMedium),
                         Text(
-                          'You are signed in.',
+                          'با موفقیت وارد شدید.',
                           style: Theme.of(context).textTheme.headlineSmall,
                         ),
                         const Text(
-                          'Manage access to your GR8 account from here.',
+                          'Manage access to your حساب کاربری GR8 from here.',
                         ),
                       ],
                     ),
@@ -71,24 +71,24 @@ class AccountPage extends StatelessWidget {
                 FilledButton(
                   key: const Key('identity-devices'),
                   onPressed: () => context.go('/devices'),
-                  child: const Text('Manage devices'),
+                  child: const Text('مدیریت دستگاه‌ها'),
                 ),
                 TextButton(
                   key: const Key('identity-logout'),
                   onPressed: () =>
                       context.read<IdentityBloc>().add(const LogoutRequested()),
-                  child: const Text('Sign out'),
+                  child: const Text('خروج'),
                 ),
                 TextButton(
                   onPressed: () async {
-                    if (await _confirm(context, 'Sign out of all devices?') &&
+                    if (await _confirm(context, 'از همه دستگاه‌ها خارج شوید؟') &&
                         context.mounted) {
                       context.read<IdentityBloc>().add(
                         const LogoutRequested(all: true),
                       );
                     }
                   },
-                  child: const Text('Sign out of all devices'),
+                  child: const Text('خروج از همه دستگاه‌ها'),
                 ),
               ],
             ),
@@ -118,8 +118,8 @@ class _DevicesPageState extends State<DevicesPage> {
     if (await _confirm(
           context,
           wholeDevice
-              ? 'Revoke all sessions on this device?'
-              : 'Revoke this session?',
+              ? 'همه نشست‌های این دستگاه پایان یابد؟'
+              : 'این نشست پایان یابد؟',
         ) &&
         mounted) {
       context.read<IdentityBloc>().add(
@@ -135,11 +135,11 @@ class _DevicesPageState extends State<DevicesPage> {
           final devices = state.devices;
           return Scaffold(
             appBar: AppBar(
-              title: const Text('Devices and sessions'),
+              title: const Text('دستگاه‌ها و نشست‌ها'),
               leading: BackButton(onPressed: () => context.go('/account')),
               actions: [
                 IconButton(
-                  tooltip: 'Refresh sessions',
+                  tooltip: 'به‌روزرسانی نشست‌ها',
                   onPressed: state.busy
                       ? null
                       : () => context.read<IdentityBloc>().add(
@@ -161,35 +161,41 @@ class _DevicesPageState extends State<DevicesPage> {
                     ),
                   if (devices != null) ...[
                     if (devices.truncated)
-                      const Text('Some sessions are not shown.'),
+                      const Text('فهرست محدود است؛ برخی نشست‌ها نمایش داده نشده‌اند.'),
                     if (devices.sessions.isEmpty)
-                      const IdentityNotice(message: 'No sessions returned.'),
+                      const IdentityNotice(message: 'نشست فعالی یافت نشد.'),
                     for (final session in devices.sessions)
-                      Card(
+                      Padding(
+                        padding: const EdgeInsets.only(
+                          bottom: BrandMetrics.spaceSmall,
+                        ),
+                        child: Card(
                         child: ListTile(
                           leading: const Icon(Icons.devices_outlined),
                           title: Text(
-                            session.label.isEmpty ? 'Device' : session.label,
+                            session.label.isEmpty ? 'دستگاه بدون نام' : session.label,
                           ),
                           subtitle: Text(
-                            session.current ? 'Current session' : 'Other session',
+                            '${session.current ? 'نشست فعلی' : 'نشست دیگر'}\n'
+                            'اعتبار تا ${MaterialLocalizations.of(context).formatMediumDate(session.expiresAt.toLocal())}',
                           ),
                           trailing: session.current || state.busy
                               ? null
                               : PopupMenuButton<RevocationMode>(
-                                  tooltip: 'Revoke access',
+                                  tooltip: 'پایان دسترسی',
                                   onSelected: (mode) => _revoke(session, mode),
                                   itemBuilder: (_) => const [
                                     PopupMenuItem(
                                       value: RevocationMode.session,
-                                      child: Text('Revoke session'),
+                                      child: Text('پایان نشست'),
                                     ),
                                     PopupMenuItem(
                                       value: RevocationMode.device,
-                                      child: Text('Revoke device'),
+                                      child: Text('خروج از دستگاه'),
                                     ),
                                   ],
                                 ),
+                        ),
                         ),
                       ),
                   ],

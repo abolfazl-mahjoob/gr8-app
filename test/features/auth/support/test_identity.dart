@@ -31,6 +31,9 @@ final class TestGateway implements IdentityGateway {
   bool failRevoke = false;
   bool wrongPrincipal = false;
   RevocationMode? revoked;
+  AuthIntent? requestedIntent;
+  String? submittedCode;
+  DeviceSessions? listedSessions;
   Completer<void>? refreshBarrier;
   void Function()? onRefresh;
 
@@ -49,18 +52,23 @@ final class TestGateway implements IdentityGateway {
   );
 
   @override
-  Future<ChallengeTicket> requestChallenge(AuthIntent intent) async =>
-      ChallengeTicket(
-        id: 'challenge',
-        intent: intent,
-        expiresAt: now.add(const Duration(minutes: 5)),
-      );
+  Future<ChallengeTicket> requestChallenge(AuthIntent intent) async {
+    requestedIntent = intent;
+    return ChallengeTicket(
+      id: 'challenge',
+      intent: intent,
+      expiresAt: now.add(const Duration(minutes: 5)),
+    );
+  }
 
   @override
   Future<SessionCredentials> verifyChallenge(
     ChallengeTicket ticket,
     String code,
-  ) async => credentials('a');
+  ) async {
+    submittedCode = code;
+    return credentials('a');
+  }
 
   @override
   Future<SessionCredentials> refresh(String refreshToken) async {
@@ -87,7 +95,7 @@ final class TestGateway implements IdentityGateway {
 
   @override
   Future<DeviceSessions> listSessions(String accessToken) async =>
-      DeviceSessions(sessions: const [], truncated: false);
+      listedSessions ?? DeviceSessions(sessions: const [], truncated: false);
 
   @override
   Future<void> revoke(

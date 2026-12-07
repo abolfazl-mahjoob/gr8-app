@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:go_router/go_router.dart';
 
 import '../design_system/theme/app_theme.dart';
@@ -44,6 +45,9 @@ class _Gr8AppState extends State<Gr8App> with WidgetsBindingObserver {
       create: (_) => AppBloc()..add(const AppStarted()),
       child: MaterialApp.router(
         title: 'GR8',
+        locale: const Locale('fa'),
+        supportedLocales: const [Locale('fa')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
         debugShowCheckedModeBanner: false,
         theme: buildAppTheme(),
         darkTheme: buildAppTheme(Brightness.dark),

@@ -20,7 +20,11 @@ class IdentityLayout extends StatelessWidget {
               constraints: const BoxConstraints(maxWidth: 480),
               child: Card(
                 child: Padding(
-                  padding: const EdgeInsets.all(BrandMetrics.spaceLarge),
+                  padding: EdgeInsets.all(
+                    constraints.maxWidth < 400
+                        ? BrandMetrics.spaceMedium
+                        : BrandMetrics.spaceLarge,
+                  ),
                   child: child,
                 ),
               ),
@@ -93,7 +97,7 @@ class _IdentityBrandPanel extends StatelessWidget {
             Icon(Icons.school_outlined, size: 64, color: colors.primary),
             const SizedBox(height: BrandMetrics.spaceLarge),
             Text(
-              'Make learning your next great move.',
+              'یادگیری، قدم بعدی شماست.',
               style: theme.textTheme.headlineMedium?.copyWith(
                 color: colors.onPrimaryContainer,
                 fontWeight: FontWeight.w700,
@@ -101,7 +105,7 @@ class _IdentityBrandPanel extends StatelessWidget {
             ),
             const SizedBox(height: BrandMetrics.spaceMedium),
             Text(
-              'One account for your learning journey.',
+              'یک حساب برای همراهی در مسیر یادگیری.',
               style: theme.textTheme.bodyLarge?.copyWith(
                 color: colors.onPrimaryContainer,
               ),

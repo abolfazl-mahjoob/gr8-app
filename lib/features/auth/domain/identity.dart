@@ -1,5 +1,15 @@
 /// Application-facing identity types, not a second wire contract.
 /// The native OpenAPI SDK adapter owns all request/response serialization.
+/// Normalize Persian and Arabic-Indic digits without changing other input.
+/// Phone addresses still require an explicit international country code.
+String normalizeIdentityDigits(String value) => String.fromCharCodes(
+  value.codeUnits.map((unit) {
+    if (unit >= 0x06f0 && unit <= 0x06f9) return unit - 0x06f0 + 0x30;
+    if (unit >= 0x0660 && unit <= 0x0669) return unit - 0x0660 + 0x30;
+    return unit;
+  }),
+);
+
 enum ContactChannel { sms, email }
 
 enum AuthPurpose { register, login, recover }
@@ -31,7 +41,10 @@ final class AuthIntent {
     required this.channel,
     required String address,
     required this.purpose,
-  }) : address = address.trim() {
+  }) : address = channel == ContactChannel.sms
+           ? normalizeIdentityDigits(address.trim())
+               .replaceAll(RegExp(r'[\s()-]'), '')
+           : address.trim() {
     final valid = switch (channel) {
       ContactChannel.sms => RegExp(
         r'^\+[1-9][0-9]{6,14}$',

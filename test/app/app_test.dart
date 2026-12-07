@@ -23,7 +23,7 @@ void main() {
   });
 
   testWidgets('OTP flow, guarded devices route and logout', (tester) async {
-    final gateway = TestGateway(DateTime.utc(2026, 12, 7));
+    final gateway = TestGateway(DateTime.now());
     final vault = TestVault();
     configureDependencies(
       identity: IdentityRepository(
@@ -45,15 +45,20 @@ void main() {
     await tester.ensureVisible(find.byKey(const Key('identity-request')));
     await tester.tap(find.byKey(const Key('identity-request')));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(const Key('identity-code')), '123456');
+    final verify = find.byKey(const Key('identity-verify'));
+    expect(tester.widget<FilledButton>(verify).onPressed, isNull);
+    await tester.enterText(find.byKey(const Key('identity-code')), '۱۲۳۴۵۶');
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilledButton>(verify).onPressed, isNotNull);
     await tester.ensureVisible(find.byKey(const Key('identity-verify')));
     await tester.tap(find.byKey(const Key('identity-verify')));
     await tester.pumpAndSettle();
-    expect(find.text('GR8 account'), findsOneWidget);
+    expect(find.text('حساب کاربری GR8'), findsOneWidget);
     expect(vault.token, isNotNull);
+    expect(gateway.submittedCode, '123456');
     await tester.tap(find.byKey(const Key('identity-devices')));
     await tester.pumpAndSettle();
-    expect(find.text('Devices and sessions'), findsOneWidget);
+    expect(find.text('دستگاه‌ها و نشست‌ها'), findsOneWidget);
     services<GoRouter>().go('/account');
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.byKey(const Key('identity-logout')));
