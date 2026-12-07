@@ -52,7 +52,9 @@ class _IdentityPageState extends State<IdentityPage> {
   }
 
   @override
-  Widget build(BuildContext context) => BlocConsumer<IdentityBloc, IdentityState>(
+  Widget build(
+    BuildContext context,
+  ) => BlocConsumer<IdentityBloc, IdentityState>(
     listener: (context, state) {
       if (state.stage != IdentityStage.challenge) _code.clear();
       if (state.stage == IdentityStage.signedIn) _address.clear();
@@ -80,7 +82,10 @@ class _IdentityPageState extends State<IdentityPage> {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text('GR8', style: Theme.of(context).textTheme.headlineLarge),
+                      Text(
+                        'GR8',
+                        style: Theme.of(context).textTheme.headlineLarge,
+                      ),
                       const SizedBox(height: BrandMetrics.spaceLarge),
                       Text(
                         locked
@@ -128,7 +133,9 @@ class _IdentityPageState extends State<IdentityPage> {
                           enabled: !state.busy,
                           keyboardType: TextInputType.number,
                           autofillHints: const [AutofillHints.oneTimeCode],
-                          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                          inputFormatters: [
+                            FilteringTextInputFormatter.digitsOnly,
+                          ],
                           maxLength: 6,
                           autocorrect: false,
                           enableSuggestions: false,

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 
@@ -22,7 +23,10 @@ void configureDependencies({
       // Invalid or absent configuration stays visibly unconfigured.
     }
     if (origin != null) {
-      final gateway = SdkIdentityGateway(origin);
+      final gateway = SdkIdentityGateway(
+        origin,
+        deviceLabel: 'GR8 · ${defaultTargetPlatform.name}',
+      );
       services.registerSingleton<SdkIdentityGateway>(
         gateway,
         dispose: (gateway) => gateway.close(),
@@ -34,7 +38,10 @@ void configureDependencies({
     }
   }
   final bloc = IdentityBloc(identity)..add(const IdentityStarted());
-  services.registerSingleton<IdentityBloc>(bloc, dispose: (bloc) => bloc.close());
+  services.registerSingleton<IdentityBloc>(
+    bloc,
+    dispose: (bloc) => bloc.close(),
+  );
   final refresh = IdentityRouteRefresh(bloc);
   services.registerSingleton<IdentityRouteRefresh>(
     refresh,

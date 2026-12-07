@@ -49,22 +49,25 @@ final class IdentityRepository {
     await _clearVault();
   }
 
-  Future<ChallengeTicket> requestChallenge(AuthIntent intent) => _serial(
-    () async {
-      if (_active != null) {
-        throw const IdentityFailure(IdentityError.denied);
-      }
-      _pending = null;
-      final ticket = await _gateway.requestChallenge(intent);
-      if (ticket.id.isEmpty ||
-          !ticket.expiresAt.isAfter(_now()) ||
-          !identical(ticket.intent, intent)) {
-        throw const IdentityFailure(IdentityError.invalidResponse);
-      }
-      _pending = ticket;
-      return ticket;
-    },
-  );
+  Future<ChallengeTicket> requestChallenge(AuthIntent intent) =>
+      _serial(() async {
+        if (_active != null) {
+          throw const IdentityFailure(IdentityError.denied);
+        }
+        _pending = null;
+        final ticket = await _gateway.requestChallenge(intent);
+        if (ticket.id.isEmpty ||
+            !ticket.expiresAt.isAfter(_now()) ||
+            !identical(ticket.intent, intent)) {
+          throw const IdentityFailure(IdentityError.invalidResponse);
+        }
+        _pending = ticket;
+        return ticket;
+      });
+
+  Future<void> cancelChallenge() => _serial(() async {
+    _pending = null;
+  });
 
   Future<SessionIdentity> verifyChallenge(
     ChallengeTicket ticket,
@@ -125,7 +128,8 @@ final class IdentityRepository {
     }
     final confirmed = await _gateway.current(credentials.accessToken);
     if (!confirmed.sameSession(credentials.identity) ||
-        !confirmed.expiresAt.isAfter(_now())) {
+        !confirmed.expiresAt.isAfter(_now()) ||
+        !confirmed.expiresAt.isAtSameMomentAs(credentials.identity.expiresAt)) {
       throw const IdentityFailure(IdentityError.invalidResponse);
     }
     try {
@@ -193,25 +197,23 @@ final class IdentityRepository {
     }
   });
 
-  Future<void> revokeOther(
-    RevocationMode mode,
-    String target,
-  ) => _serial(() async {
-    final credentials = await _requireCredentials();
-    final own = credentials.identity;
-    if (target.isEmpty ||
-        (mode != RevocationMode.session && mode != RevocationMode.device) ||
-        (mode == RevocationMode.session && target == own.sessionId) ||
-        (mode == RevocationMode.device && target == own.deviceId)) {
-      throw const IdentityFailure(IdentityError.invalidInput);
-    }
-    try {
-      await _gateway.revoke(credentials.accessToken, mode, target: target);
-    } on IdentityFailure catch (failure) {
-      if (failure.kind == IdentityError.denied) await _clear();
-      rethrow;
-    }
-  });
+  Future<void> revokeOther(RevocationMode mode, String target) =>
+      _serial(() async {
+        final credentials = await _requireCredentials();
+        final own = credentials.identity;
+        if (target.isEmpty ||
+            (mode != RevocationMode.session && mode != RevocationMode.device) ||
+            (mode == RevocationMode.session && target == own.sessionId) ||
+            (mode == RevocationMode.device && target == own.deviceId)) {
+          throw const IdentityFailure(IdentityError.invalidInput);
+        }
+        try {
+          await _gateway.revoke(credentials.accessToken, mode, target: target);
+        } on IdentityFailure catch (failure) {
+          if (failure.kind == IdentityError.denied) await _clear();
+          rethrow;
+        }
+      });
 
   /// Local sign-out must succeed even if the network is down. Return false
   /// when remote revocation was not confirmed; do not report it as successful.

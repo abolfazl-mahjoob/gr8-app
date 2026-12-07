@@ -6,11 +6,8 @@ import 'package:gr8_app/features/auth/domain/identity.dart';
 
 import 'support/test_identity.dart';
 
-Matcher failure(IdentityError kind) => isA<IdentityFailure>().having(
-  (error) => error.kind,
-  'kind',
-  kind,
-);
+Matcher failure(IdentityError kind) =>
+    isA<IdentityFailure>().having((error) => error.kind, 'kind', kind);
 
 void main() {
   late TestVault vault;
@@ -150,6 +147,33 @@ void main() {
     await signIn();
     expect(await repository.logout(all: true), isTrue);
     expect(gateway.revoked, RevocationMode.all);
+    expect(repository.identity, isNull);
+    expect(vault.token, isNull);
+  });
+
+  test('failed deletion cannot revive a session in the same process', () async {
+    await signIn();
+    vault.failClear = true;
+    await expectLater(
+      repository.logout(),
+      throwsA(failure(IdentityError.storage)),
+    );
+    await expectLater(
+      repository.restore(),
+      throwsA(failure(IdentityError.storage)),
+    );
+    expect(repository.identity, isNull);
+    vault.failClear = false;
+    await repository.logout();
+    expect(await repository.restore(), isNull);
+  });
+
+  test('restore rejects a refresh token that did not rotate', () async {
+    vault.token = List.filled(43, 'b').join();
+    await expectLater(
+      repository.restore(),
+      throwsA(failure(IdentityError.invalidResponse)),
+    );
     expect(repository.identity, isNull);
     expect(vault.token, isNull);
   });

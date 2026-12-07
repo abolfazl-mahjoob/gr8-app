@@ -52,9 +52,8 @@ class AccountPage extends StatelessWidget {
                 ),
                 TextButton(
                   key: const Key('identity-logout'),
-                  onPressed: () => context.read<IdentityBloc>().add(
-                    const LogoutRequested(),
-                  ),
+                  onPressed: () =>
+                      context.read<IdentityBloc>().add(const LogoutRequested()),
                   child: const Text('Sign out'),
                 ),
                 TextButton(
@@ -95,78 +94,83 @@ class _DevicesPageState extends State<DevicesPage> {
     final wholeDevice = mode == RevocationMode.device;
     if (await _confirm(
           context,
-          wholeDevice ? 'Revoke all sessions on this device?' : 'Revoke this session?',
+          wholeDevice
+              ? 'Revoke all sessions on this device?'
+              : 'Revoke this session?',
         ) &&
         mounted) {
       context.read<IdentityBloc>().add(
-        DeviceRevoked(
-          mode,
-          wholeDevice ? session.deviceId : session.sessionId,
-        ),
+        DeviceRevoked(mode, wholeDevice ? session.deviceId : session.sessionId),
       );
     }
   }
 
   @override
-  Widget build(BuildContext context) => BlocBuilder<IdentityBloc, IdentityState>(
-    builder: (context, state) {
-      final devices = state.devices;
-      return Scaffold(
-        appBar: AppBar(
-          title: const Text('Devices and sessions'),
-          leading: BackButton(onPressed: () => context.go('/account')),
-          actions: [
-            IconButton(
-              tooltip: 'Refresh sessions',
-              onPressed: state.busy
-                  ? null
-                  : () => context.read<IdentityBloc>().add(
-                      const DevicesRequested(),
-                    ),
-              icon: const Icon(Icons.refresh),
-            ),
-          ],
-        ),
-        body: SafeArea(
-          child: ListView(
-            padding: const EdgeInsets.all(BrandMetrics.spaceLarge),
-            children: [
-              if (state.busy) const LinearProgressIndicator(),
-              if (state.error case final error?)
-                Semantics(liveRegion: true, child: Text(identityErrorMessage(error))),
-              if (devices != null) ...[
-                if (devices.truncated)
-                  const Text('Some sessions are not shown.'),
-                if (devices.sessions.isEmpty)
-                  const Text('No sessions returned.'),
-                for (final session in devices.sessions)
-                  ListTile(
-                    title: Text(session.label.isEmpty ? 'Device' : session.label),
-                    subtitle: Text(
-                      session.current ? 'Current session' : 'Other session',
-                    ),
-                    trailing: session.current || state.busy
-                        ? null
-                        : PopupMenuButton<RevocationMode>(
-                            tooltip: 'Revoke access',
-                            onSelected: (mode) => _revoke(session, mode),
-                            itemBuilder: (_) => const [
-                              PopupMenuItem(
-                                value: RevocationMode.session,
-                                child: Text('Revoke session'),
-                              ),
-                              PopupMenuItem(
-                                value: RevocationMode.device,
-                                child: Text('Revoke device'),
-                              ),
-                            ],
-                          ),
-                  ),
+  Widget build(BuildContext context) =>
+      BlocBuilder<IdentityBloc, IdentityState>(
+        builder: (context, state) {
+          final devices = state.devices;
+          return Scaffold(
+            appBar: AppBar(
+              title: const Text('Devices and sessions'),
+              leading: BackButton(onPressed: () => context.go('/account')),
+              actions: [
+                IconButton(
+                  tooltip: 'Refresh sessions',
+                  onPressed: state.busy
+                      ? null
+                      : () => context.read<IdentityBloc>().add(
+                          const DevicesRequested(),
+                        ),
+                  icon: const Icon(Icons.refresh),
+                ),
               ],
-            ],
-          ),
-        ),
+            ),
+            body: SafeArea(
+              child: ListView(
+                padding: const EdgeInsets.all(BrandMetrics.spaceLarge),
+                children: [
+                  if (state.busy) const LinearProgressIndicator(),
+                  if (state.error case final error?)
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(identityErrorMessage(error)),
+                    ),
+                  if (devices != null) ...[
+                    if (devices.truncated)
+                      const Text('Some sessions are not shown.'),
+                    if (devices.sessions.isEmpty)
+                      const Text('No sessions returned.'),
+                    for (final session in devices.sessions)
+                      ListTile(
+                        title: Text(
+                          session.label.isEmpty ? 'Device' : session.label,
+                        ),
+                        subtitle: Text(
+                          session.current ? 'Current session' : 'Other session',
+                        ),
+                        trailing: session.current || state.busy
+                            ? null
+                            : PopupMenuButton<RevocationMode>(
+                                tooltip: 'Revoke access',
+                                onSelected: (mode) => _revoke(session, mode),
+                                itemBuilder: (_) => const [
+                                  PopupMenuItem(
+                                    value: RevocationMode.session,
+                                    child: Text('Revoke session'),
+                                  ),
+                                  PopupMenuItem(
+                                    value: RevocationMode.device,
+                                    child: Text('Revoke device'),
+                                  ),
+                                ],
+                              ),
+                      ),
+                  ],
+                ],
+              ),
+            ),
+          );
+        },
       );
-    },
-  );
 }

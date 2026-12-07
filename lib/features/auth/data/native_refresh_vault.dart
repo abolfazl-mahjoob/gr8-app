@@ -11,7 +11,8 @@ import '../domain/identity.dart';
 final class NativeRefreshVault implements RefreshVault {
   NativeRefreshVault(ApiOrigin origin, {FlutterSecureStorage? storage})
     : _origin = origin.apiBaseUri.toString(),
-      _storage = storage ??
+      _storage =
+          storage ??
           const FlutterSecureStorage(
             iOptions: IOSOptions(
               accessibility: KeychainAccessibility.unlocked_this_device,

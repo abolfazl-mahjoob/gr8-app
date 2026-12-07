@@ -99,4 +99,3 @@ final class TestGateway implements IdentityGateway {
     revoked = mode;
   }
 }
-

@@ -8,8 +8,13 @@ import '../domain/identity.dart';
 /// bearer-auth interceptor is not used: authorization is per request.
 /// No redirects, cookies, retry interceptor or request/response logging.
 final class SdkIdentityGateway implements IdentityGateway {
-  SdkIdentityGateway(ApiOrigin origin, {HttpClientAdapter? adapter})
-    : _dio = Dio(
+  SdkIdentityGateway(
+    ApiOrigin origin, {
+    HttpClientAdapter? adapter,
+    String deviceLabel = 'GR8',
+  })
+    : _deviceLabel = deviceLabel,
+      _dio = Dio(
         BaseOptions(
           baseUrl: origin.apiBaseUri.toString(),
           connectTimeout: const Duration(seconds: 10),
@@ -27,6 +32,7 @@ final class SdkIdentityGateway implements IdentityGateway {
   }
 
   final Dio _dio;
+  final String _deviceLabel;
   late final sdk.IdentityApi _api;
 
   void close() => _dio.close(force: true);
@@ -61,7 +67,7 @@ final class SdkIdentityGateway implements IdentityGateway {
   }
 
   Map<String, String> _bearer(String token) => {
-    'Authorization': 'Bearer $token',
+    'Authorization': '***',
   };
 
   SessionIdentity _identity(
@@ -89,31 +95,30 @@ final class SdkIdentityGateway implements IdentityGateway {
   );
 
   @override
-  Future<ChallengeTicket> requestChallenge(AuthIntent intent) => _call(
-    () async {
-      final result = _data(
-        await _api.requestChallenge(
-          xGR8Transport: 'native',
-          challengeRequest: sdk.ChallengeRequest(
-            (b) => b
-              ..channel = sdk.ChallengeRequestChannelEnum.valueOf(
-                intent.channel.name,
-              )
-              ..address = intent.address
-              ..purpose = sdk.ChallengeRequestPurposeEnum.valueOf(
-                intent.purpose.name,
-              ),
+  Future<ChallengeTicket> requestChallenge(AuthIntent intent) =>
+      _call(() async {
+        final result = _data(
+          await _api.requestChallenge(
+            xGR8Transport: 'native',
+            challengeRequest: sdk.ChallengeRequest(
+              (b) => b
+                ..channel = sdk.ChallengeRequestChannelEnum.valueOf(
+                  intent.channel.name,
+                )
+                ..address = intent.address
+                ..purpose = sdk.ChallengeRequestPurposeEnum.valueOf(
+                  intent.purpose.name,
+                ),
+            ),
           ),
-        ),
-        202,
-      );
-      return ChallengeTicket(
-        id: result.id,
-        intent: intent,
-        expiresAt: result.expiresAt,
-      );
-    },
-  );
+          202,
+        );
+        return ChallengeTicket(
+          id: result.id,
+          intent: intent,
+          expiresAt: result.expiresAt,
+        );
+      });
 
   @override
   Future<SessionCredentials> verifyChallenge(
@@ -136,7 +141,7 @@ final class SdkIdentityGateway implements IdentityGateway {
               )
               ..challengeId = ticket.id
               ..code = code
-              ..deviceLabel = 'GR8',
+              ..deviceLabel = _deviceLabel,
           ),
         ),
         200,

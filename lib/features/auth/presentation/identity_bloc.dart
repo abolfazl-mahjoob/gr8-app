@@ -3,7 +3,14 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../data/identity_repository.dart';
 import '../domain/identity.dart';
 
-enum IdentityStage { unconfigured, loading, signedOut, challenge, signedIn, locked }
+enum IdentityStage {
+  unconfigured,
+  loading,
+  signedOut,
+  challenge,
+  signedIn,
+  locked,
+}
 
 final class IdentityState {
   const IdentityState(
@@ -95,10 +102,7 @@ final class IdentityBloc extends Bloc<IdentityEvent, IdentityState> {
   final IdentityRepository? _repository;
   ChallengeTicket? _ticket;
 
-  Future<void> _handle(
-    IdentityEvent event,
-    Emitter<IdentityState> emit,
-  ) async {
+  Future<void> _handle(IdentityEvent event, Emitter<IdentityState> emit) async {
     final repository = _repository;
     if (repository == null) return;
     try {
@@ -159,6 +163,7 @@ final class IdentityBloc extends Bloc<IdentityEvent, IdentityState> {
           );
         case ChallengeCancelled():
           if (state.stage != IdentityStage.challenge) return;
+          await repository.cancelChallenge();
           _ticket = null;
           emit(const IdentityState(IdentityStage.signedOut));
         case CodeSubmitted():

@@ -22,25 +22,26 @@ final class IdentityRouteRefresh extends ChangeNotifier {
   }
 }
 
-GoRouter createRouter(IdentityBloc bloc, IdentityRouteRefresh refresh) => GoRouter(
-  refreshListenable: refresh,
-  redirect: (context, state) {
-    final path = state.uri.path;
-    if (bloc.state.stage == IdentityStage.signedIn) {
-      return path == '/account' || path == '/devices' ? null : '/account';
-    }
-    return path == '/identity' ? null : '/identity';
-  },
-  routes: [
-    GoRoute(path: '/', redirect: (_, _) => '/identity'),
-    GoRoute(
-      path: '/identity',
-      builder: (context, state) =>
-          bloc.state.stage == IdentityStage.unconfigured
+GoRouter createRouter(IdentityBloc bloc, IdentityRouteRefresh refresh) =>
+    GoRouter(
+      refreshListenable: refresh,
+      redirect: (context, state) {
+        final path = state.uri.path;
+        if (bloc.state.stage == IdentityStage.signedIn) {
+          return path == '/account' || path == '/devices' ? null : '/account';
+        }
+        return path == '/identity' ? null : '/identity';
+      },
+      routes: [
+        GoRoute(path: '/', redirect: (_, _) => '/identity'),
+        GoRoute(
+          path: '/identity',
+          builder: (context, state) =>
+              bloc.state.stage == IdentityStage.unconfigured
               ? const FoundationPage()
               : const IdentityPage(),
-    ),
-    GoRoute(path: '/account', builder: (_, _) => const AccountPage()),
-    GoRoute(path: '/devices', builder: (_, _) => const DevicesPage()),
-  ],
-);
+        ),
+        GoRoute(path: '/account', builder: (_, _) => const AccountPage()),
+        GoRoute(path: '/devices', builder: (_, _) => const DevicesPage()),
+      ],
+    );

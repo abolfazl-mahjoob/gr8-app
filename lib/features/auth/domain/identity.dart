@@ -33,7 +33,9 @@ final class AuthIntent {
     required this.purpose,
   }) : address = address.trim() {
     final valid = switch (channel) {
-      ContactChannel.sms => RegExp(r'^\+[1-9][0-9]{6,14}$').hasMatch(this.address),
+      ContactChannel.sms => RegExp(
+        r'^\+[1-9][0-9]{6,14}$',
+      ).hasMatch(this.address),
       ContactChannel.email =>
         this.address.length <= 254 &&
             RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(this.address),

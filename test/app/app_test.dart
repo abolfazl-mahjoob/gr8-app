@@ -44,10 +44,7 @@ void main() {
     );
     await tester.tap(find.byKey(const Key('identity-request')));
     await tester.pumpAndSettle();
-    await tester.enterText(
-      find.byKey(const Key('identity-code')),
-      '123456',
-    );
+    await tester.enterText(find.byKey(const Key('identity-code')), '123456');
     await tester.tap(find.byKey(const Key('identity-verify')));
     await tester.pumpAndSettle();
     expect(find.text('GR8 account'), findsOneWidget);

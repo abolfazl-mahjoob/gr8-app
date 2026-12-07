@@ -17,7 +17,7 @@ class BearerAuthInterceptor extends AuthInterceptor {
     for (final info in authInfo) {
       final token = tokens[info['name']];
       if (token != null) {
-        options.headers['Authorization'] = '***';
+        options.headers['Authorization'] = 'Bearer ${token}';
         break;
       }
     }
