@@ -2,11 +2,7 @@ import 'package:flutter/material.dart';
 
 /// Accessible, scroll-safe presentation of a short status message.
 class StatusView extends StatelessWidget {
-  const StatusView({
-    required this.message,
-    this.loading = false,
-    super.key,
-  });
+  const StatusView({required this.message, this.loading = false, super.key});
 
   final String message;
   final bool loading;
