@@ -1,6 +1,6 @@
 # P03 Discovery
 
-Status: native presentation and state-management candidate, not API or visual
+Status: development handoff closed (2026-12-07), not live API or owner visual
 acceptance. The owner-approved immersive learning shell is the design basis.
 The home hero, discovery rows, query and level filters, course/instructor/path
 cards and explicit-topic suggestions share the existing RTL adaptive shell.
@@ -76,3 +76,11 @@ to finish the phase; this boundary is a development handoff, not permission to
 claim real API acceptance. Missing path membership, personalization, actual
 SDK publication and protected environment verification remain explicit gates.
 Exact CI and native build evidence is required before merge.
+
+## Final development handoff (2026-12-07)
+
+- [PR #10](https://github.com/abolfazl-mahjoob/gr8-app/pull/10) merged as `05e9eac6b4faba948e2add6571d5e1f2962f8b57`. Main has the exact tested tree `c0b961e308d25b9341e3f90c3e3ce3c5f3c3882b` of candidate `61ca7251f72f9ff8fdc128dae2dc859889a042bb`.
+- [Client CI](https://github.com/abolfazl-mahjoob/gr8-app/actions/runs/47829162205): 66 Flutter tests, seven Python tests, formatting, analysis, native identity SDK reproducibility and screenshot fixtures passed. [Native build](https://github.com/abolfazl-mahjoob/gr8-app/actions/runs/47829162313): Android, iOS simulator, macOS, Windows, Linux passed.
+- Private branded review of predecessor `72c35f6` passed with 11 actual Flutter captures using test-only content. The final change preserves the same Discovery presentation and gates its activation. Owner visual sign-off remains open.
+- Separate private compatibility review generated the candidate SDK against the unaccepted backend draft and passed 68 Flutter tests, including the native adapter. This used the previous public presentation revision and is not the approved projection or a live test. The adapter and unpublished contract stay private.
+- No production Discovery activation, backend merge, migration or deployment. Default P02 landing remains intact. Before live P03 acceptance, publish/reconcile the approved projection, wire the generated SDK, verify actual catalog visibility and searches, and resolve ordered path membership and personalization contracts. Independent later Flutter development may proceed against the approved contracts and test fixtures, without waiving these gates.
