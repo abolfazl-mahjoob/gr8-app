@@ -1,0 +1,73 @@
+import 'dart:async';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gr8_app/features/player/data/hls_relay.dart';
+import 'package:gr8_app/features/player/data/media_kit_engine.dart';
+import 'package:gr8_app/features/player/domain/playback.dart';
+import 'package:media_kit/media_kit.dart';
+
+const enabled = bool.fromEnvironment('GR8_HLS_PROBE');
+
+class _Fixture implements PlaybackSource {
+  final requests = <(String, PlaybackObjectKind)>[];
+  final events = StreamController<PlaybackProblem>.broadcast();
+  @override
+  DateTime get expiresAt => _expiry;
+  final _expiry = DateTime.now().add(const Duration(minutes: 5));
+  @override
+  Stream<PlaybackProblem> get invalidations => events.stream;
+  @override
+  Future<Uint8List> read(String object, PlaybackObjectKind kind) async {
+    requests.add((object, kind));
+    return File('build/player-probe/$object').readAsBytes();
+  }
+
+  @override
+  Future<void> close() => events.close();
+}
+
+Future<void> _until(bool Function() condition) async {
+  final deadline = DateTime.now().add(const Duration(seconds: 25));
+  while (!condition()) {
+    if (DateTime.now().isAfter(deadline)) {
+      throw StateError('Native playback probe timed out');
+    }
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+  }
+}
+
+void main() {
+  test(
+    'libmpv decodes encrypted VOD through scoped relay and seeks across keys',
+    () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      MediaKit.ensureInitialized();
+      final source = _Fixture();
+      final relay = await HlsRelay.start(source);
+      addTearDown(relay.close);
+      final player = Player(configuration: gr8PlayerConfiguration);
+      addTearDown(player.dispose);
+      final failures = <String>[];
+      final errors = player.stream.error.listen(failures.add);
+      addTearDown(errors.cancel);
+      await player.open(Media(relay.entry.toString()), play: true)
+          .timeout(const Duration(seconds: 25));
+      await _until(() => player.state.position >= const Duration(seconds: 2));
+      expect(player.state.duration.inSeconds, greaterThanOrEqualTo(11));
+      await player.seek(const Duration(seconds: 8));
+      await _until(() => player.state.position >= const Duration(seconds: 9));
+      expect(
+        source.requests.where((entry) => entry.$2 == PlaybackObjectKind.key)
+            .map((entry) => entry.$1).toSet().length,
+        greaterThanOrEqualTo(2),
+      );
+      expect(source.requests.any((entry) => entry.$2 == PlaybackObjectKind.segment), isTrue);
+      expect(failures, isEmpty);
+      await player.pause();
+    },
+    skip: !enabled,
+    timeout: const Timeout(Duration(seconds: 100)),
+  );
+}

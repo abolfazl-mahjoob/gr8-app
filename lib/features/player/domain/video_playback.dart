@@ -30,6 +30,7 @@ final class PlaybackFrame {
     this.completed = false,
     this.rate = 1,
     this.volume = 100,
+    this.aspectRatio = 16 / 9,
   });
 
   final Duration position;
@@ -39,4 +40,5 @@ final class PlaybackFrame {
   final bool completed;
   final double rate;
   final double volume;
+  final double aspectRatio;
 }

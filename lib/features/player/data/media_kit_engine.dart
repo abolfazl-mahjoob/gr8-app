@@ -27,6 +27,7 @@ final class MediaKitEngine implements PlaybackDriver {
       stream.completed.listen((_) => _emit()),
       stream.rate.listen((_) => _emit()),
       stream.volume.listen((_) => _emit()),
+      stream.videoParams.listen((_) => _emit()),
       stream.error.listen((_) {
         if (!_disposed) _failures.add(null);
       }),
@@ -55,6 +56,7 @@ final class MediaKitEngine implements PlaybackDriver {
     completed: _player.state.completed,
     rate: _player.state.rate,
     volume: _player.state.volume,
+    aspectRatio: _player.state.videoParams.aspect ?? 16 / 9,
   );
 
   void _emit() {

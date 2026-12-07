@@ -227,25 +227,16 @@ class _PlayerExperienceState extends State<PlayerExperience> {
                               child: Stack(
                                 fit: StackFit.expand,
                                 children: [
-                                  if (ready) widget.surface,
                                   if (ready)
-                                    GestureDetector(
-                                      behavior: HitTestBehavior.translucent,
-                                      onTap: _reveal,
-                                      onDoubleTapDown: (details) {
-                                        final box = context.findRenderObject();
-                                        if (box is RenderBox) {
-                                          _skip(
-                                            details.localPosition.dx <
-                                                    box.size.width / 2
-                                                ? -10
-                                                : 10,
-                                          );
-                                        }
-                                      },
-                                      onDoubleTap: () {},
-                                    ),
-                                  if (ready)
+                                    Center(
+                                      child: AspectRatio(
+                                        aspectRatio: frame.aspectRatio.isFinite && frame.aspectRatio > 0
+                                            ? frame.aspectRatio.clamp(0.25, 4).toDouble()
+                                            : 16 / 9,
+                                        child: Stack(
+                                          fit: StackFit.expand,
+                                          children: [
+                                            widget.surface,
                                     IgnorePointer(
                                       child: Padding(
                                         padding: const EdgeInsets.all(14),
@@ -278,6 +269,27 @@ class _PlayerExperienceState extends State<PlayerExperience> {
                                           ),
                                         ),
                                       ),
+                                    ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  if (ready)
+                                    GestureDetector(
+                                      behavior: HitTestBehavior.translucent,
+                                      onTap: _reveal,
+                                      onDoubleTapDown: (details) {
+                                        final box = context.findRenderObject();
+                                        if (box is RenderBox) {
+                                          _skip(
+                                            details.localPosition.dx <
+                                                    box.size.width / 2
+                                                ? -10
+                                                : 10,
+                                          );
+                                        }
+                                      },
+                                      onDoubleTap: () {},
                                     ),
                                   if (ready && frame.buffering)
                                     const Center(

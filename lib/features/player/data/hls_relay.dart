@@ -175,6 +175,7 @@ final class HlsRelay {
     response.headers.set(HttpHeaders.cacheControlHeader, 'no-store');
     response.headers.set('X-Content-Type-Options', 'nosniff');
     var admitted = false;
+    var failed = false;
     try {
       final parts = request.uri.pathSegments;
       if (!isOpen ||
@@ -207,6 +208,7 @@ final class HlsRelay {
       if (!isOpen ||
           bytes.isEmpty ||
           bytes.length > _limits[kind]! ||
+          (kind == PlaybackObjectKind.segment && bytes.length % 16 != 0) ||
           (kind == PlaybackObjectKind.key && bytes.length != 16)) {
         throw const PlaybackFailure(PlaybackProblem.invalidMedia);
       }
@@ -219,14 +221,18 @@ final class HlsRelay {
       response.contentLength = bytes.length;
       response.add(bytes);
     } catch (_) {
-      // Never forward upstream bodies or exception details to the engine.
+      // A failed or timed-out upstream operation terminates this transport.
+      // The authorized source must cancel outstanding reads on close.
+      failed = true;
       response.statusCode = HttpStatus.serviceUnavailable;
     } finally {
-      if (admitted) _active--;
       try {
         await response.close();
       } catch (_) {
         // A cancelled native request has no user-visible diagnostic body.
+      } finally {
+        if (admitted) _active--;
+        if (failed) unawaited(close());
       }
     }
   }

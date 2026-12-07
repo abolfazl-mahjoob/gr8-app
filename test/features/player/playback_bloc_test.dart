@@ -183,6 +183,19 @@ void main() {
     expect(driver.opened, isFalse);
   });
 
+  test('near-expiry lease renews without rebuilding the player', () async {
+    final access = _Access();
+    access.source.expiresAt = DateTime.now().add(const Duration(seconds: 25));
+    final driver = _Driver();
+    final bloc = PlaybackBloc(library: _Library(), access: access, lesson: ref, driver: () => driver);
+    addTearDown(bloc.close);
+    await bloc.start();
+    await Future<void>.delayed(const Duration(milliseconds: 1250));
+    expect(access.source.renewals, 1);
+    expect(bloc.state.stage, PlaybackStage.ready);
+    expect(driver.disposed, isFalse);
+  });
+
   test('expiry blocks the next command and releases the session', () async {
     final access = _Access();
     final driver = _Driver();

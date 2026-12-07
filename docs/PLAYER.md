@@ -43,6 +43,20 @@ into this public repository.
   macOS required an independent dispatch on the same commit. Second slice
   requires its own CI evidence. The SDK adapter and real HLS tests remain open.
 
+## Evidence planned for the second slice
+
+CI captures the Flutter stage using synthetic visual fixtures (no video frame
+or device claim) at mobile, landscape, desktop and TV layout sizes. The
+affected Linux CI step generates two synthetic FFmpeg renditions with
+AES-128 per-segment IVs and multiple period keys, and exercises headless
+libmpv playback plus a seek across periods using the same engine options.
+This does not prove texture rendering, ABR switching or device playback.
+Native engine capability must be measured, not inferred from library support:
+mpv's hls-bitrate selection alone is not network-adaptive ABR. Keep quality
+controls unavailable until a tested policy and capability are established.
+The authorized source must enforce byte limits while reading, not only after
+allocation, and cancel every outstanding operation on close.
+
 ## Remaining work / acceptance
 
 1. Reconcile secure transport with approved native projection; verify no
