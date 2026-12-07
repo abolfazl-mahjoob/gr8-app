@@ -19,27 +19,27 @@ class IdentityWorkspace extends StatelessWidget {
   final List<Widget>? actions;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: title == null
-        ? null
-        : AppBar(
-            title: Text(title!),
-            toolbarHeight: MediaQuery.sizeOf(context).width >= 1024 ? 72 : 64,
-            leading: leading,
-            actions: actions,
-          ),
-    body: SafeArea(
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final width = constraints.maxWidth;
-          final padding = width >= 1024
-              ? 32.0
-              : width >= 640
-              ? 24.0
-              : width < 360
-              ? 12.0
-              : 16.0;
-          return SingleChildScrollView(
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final width = constraints.maxWidth;
+      final padding = width >= 1024
+          ? 32.0
+          : width >= 640
+          ? 24.0
+          : width < 360
+          ? 12.0
+          : 16.0;
+      return Scaffold(
+        appBar: title == null
+            ? null
+            : AppBar(
+                title: Text(title!),
+                toolbarHeight: width >= 1024 ? 72 : 64,
+                leading: leading,
+                actions: actions,
+              ),
+        body: SafeArea(
+          child: SingleChildScrollView(
             padding: EdgeInsets.all(padding),
             child: Align(
               alignment: Alignment.topCenter,
@@ -48,10 +48,10 @@ class IdentityWorkspace extends StatelessWidget {
                 child: SizedBox(width: double.infinity, child: child),
               ),
             ),
-          );
-        },
-      ),
-    ),
+          ),
+        ),
+      );
+    },
   );
 }
 
@@ -128,10 +128,7 @@ class IdentityField extends StatelessWidget {
       const SizedBox(height: 5),
       Semantics(
         label: label,
-        child: Directionality(
-          textDirection: TextDirection.ltr,
-          child: child,
-        ),
+        child: Directionality(textDirection: TextDirection.ltr, child: child),
       ),
     ],
   );

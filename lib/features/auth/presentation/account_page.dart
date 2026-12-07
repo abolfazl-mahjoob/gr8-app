@@ -61,7 +61,9 @@ class AccountPage extends StatelessWidget {
           onPressed: () async {
             if (await _confirm(context, 'از همه دستگاه‌ها خارج شوید؟') &&
                 context.mounted) {
-              context.read<IdentityBloc>().add(const LogoutRequested(all: true));
+              context.read<IdentityBloc>().add(
+                const LogoutRequested(all: true),
+              );
             }
           },
         ),
@@ -142,9 +144,7 @@ class _AccountAction extends StatelessWidget {
             children: [
               _AccountGlyph(icon: icon),
               const SizedBox(width: 10),
-              Expanded(
-                child: Text(label, style: theme.textTheme.labelLarge),
-              ),
+              Expanded(child: Text(label, style: theme.textTheme.labelLarge)),
               Icon(
                 Icons.chevron_left,
                 color: colors.onSurfaceVariant,
@@ -246,14 +246,10 @@ class _DevicesPageState extends State<DevicesPage> {
                 const IdentityNotice(message: 'نشست فعالی یافت نشد.'),
               for (final session in devices.sessions)
                 Padding(
-                  padding: const EdgeInsets.only(
-                    bottom: BrandMetrics.spaceSmall,
-                  ),
+                  padding: const EdgeInsets.only(bottom: BrandMetrics.spaceSmall),
                   child: Card(
                     child: ListTile(
-                      leading: const _AccountGlyph(
-                        icon: Icons.devices_outlined,
-                      ),
+                      leading: const _AccountGlyph(icon: Icons.devices_outlined),
                       title: Text(
                         session.label.isEmpty
                             ? 'دستگاه بدون نام'
