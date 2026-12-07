@@ -34,7 +34,7 @@ Native targets are generated from the pinned Flutter SDK and committed. Initial 
 
 ## Project status
 
-Foundation in development. Platform targets describe the planned scope, not a claim of released or certified binaries. The initial screen is a development entry point; the product interface will follow the approved visual reference.
+Foundation accepted at development scope; feature implementation is next. Platform targets describe the planned scope, not a claim of released or certified binaries. The initial screen is a development entry point; the product interface will follow the approved visual reference.
 
 ## Security
 

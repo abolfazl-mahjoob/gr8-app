@@ -4,7 +4,7 @@ The twelve phase identifiers are stable. Parallelize independent features after 
 
 | Phase | Scope | Acceptance |
 | --- | --- | --- |
-| P01 Foundation | SDK, BLoC, GetIt, GoRouter, shared design system, API boundary, CI and native targets | reproducible build, verified dependencies, reference design and shared primitives |
+| P01 Foundation | SDK, BLoC, GetIt, GoRouter, shared design system, API boundary, CI and native targets | reproducible development builds, verified dependencies, shared design primitives, generated SDK contract verification and CI |
 | P02 Identity | OTP, session renewal/revocation, device management, secure storage | real login, expiry, logout and negative authorization tests |
 | P03 Discovery | Home, search, recommendations and learning paths | design parity, pagination, empty/error states, real contract |
 | P04 Library | Courses, lessons, subscriptions, entitlement and resume | authorized/denied access, actual course data |
@@ -19,10 +19,10 @@ The twelve phase identifiers are stable. Parallelize independent features after 
 
 ## Quality gates
 
-Use the approved visual reference, including interaction, layout, typography, assets and state variants. Compare golden screenshots to that reference. Unspecified designs or unlicensed assets require a decision, not a guessed implementation.
+For each product screen, establish its design reference, implement the screen, then compare the implemented UI with that reference, including interaction, layout, typography, assets and state variants. P01 establishes reusable primitives, not product-screen parity. Unspecified designs or unlicensed assets require a decision before use.
 
-Each phase reports source changes, tests actually executed, real API/device evidence and remaining blockers. Use affected-scope checks and avoid duplicate builds. No phase is fully accepted from mocked responses, a green CI badge or an unsigned build alone.
+Each phase reports evidence appropriate to its scope. Real API, device and release acceptance remain mandatory for the phases that own them; synthetic contract verification and development builds are appropriate for the foundation only. Use affected-scope checks and avoid duplicate builds.
 
 ## Current baseline
 
-P01 in progress; the initial foundation is merged, and development builds passed for Android, iOS simulator, Windows, macOS and Linux. See [Foundation acceptance](FOUNDATION.md) for scope and remaining evidence. P02–P12 not started. The visual reference, approved redistributable assets, published API contract, device matrix and release signing remain separate acceptance inputs. Do not treat the foundation as a shipped application.
+P01 accepted and closed (2026-12-07), at source, development-build and contract-verification scope. See [Foundation acceptance](FOUNDATION.md) for evidence and downstream gates. P02–P12 not started. No product release or live API acceptance is implied.

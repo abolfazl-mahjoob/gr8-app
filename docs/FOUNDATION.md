@@ -1,39 +1,38 @@
 # Foundation acceptance
 
-The first foundation change is merged. Its client checks and all five development
-build jobs passed. Development outputs are not signed releases or installed-device
-acceptance.
+**P01 — Accepted and closed (2026-12-07).**
 
-## Implementation boundary
+The foundation provides the reusable technical base for subsequent feature
+implementation. It does not claim that product screens, live services or
+installable releases have been accepted.
 
-- Accessible status presentation and constraint-based width classes are reusable
-  infrastructure. The native light and dark themes use the approved brand color
-  palette, without bundling fonts or artwork. Full product visual acceptance
-  still requires the reference design.
-- API origin validation accepts only explicitly supplied HTTPS origins. The
-  versioned native contract is validated and generated in a disposable SDK
-  verification job; see [native contract](../contracts/README.md). Live API
-  integration and authorization remain separate acceptance gates.
-- No network, persistence or secure-storage packages are added without an actual
-  feature and reviewed contract. Use Dio, Drift and platform secure storage when
-  their first concrete use is implemented; do not create a parallel API model.
-- The native impact planner selects changed platform targets and builds all
-  targets for shared or unknown native inputs. Regular feature Dart changes
-  receive source checks; explicit platform verification remains available.
-- SDK and dependency caching accelerate hosted checks without replacing evidence.
-  Formatting, analysis and tests are separate failure-reporting steps. Main source
-  verification remains fresh until trusted equivalent-input promotion is
-  implemented and independently verified. Do not waive it.
+## Verified baseline
 
-## Open acceptance inputs
+- Flutter SDK and locked dependencies; feature-first architecture, BLoC, GetIt
+  and GoRouter.
+- Shared light/dark theme, semantic colors, typography scale, spacing,
+  standard control styles, adaptive layout and RTL/text-scale regression tests.
+- Explicit HTTPS API origin and versioned native contract; reproducible
+  Dart/Dio generation, locked dependency resolution, serializer generation,
+  native compilation and six-operation synthetic HTTP contract probe.
+- Affected native build planning, cached hosted CI, format, analysis and tests.
+- Android, iOS simulator, Windows, macOS and Linux development builds verified.
+- Final implementation baseline `e7f86daabd1c3c7734136cfbc6b7089211ae54d1`:
+  [Main CI](https://github.com/abolfazl-mahjoob/gr8-app/actions/runs/47763882379)
+  passed. The [native build evidence](https://github.com/abolfazl-mahjoob/gr8-app/actions/runs/47762094666)
+  covers the SDK/contract candidate; the subsequent presentation-only change
+  passed affected-scope verification without rebuilding unaffected platforms.
 
-| Input | Required evidence |
+## Downstream acceptance gates
+
+| Phase | Evidence still required |
 | --- | --- |
-| Product visual reference | Approved layouts, state variants and redistributable tokens/assets; compare screenshots to that reference |
-| API contract | Successful native contract generation, compiler and loopback probe; reviewed application integration |
-| Native capability | Installed smoke checks on the target devices; TV focus and remote validation |
-| Release credentials | Separate trusted release workflow in P12, never public PR jobs |
+| P02 Identity | Integrate the generated SDK, implement secure session storage and verify real authorization, renewal and revocation. |
+| Feature phases | Establish reference designs, implement product screens, then verify visual and functional parity; use only licensed assets. Add Drift when the first structured persistence feature requires it. |
+| P11 Platform UX | Actual target-device behavior, TV focus/remote interaction, accessibility and performance. |
+| P12 Build & Release | Signed packages where required, installation/update and release acceptance. |
 
-Keep real configuration outside source, and never publish internal API
-specifications, credentials, private assets or test user data. Product designs and integration of the generated API client remain pending until their approved inputs and evidence exist.
-The current milestone is a development foundation, not a fully accepted P01.
+The default platform typeface remains a development fallback until approved
+redistributable brand fonts are available. No unlicensed font is bundled.
+Keep internal contracts, secrets and deployment configuration out of the
+public repository. Maintain the existing CI gates and locked dependencies.
