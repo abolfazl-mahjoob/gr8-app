@@ -1,6 +1,11 @@
 name: Native build
 
 on:
+  pull_request:
+    paths:
+      - '.metadata'
+      - '.fvmrc'
+      - '.github/workflows/build.yml'
   workflow_dispatch:
     inputs:
       target:
@@ -13,13 +18,18 @@ on:
           - windows
           - macos
           - linux
+          - all
 
 permissions:
   contents: read
 
 jobs:
   build:
-    runs-on: ${{ fromJSON('{"android":"ubuntu-24.04","ios-simulator":"macos-15","windows":"windows-2022","macos":"macos-15","linux":"ubuntu-24.04"}')[inputs.target] }}
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJSON(github.event_name == 'pull_request' && '["android","ios-simulator","windows","macos","linux"]' || inputs.target == 'all' && '["android","ios-simulator","windows","macos","linux"]' || format('["{0}"]', inputs.target)) }}
+    runs-on: ${{ fromJSON('{"android":"ubuntu-24.04","ios-simulator":"macos-15","windows":"windows-2022","macos":"macos-15","linux":"ubuntu-24.04"}')[matrix.target] }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -27,37 +37,32 @@ jobs:
           persist-credentials: false
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
         with:
-          flutter-version: '3.44.0'
+          flutter-version-file: .fvmrc
           channel: stable
-      - name: Require committed scaffold
-        shell: bash
-        run: |
-          test -f .metadata
-          test -f pubspec.lock
-          git ls-files --error-unmatch .metadata pubspec.lock >/dev/null
-          flutter pub get --enforce-lockfile
+      - name: Resolve locked dependencies
+        run: flutter pub get --enforce-lockfile
       - name: Install Linux desktop dependencies
-        if: inputs.target == 'linux'
+        if: matrix.target == 'linux'
         run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libstdc++-12-dev
       - name: Android debug APK
-        if: inputs.target == 'android'
+        if: matrix.target == 'android'
         run: flutter build apk --debug
       - name: iOS simulator app
-        if: inputs.target == 'ios-simulator'
+        if: matrix.target == 'ios-simulator'
         run: flutter build ios --simulator --debug
       - name: Windows build
-        if: inputs.target == 'windows'
+        if: matrix.target == 'windows'
         run: flutter build windows --release
       - name: macOS debug app
-        if: inputs.target == 'macos'
+        if: matrix.target == 'macos'
         run: flutter build macos --debug
       - name: Linux build
-        if: inputs.target == 'linux'
+        if: matrix.target == 'linux'
         run: flutter build linux --release
-      - name: Package development output
+      - name: Verify development output
         shell: bash
         env:
-          TARGET: ${{ inputs.target }}
+          TARGET: ${{ matrix.target }}
         run: |
           case "$TARGET" in
             android) dir=build/app/outputs/flutter-apk; item=app-debug.apk ;;
@@ -68,11 +73,15 @@ jobs:
             *) exit 2 ;;
           esac
           test -e "$dir/$item"
-          mkdir -p dist
-          tar -czf "dist/gr8-$TARGET.tar.gz" -C "$dir" "$item"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            mkdir -p dist
+            tar -czf "dist/gr8-$TARGET.tar.gz" -C "$dir" "$item"
+          fi
+      - name: Upload requested development output
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: gr8-${{ inputs.target }}-development
+          name: gr8-${{ matrix.target }}-development
           path: dist/*.tar.gz
           if-no-files-found: error
           retention-days: 7

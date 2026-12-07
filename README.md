@@ -21,16 +21,16 @@ Android · iOS · Windows · macOS · Linux · Android TV / Google TV
 
 ## Getting started
 
-Install the Flutter version in `.flutter-version`.
+Install the Flutter version in `.fvmrc`.
 
 ```sh
-flutter pub get
+flutter pub get --enforce-lockfile
 dart format lib test
 flutter analyze
 flutter test
 ```
 
-Native targets and build prerequisites are tracked in the [roadmap](docs/ROADMAP.md). See the [architecture](docs/ARCHITECTURE.md) for module boundaries.
+Native targets are generated from the pinned Flutter SDK and committed. Initial app identifiers and SDK artwork are development placeholders. Native targets and build prerequisites are tracked in the [roadmap](docs/ROADMAP.md). See the [architecture](docs/ARCHITECTURE.md) for module boundaries.
 
 ## Project status
 
@@ -42,4 +42,4 @@ The client consumes authorized APIs. Business decisions, entitlement and sensiti
 
 ## Rights
 
-Copyright retained by the rights holder. No license to redistribute proprietary source or assets is granted by public visibility. Third-party dependencies retain their respective licenses.
+Copyright retained by the rights holder. No license to redistribute proprietary source or assets is granted by public visibility. Third-party dependencies retain their respective licenses. The SDK-generated scaffold includes the [Flutter license](licenses/flutter-sdk.txt).
