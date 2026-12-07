@@ -71,6 +71,7 @@ jobs:
         with:
           flutter-version-file: .fvmrc
           channel: stable
+          cache: true
       - name: Resolve locked dependencies
         run: flutter pub get --enforce-lockfile
       - name: Install Linux desktop dependencies
