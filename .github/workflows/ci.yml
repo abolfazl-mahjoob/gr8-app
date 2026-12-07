@@ -27,6 +27,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
         with:
           flutter-version-file: .fvmrc
@@ -43,9 +44,41 @@ jobs:
       - name: Static analysis
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: flutter analyze --no-pub --fatal-infos
+      - name: Select affected identity visual review
+        id: identity-review
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          capture=false
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            git diff --name-only "$BASE" HEAD > "$RUNNER_TEMP/gr8-review-paths"
+            if grep -Eq '^(lib/(app/|features/auth/|design_system/)|test/features/auth/|pubspec\.)' "$RUNNER_TEMP/gr8-review-paths"; then
+              capture=true
+            fi
+          fi
+          echo "capture=$capture" >> "$GITHUB_OUTPUT"
       - name: Flutter tests
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
-        run: flutter test --no-pub
+        env:
+          CAPTURE: ${{ steps.identity-review.outputs.capture }}
+        run: |
+          if [ "$CAPTURE" = "true" ]; then
+            export GR8_REVIEW_FONT="$(fc-match -f '%{file}' 'sans:lang=fa')"
+            test -f "$GR8_REVIEW_FONT"
+            flutter_root="$(dirname "$(dirname "$(readlink -f "$(command -v flutter)")")")"
+            export GR8_REVIEW_ICONS="$flutter_root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf"
+            test -f "$GR8_REVIEW_ICONS"
+          fi
+          flutter test --no-pub --dart-define=GR8_CAPTURE_IDENTITY=${CAPTURE:-false}
+      - name: Upload identity review screenshots
+        if: ${{ !cancelled() && steps.identity-review.outputs.capture == 'true' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: gr8-identity-review
+          path: build/identity-review/*.png
+          if-no-files-found: error
+          retention-days: 7
 
   native-contract:
     runs-on: ubuntu-24.04

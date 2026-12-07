@@ -22,6 +22,9 @@ cd "$work/sdk"
 cp "$root/contracts/sdk.pubspec.lock" pubspec.lock
 dart pub get --enforce-lockfile
 dart run build_runner build
+# Verify the runtime dependency is exactly the generated public projection.
+diff -ru "$root/packages/gr8_api_client/lib" lib
+cmp "$root/packages/gr8_api_client/pubspec.yaml" pubspec.yaml
 printf 'analyzer:\n  errors:\n    unused_import: info\n' > analysis_options.yaml
 mkdir -p bin
 cp "$root/tools/sdk_probe.dart" bin/contract_probe.dart

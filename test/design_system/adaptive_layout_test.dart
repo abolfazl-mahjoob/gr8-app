@@ -4,8 +4,8 @@ import 'package:gr8_app/design_system/layouts/adaptive_layout.dart';
 
 void main() {
   test('width boundaries are deterministic', () {
-    expect(LayoutWidth.fromWidth(599), LayoutWidth.compact);
-    expect(LayoutWidth.fromWidth(600), LayoutWidth.medium);
+    expect(LayoutWidth.fromWidth(639), LayoutWidth.compact);
+    expect(LayoutWidth.fromWidth(640), LayoutWidth.medium);
     expect(LayoutWidth.fromWidth(1023), LayoutWidth.medium);
     expect(LayoutWidth.fromWidth(1024), LayoutWidth.expanded);
   });
