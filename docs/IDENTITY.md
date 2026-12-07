@@ -83,3 +83,18 @@ Its six rendered synthetic screen previews were uploaded. Visual review
 identified missing test-only Material icon glyphs; the following revision
 loads the installed SDK icon font for accurate review and adds narrow
 large-text and resend-boundary coverage. No font files are published.
+
+The next candidate `10f96d3` passed analysis and all 53 tests after the
+formatter ran in its draft diagnostic; its formatted files are committed
+in the following exact candidate. Seven synthetic screenshots were
+uploaded in [visual review](https://github.com/abolfazl-mahjoob/gr8-app/actions/runs/47774178403/artifacts/16039429301).
+The mobile light and desktop dark renders were independently inspected:
+RTL layout, form hierarchy, themed controls and Material icon glyphs
+were visible. Compact increased-text and register/recovery/device
+interactions were checked by widget tests. The review font is an installed
+runner font, not the approved GR8 brand font.
+
+A fresh read-only infrastructure check still observed an unavailable
+protected HTTPS identity route (503). Keep live integration and installed
+device acceptance open. Source verification, visual candidate review,
+and runtime acceptance are distinct; no production readiness claimed.

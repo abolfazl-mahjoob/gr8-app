@@ -41,3 +41,14 @@ Widget assertions exercise the real app and purpose transitions. Affected CI
 also captures synthetic native widget screenshots using the runner's installed
 review font (not a redistributable GR8 font or installed-device evidence).
 Owner review and actual device visual acceptance remain separate.
+
+## Review evidence
+
+The 2026-12-07 rendered screen review includes seven PNGs: mobile login,
+registration, OTP, desktop dark login, account, devices, and compact
+large-text layout. The [artifact](https://github.com/abolfazl-mahjoob/gr8-app/actions/runs/47774178403/artifacts/16039429301)
+contains only synthetic widget data, uses the runner's installed text font
+and the SDK's Material icon font, and is retained for seven days.
+The mobile/light and desktop/dark images were visually inspected;
+the other states have automated interaction/layout evidence and are
+available for owner review. This is not a signed build or device screenshot.

@@ -115,7 +115,8 @@ class _IdentityPageState extends State<IdentityPage> {
       final challenge = state.stage == IdentityStage.challenge;
       final locked = state.stage == IdentityStage.locked;
       final resendAt = state.resendAvailableAt;
-      final resendWaiting = resendAt != null && resendAt.isAfter(DateTime.now());
+      final resendWaiting =
+          resendAt != null && resendAt.isAfter(DateTime.now());
       return IdentityLayout(
         child: AutofillGroup(
           child: Column(

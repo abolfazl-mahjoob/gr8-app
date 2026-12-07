@@ -62,7 +62,10 @@ void main() {
       repository.requestChallenge(intent),
       throwsA(failure(IdentityError.rateLimited)),
     );
-    expect((await repository.verifyChallenge(ticket, '123456')).accountId, 'account');
+    expect(
+      (await repository.verifyChallenge(ticket, '123456')).accountId,
+      'account',
+    );
   });
 
   test('ambiguous resend does not reuse an old challenge', () async {
