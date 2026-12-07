@@ -27,7 +27,7 @@ installable releases have been accepted.
 
 | Phase | Evidence still required |
 | --- | --- |
-| P02 Identity | Integrate the generated SDK, implement secure session storage and verify real authorization, renewal and revocation. |
+| P02 Identity | SDK, secure session storage and owner-approved auth design are development-complete. Real authorization, renewal and revocation remain mandatory before live authenticated acceptance; see [P02 acceptance](IDENTITY.md). |
 | Feature phases | Establish reference designs, implement product screens, then verify visual and functional parity; use only licensed assets. Add Drift when the first structured persistence feature requires it. |
 | P11 Platform UX | Actual target-device behavior, TV focus/remote interaction, accessibility and performance. |
 | P12 Build & Release | Signed packages where required, installation/update and release acceptance. |

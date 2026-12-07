@@ -25,4 +25,10 @@ Each phase reports evidence appropriate to its scope. Real API, device and relea
 
 ## Current baseline
 
-P01 accepted and closed (2026-12-07), at source, development-build and contract-verification scope. See [Foundation acceptance](FOUNDATION.md) for evidence and downstream gates. P02 in development (see [Identity acceptance](IDENTITY.md)); P03–P12 not started. No product release or live API acceptance is implied.
+P01 accepted and closed (2026-12-07), at source, development-build and contract-verification scope. See [Foundation acceptance](FOUNDATION.md) for evidence and downstream gates. P02 accepted and closed at source, development-build and owner-approved authentication-design scope (2026-12-07); see [Identity acceptance](IDENTITY.md). P03 is next; P03–P12 not started.
+
+### Carried acceptance gates
+
+- Before any live authenticated feature is accepted, verify real authorized HTTPS identity, OTP delivery, expiry, refresh/revocation and negative authorization with the backend. Synthetic SDK and widget tests do not satisfy this gate.
+- P11: verify installed native credential-store behavior, restarts, backup exclusion, multi-instance refresh behavior, keyboard/focus, real devices and TV UX.
+- P12: verify artwork/font redistribution rights, approved private branded packaging, real integration, signed install/update and final regression. No product release or live API acceptance is implied by P02 source closure.

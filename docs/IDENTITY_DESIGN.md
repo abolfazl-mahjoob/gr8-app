@@ -1,6 +1,6 @@
 # Native identity design
 
-Status: reference-aligned candidate, not final visual acceptance.
+**Status: owner-approved authentication design (2026-12-07), closed at development scope.** See [P02 acceptance](IDENTITY.md) for exact evidence and mandatory installed/release gates.
 
 The owner clarified that sign-in uses the standalone login/register reference
 rather than the learning workspace. Login, registration, recovery and OTP
@@ -31,7 +31,7 @@ device screens continue to use the shared authenticated learning shell.
 All explicit icons use Lucide 0.468.0 native vector geometry. Brand-font
 selection uses the existing approved local brand build contract. Public CI
 uses fallback text fonts and cannot constitute final typography acceptance.
-Private font rights and actual branded comparison remain required.
+The private branded widget review used the original artwork and fonts. Native release redistribution rights and installed-device review remain required.
 
 Theme switching uses the pinned Lucide sun/moon paths (sun in dark mode,
 moon in light mode), rather than the generic palette glyph. Both auth and
@@ -42,13 +42,11 @@ Expanded desktop refinement: from 1024 logical pixels the form narrows to
 The panel has no invented controls, navigation, or business claims. It uses
 native decorative geometry, brand colors and approved Pinar typography.
 The compact form and chrome remain unchanged. At increased text scale the
-panel is omitted, and the same form remains scrollable. This is a desktop
-composition variation requested by the owner, pending visual sign-off.
+panel is omitted, and the same form remains scrollable. This was an intermediate desktop proposal, superseded by the joined composition below.
 
 The subsequent desktop proposal joins the 424-wide form and 440-wide
 editorial panel in one 864-wide, equal-height composition with a restrained
 shadow and rounded outer frame. The original white mark is used on the dark
 brand surface in both themes. Typography and the native orbital backdrop
 replace the detached short promotional card. Mobile and accessibility
-fallback remain single-card. This is a new visual proposal, not owner
-acceptance; light and dark desktop captures are required.
+fallback remain single-card. The private light/dark desktop captures and unchanged mobile composition were approved by the owner on 2026-12-07. This approval is the accepted authentication design reference for subsequent native work, not an installed-device or release approval.
