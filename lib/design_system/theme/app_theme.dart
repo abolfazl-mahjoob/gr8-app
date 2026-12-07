@@ -47,7 +47,11 @@ ThemeData buildAppTheme([Brightness brightness = Brightness.light]) {
     visualDensity: VisualDensity.standard,
     textTheme: const TextTheme(
       headlineSmall: TextStyle(fontSize: 24, height: 1.7),
-      titleLarge: TextStyle(fontSize: 18, height: 1.55),
+      titleLarge: TextStyle(
+        fontSize: 18,
+        height: 1.55,
+        fontWeight: FontWeight.w700,
+      ),
       titleMedium: TextStyle(fontSize: 18, height: 1.55),
       bodyMedium: TextStyle(fontSize: 14, height: 1.75),
       bodySmall: TextStyle(fontSize: 12, height: 1.75),
@@ -88,11 +92,7 @@ ThemeData buildAppTheme([Brightness brightness = Brightness.light]) {
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: false,
-      titleTextStyle: TextStyle(
-        color: scheme.onSurface,
-        fontSize: 18,
-        fontWeight: FontWeight.w700,
-      ),
+      surfaceTintColor: Colors.transparent,
       shape: Border(bottom: BorderSide(color: scheme.outlineVariant)),
     ),
     chipTheme: ChipThemeData(
@@ -100,11 +100,6 @@ ThemeData buildAppTheme([Brightness brightness = Brightness.light]) {
       selectedColor: scheme.primaryContainer,
       side: BorderSide(color: scheme.outlineVariant),
       shape: const StadiumBorder(),
-      labelStyle: TextStyle(
-        color: scheme.onSurfaceVariant,
-        fontSize: 13,
-        fontWeight: FontWeight.w700,
-      ),
     ),
     iconButtonTheme: IconButtonThemeData(
       style: IconButton.styleFrom(
@@ -125,6 +120,7 @@ ThemeData buildAppTheme([Brightness brightness = Brightness.light]) {
     ),
     cardTheme: CardThemeData(
       color: scheme.surface,
+      surfaceTintColor: Colors.transparent,
       elevation: 0,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(

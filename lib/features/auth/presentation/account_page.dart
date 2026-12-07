@@ -38,7 +38,7 @@ class AccountPage extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        _AccountHero(),
+        const _AccountHero(),
         const SizedBox(height: BrandMetrics.spaceMedium),
         _AccountAction(
           key: const Key('identity-devices'),
@@ -61,9 +61,7 @@ class AccountPage extends StatelessWidget {
           onPressed: () async {
             if (await _confirm(context, 'از همه دستگاه‌ها خارج شوید؟') &&
                 context.mounted) {
-              context.read<IdentityBloc>().add(
-                const LogoutRequested(all: true),
-              );
+              context.read<IdentityBloc>().add(const LogoutRequested(all: true));
             }
           },
         ),
@@ -73,6 +71,8 @@ class AccountPage extends StatelessWidget {
 }
 
 class _AccountHero extends StatelessWidget {
+  const _AccountHero();
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -143,10 +143,7 @@ class _AccountAction extends StatelessWidget {
               _AccountGlyph(icon: icon),
               const SizedBox(width: 10),
               Expanded(
-                child: Text(
-                  label,
-                  style: theme.textTheme.labelLarge,
-                ),
+                child: Text(label, style: theme.textTheme.labelLarge),
               ),
               Icon(
                 Icons.chevron_left,
@@ -221,71 +218,71 @@ class _DevicesPageState extends State<DevicesPage> {
         title: 'دستگاه‌ها و نشست‌ها',
         leading: BackButton(onPressed: () => context.go('/account')),
         actions: [
-            IconButton(
-              tooltip: 'به‌روزرسانی نشست‌ها',
-              onPressed: state.busy
-                  ? null
-                  : () => context.read<IdentityBloc>().add(
-                      const DevicesRequested(),
-                    ),
-              icon: const Icon(Icons.refresh),
-            ),
+          IconButton(
+            tooltip: 'به‌روزرسانی نشست‌ها',
+            onPressed: state.busy
+                ? null
+                : () => context.read<IdentityBloc>().add(
+                    const DevicesRequested(),
+                  ),
+            icon: const Icon(Icons.refresh),
+          ),
         ],
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-              if (state.busy) const LinearProgressIndicator(),
-              if (state.error case final error?)
-                IdentityNotice(
-                  message: identityErrorMessage(error),
-                  isError: true,
+            if (state.busy) const LinearProgressIndicator(),
+            if (state.error case final error?)
+              IdentityNotice(
+                message: identityErrorMessage(error),
+                isError: true,
+              ),
+            if (devices != null) ...[
+              if (devices.truncated)
+                const Text(
+                  'فهرست محدود است؛ برخی نشست‌ها نمایش داده نشده‌اند.',
                 ),
-              if (devices != null) ...[
-                if (devices.truncated)
-                  const Text(
-                    'فهرست محدود است؛ برخی نشست‌ها نمایش داده نشده‌اند.',
+              if (devices.sessions.isEmpty)
+                const IdentityNotice(message: 'نشست فعالی یافت نشد.'),
+              for (final session in devices.sessions)
+                Padding(
+                  padding: const EdgeInsets.only(
+                    bottom: BrandMetrics.spaceSmall,
                   ),
-                if (devices.sessions.isEmpty)
-                  const IdentityNotice(message: 'نشست فعالی یافت نشد.'),
-                for (final session in devices.sessions)
-                  Padding(
-                    padding: const EdgeInsets.only(
-                      bottom: BrandMetrics.spaceSmall,
-                    ),
-                    child: Card(
-                      child: ListTile(
-                        leading: const _AccountGlyph(
-                          icon: Icons.devices_outlined,
-                        ),
-                        title: Text(
-                          session.label.isEmpty
-                              ? 'دستگاه بدون نام'
-                              : session.label,
-                        ),
-                        subtitle: Text(
-                          '${session.current ? 'نشست فعلی' : 'نشست دیگر'}\n'
-                          'اعتبار تا ${MaterialLocalizations.of(context).formatMediumDate(session.expiresAt.toLocal())}',
-                        ),
-                        trailing: session.current || state.busy
-                            ? null
-                            : PopupMenuButton<RevocationMode>(
-                                tooltip: 'پایان دسترسی',
-                                onSelected: (mode) => _revoke(session, mode),
-                                itemBuilder: (_) => const [
-                                  PopupMenuItem(
-                                    value: RevocationMode.session,
-                                    child: Text('پایان نشست'),
-                                  ),
-                                  PopupMenuItem(
-                                    value: RevocationMode.device,
-                                    child: Text('خروج از دستگاه'),
-                                  ),
-                                ],
-                              ),
+                  child: Card(
+                    child: ListTile(
+                      leading: const _AccountGlyph(
+                        icon: Icons.devices_outlined,
                       ),
+                      title: Text(
+                        session.label.isEmpty
+                            ? 'دستگاه بدون نام'
+                            : session.label,
+                      ),
+                      subtitle: Text(
+                        '${session.current ? 'نشست فعلی' : 'نشست دیگر'}\n'
+                        'اعتبار تا ${MaterialLocalizations.of(context).formatMediumDate(session.expiresAt.toLocal())}',
+                      ),
+                      trailing: session.current || state.busy
+                          ? null
+                          : PopupMenuButton<RevocationMode>(
+                              tooltip: 'پایان دسترسی',
+                              onSelected: (mode) => _revoke(session, mode),
+                              itemBuilder: (_) => const [
+                                PopupMenuItem(
+                                  value: RevocationMode.session,
+                                  child: Text('پایان نشست'),
+                                ),
+                                PopupMenuItem(
+                                  value: RevocationMode.device,
+                                  child: Text('خروج از دستگاه'),
+                                ),
+                              ],
+                            ),
                     ),
                   ),
-              ],
+                ),
+            ],
           ],
         ),
       );

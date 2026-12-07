@@ -22,12 +22,13 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Form'), findsOneWidget);
-      expect(
-        find.byKey(const Key('identity-brand-signature')),
-        findsOneWidget,
-      );
+      expect(find.byKey(const Key('identity-brand-signature')), findsOneWidget);
       final card = find.byKey(const Key('identity-form-card'));
       expect(tester.getSize(card).width, size.width >= 1024 ? 1040 : 296);
+      expect(
+        tester.getSize(find.byType(AppBar)).height,
+        size.width >= 1024 ? 72 : 64,
+      );
       expect(tester.takeException(), isNull);
     }
   });

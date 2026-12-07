@@ -142,7 +142,13 @@ void main() {
     await tester.pumpAndSettle();
     final address = find.byKey(const Key('identity-address'));
     final request = find.byKey(const Key('identity-request'));
-    expect(Directionality.of(tester.element(address)), TextDirection.rtl);
+    expect(
+      Directionality.of(
+        tester.element(find.byKey(const Key('identity-form-card'))),
+      ),
+      TextDirection.rtl,
+    );
+    expect(Directionality.of(tester.element(address)), TextDirection.ltr);
     expect(tester.takeException(), isNull);
     await _captureScreen(tester, '01-mobile-login');
 

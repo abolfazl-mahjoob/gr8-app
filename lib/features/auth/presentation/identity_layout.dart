@@ -24,6 +24,7 @@ class IdentityWorkspace extends StatelessWidget {
         ? null
         : AppBar(
             title: Text(title!),
+            toolbarHeight: MediaQuery.sizeOf(context).width >= 1024 ? 72 : 64,
             leading: leading,
             actions: actions,
           ),
@@ -127,7 +128,10 @@ class IdentityField extends StatelessWidget {
       const SizedBox(height: 5),
       Semantics(
         label: label,
-        child: child,
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: child,
+        ),
       ),
     ],
   );

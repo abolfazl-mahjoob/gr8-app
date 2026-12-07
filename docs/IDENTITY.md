@@ -107,3 +107,10 @@ composition with the learning app's card, field, content-width and profile
 patterns. Domain, gateway, secure storage, routing and authorization behavior
 are unchanged. Existing mock visual review remains distinct from exact
 reference comparison, licensed typography/artwork and real devices.
+
+The visual revision `0b7b163` passed analysis and all 53 tests in run
+47780699926; the formatter identified three files. The screenshot review
+confirmed the new single-card geometry and identified test-font issues in
+the app bar and channel controls. Follow-up changes preserve the shared text
+theme for those controls, correct input direction, and add geometry and
+blue-primary regression assertions. No original brand artwork is included.

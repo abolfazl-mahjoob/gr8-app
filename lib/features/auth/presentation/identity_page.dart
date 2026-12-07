@@ -251,6 +251,11 @@ class _IdentityPageState extends State<IdentityPage> {
                       ChoiceChip(
                         label: Text(
                           channel == ContactChannel.sms ? 'موبایل' : 'ایمیل',
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            color: _channel == channel
+                                ? theme.colorScheme.primary
+                                : theme.colorScheme.onSurfaceVariant,
+                          ),
                         ),
                         selected: _channel == channel,
                         showCheckmark: false,

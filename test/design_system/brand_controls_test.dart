@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gr8_app/design_system/theme/app_theme.dart';
+import 'package:gr8_app/design_system/tokens/brand_colors.dart';
 import 'package:gr8_app/design_system/tokens/brand_metrics.dart';
 
 void main() {
@@ -15,6 +16,8 @@ void main() {
         button.minimumSize?.resolve(<WidgetState>{}),
         const Size(0, BrandMetrics.touchTarget),
       );
+      expect(button.backgroundColor?.resolve({}), BrandColors.primary);
+      expect(button.foregroundColor?.resolve({}), BrandColors.onPrimary);
       final focused = theme.inputDecorationTheme.focusedBorder!;
       expect(focused.borderSide.color, scheme.primary);
       expect(focused.borderSide.width, 2);
