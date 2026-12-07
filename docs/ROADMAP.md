@@ -25,7 +25,7 @@ Each phase reports evidence appropriate to its scope. Real API, device and relea
 
 ## Current baseline
 
-P01 accepted and closed (2026-12-07), at source, development-build and contract-verification scope. See [Foundation acceptance](FOUNDATION.md) for evidence and downstream gates. P02 accepted and closed at source, development-build and owner-approved authentication-design scope (2026-12-07); see [Identity acceptance](IDENTITY.md). P03 Discovery development handoff is closed (2026-12-07): presentation and guarded integration are merged, with verified development builds and a private candidate SDK compatibility check. See [Discovery](DISCOVERY.md). Live P03 acceptance is open: default production routes remain gated pending the approved catalog SDK, actual API evidence, remaining path/personalization contracts and owner visual sign-off. P04–P12 not started.
+P01 accepted and closed (2026-12-07), at source, development-build and contract-verification scope. See [Foundation acceptance](FOUNDATION.md) for evidence and downstream gates. P02 accepted and closed at source, development-build and owner-approved authentication-design scope (2026-12-07); see [Identity acceptance](IDENTITY.md). P03 Discovery development handoff is closed (2026-12-07): presentation and guarded integration are merged, with verified development builds and a private candidate SDK compatibility check. See [Discovery](DISCOVERY.md). Live P03 acceptance is open: default production routes remain gated pending the approved catalog SDK, actual API evidence, remaining path/personalization contracts and owner visual sign-off. P04 Library is in development; see [Library](LIBRARY.md). P05–P12 not started.
 
 ### Carried acceptance gates
 

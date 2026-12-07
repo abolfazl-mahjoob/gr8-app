@@ -285,7 +285,13 @@ class _CourseCard extends StatelessWidget {
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () => context.push<void>('/library-course', extra: course.ref),
+        onTap: () async {
+          final bloc = context.read<LibraryListBloc>();
+          await context.push<void>('/library-course', extra: course.ref);
+          if (context.mounted && !bloc.isClosed) {
+            await bloc.load(bloc.state.query);
+          }
+        },
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(
@@ -381,7 +387,7 @@ class _CourseContent extends StatelessWidget {
                     const SizedBox(height: 14),
                     FilledButton(
                       key: const Key('library-resume'),
-                      onPressed: () => context.push<void>('/library-lesson', extra: resume),
+                      onPressed: () => _openLesson(context, resume),
                       child: const Text('ادامه یادگیری'),
                     ),
                   ],
@@ -404,6 +410,12 @@ class _CourseContent extends StatelessWidget {
       ],
     );
   }
+}
+
+Future<void> _openLesson(BuildContext context, LessonRef ref) async {
+  final bloc = context.read<LibraryLoadBloc<LibraryCourseDetail>>();
+  await context.push<void>('/library-lesson', extra: ref);
+  if (context.mounted && !bloc.isClosed) await bloc.load();
 }
 
 class _SectionCard extends StatefulWidget {
@@ -453,7 +465,7 @@ class _SectionCardState extends State<_SectionCard> {
                   if (lesson.access != LibraryAccess.allowed) _accessLabel(lesson.access),
                 ].join(' · '),
                 onTap: lesson.access == LibraryAccess.allowed
-                    ? () => context.push<void>('/library-lesson', extra: lesson.ref)
+                    ? () => _openLesson(context, lesson.ref)
                     : null,
               ),
             ],
