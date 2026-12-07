@@ -68,7 +68,7 @@ class IdentityLayout extends StatelessWidget {
                           ),
                         ),
                       ),
-                      const _IdentityFooter(),
+                      _IdentityFooter(compact: constraints.maxWidth < 360),
                     ],
                   ),
                 ),
@@ -118,7 +118,9 @@ class _IdentityHeader extends StatelessWidget {
 }
 
 class _IdentityFooter extends StatelessWidget {
-  const _IdentityFooter();
+  const _IdentityFooter({required this.compact});
+
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -143,24 +145,29 @@ class _IdentityFooter extends StatelessWidget {
               spacing: 10,
               runSpacing: 4,
               children: [
-                Text('یادگیری، هر جا و هر زمان', style: muted),
-                Container(
-                  width: 4,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: colors.primary,
-                    shape: BoxShape.circle,
-                  ),
-                ),
                 Text(
-                  'GR8 Academy',
-                  textDirection: TextDirection.ltr,
-                  style: muted?.copyWith(
-                    fontFamily: BrandAssets.enabled
-                        ? BrandAssets.numberFamily
-                        : null,
-                  ),
+                  compact ? 'همراه یادگیری' : 'یادگیری، هر جا و هر زمان',
+                  style: muted,
                 ),
+                if (!compact) ...[
+                  Container(
+                    width: 4,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: colors.primary,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  Text(
+                    'GR8 Academy',
+                    textDirection: TextDirection.ltr,
+                    style: muted?.copyWith(
+                      fontFamily: BrandAssets.enabled
+                          ? BrandAssets.numberFamily
+                          : null,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),

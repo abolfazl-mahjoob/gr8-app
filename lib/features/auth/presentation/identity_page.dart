@@ -462,19 +462,11 @@ class _IdentityHeading extends StatelessWidget {
   Widget build(BuildContext context) {
     const brand = 'GR8 Academy';
     if (!title.endsWith(brand)) return Text(title, style: style);
+    final family = BrandAssets.enabled ? BrandAssets.numberFamily : null;
     return Text.rich(
       TextSpan(
         text: title.substring(0, title.length - brand.length),
-        children: [
-          TextSpan(
-            text: brand,
-            style: TextStyle(
-              fontFamily: BrandAssets.enabled
-                  ? BrandAssets.numberFamily
-                  : null,
-            ),
-          ),
-        ],
+        children: [TextSpan(text: brand, style: TextStyle(fontFamily: family))],
       ),
       style: style,
     );

@@ -53,12 +53,10 @@ void main() {
     await tester.tap(toggle);
     await tester.pumpAndSettle();
     expect(Theme.of(tester.element(toggle)).brightness, isNot(brightness));
-    expect(
-      tester.widget<TextField>(
-        find.byKey(const Key('identity-address')),
-      ).controller?.text,
-      'learner@example.invalid',
+    final field = tester.widget<TextField>(
+      find.byKey(const Key('identity-address')),
     );
+    expect(field.controller?.text, 'learner@example.invalid');
     await tester.ensureVisible(find.byKey(const Key('identity-request')));
     await tester.tap(find.byKey(const Key('identity-request')));
     await tester.pumpAndSettle();
