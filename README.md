@@ -34,7 +34,7 @@ Native targets are generated from the pinned Flutter SDK and committed. Initial 
 
 ## Project status
 
-Foundation accepted at development scope; feature implementation is next. Platform targets describe the planned scope, not a claim of released or certified binaries. The initial screen is a development entry point; the product interface will follow the approved visual reference.
+P01 Foundation and P02 Identity are closed at their development scope; the owner approved the authentication design. See [Identity acceptance](docs/IDENTITY.md) and [roadmap](docs/ROADMAP.md). P03 Discovery is next. Live identity integration, installed-device acceptance and licensed release packaging remain required; platform targets are not a claim of released or certified binaries.
 
 ## Security
 
