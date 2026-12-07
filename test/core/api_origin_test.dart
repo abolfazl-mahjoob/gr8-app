@@ -5,6 +5,7 @@ void main() {
   test('normalizes an explicit HTTPS origin', () {
     final origin = ApiOrigin.parse('https://api.example.invalid');
     expect(origin.uri.toString(), 'https://api.example.invalid/');
+    expect(origin.apiBaseUri.toString(), 'https://api.example.invalid/api');
     final withPort = ApiOrigin.parse('https://api.example.invalid:8443/');
     expect(withPort.uri.port, 8443);
   });

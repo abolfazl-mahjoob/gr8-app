@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../tokens/brand_metrics.dart';
+
 /// Accessible, scroll-safe presentation of a short status message.
 class StatusView extends StatelessWidget {
   const StatusView({required this.message, this.loading = false, super.key});
@@ -11,7 +13,7 @@ class StatusView extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(BrandMetrics.spaceLarge),
         child: Semantics(
           liveRegion: true,
           child: Column(
@@ -19,7 +21,7 @@ class StatusView extends StatelessWidget {
             children: [
               if (loading) ...[
                 const ExcludeSemantics(child: CircularProgressIndicator()),
-                const SizedBox(height: 16),
+                const SizedBox(height: BrandMetrics.spaceMedium),
               ],
               Text(
                 message,
