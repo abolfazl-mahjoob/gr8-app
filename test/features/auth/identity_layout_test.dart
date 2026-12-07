@@ -9,7 +9,7 @@ void main() {
     tester,
   ) async {
     addTearDown(() => tester.binding.setSurfaceSize(null));
-    for (final size in [const Size(320, 640), const Size(1440, 900)]) {
+    for (final size in [const Size(320, 640), const Size(1024, 768), const Size(1440, 900)]) {
       await tester.binding.setSurfaceSize(size);
       await tester.pumpWidget(
         MaterialApp(
@@ -23,13 +23,20 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Form'), findsOneWidget);
       final card = find.byKey(const Key('identity-form-card'));
-      expect(tester.getSize(card).width, size.width >= 1024 ? 560 : 296);
+      expect(tester.getSize(card).width, size.width >= 1024 ? 424 : 296);
       expect(find.byType(AppBar), findsNothing);
       expect(find.byKey(const Key('identity-header')), findsOneWidget);
       expect(find.byKey(const Key('identity-logo')), findsOneWidget);
       expect(find.byKey(const Key('identity-footer')), findsOneWidget);
       expect(find.byKey(const Key('gr8-bottom-navigation')), findsNothing);
-      expect(tester.getCenter(card), Offset(size.width / 2, size.height / 2));
+      final group = find.byKey(const Key('identity-content-group'));
+      final panel = find.byKey(const Key('identity-desktop-brand-panel'));
+      expect(panel, size.width >= 1024 ? findsOneWidget : findsNothing);
+      expect(tester.getCenter(group), Offset(size.width / 2, size.height / 2));
+      if (size.width >= 1024) {
+        expect(tester.getSize(panel).width, 360);
+        expect(tester.getRect(card).left, greaterThan(tester.getRect(panel).right));
+      }
       expect(tester.takeException(), isNull);
     }
   });

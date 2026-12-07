@@ -36,3 +36,11 @@ Private font rights and actual branded comparison remain required.
 Theme switching uses the pinned Lucide sun/moon paths (sun in dark mode,
 moon in light mode), rather than the generic palette glyph. Both auth and
 learning shell share this selection; no change to the accepted form layout.
+
+Expanded desktop refinement: from 1024 logical pixels the form narrows to
+424 and sits in a centered group beside a 360-wide editorial brand panel.
+The panel has no invented controls, navigation, or business claims. It uses
+native decorative geometry, brand colors and approved Pinar typography.
+The compact form and chrome remain unchanged. At increased text scale the
+panel is omitted, and the same form remains scrollable. This is a desktop
+composition variation requested by the owner, pending visual sign-off.
