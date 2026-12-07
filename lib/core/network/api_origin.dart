@@ -4,13 +4,21 @@
 final class ApiOrigin {
   ApiOrigin._(this.uri);
 
+  static final _originPattern = RegExp(r'^https://[^/?#@\s\\]+/?$');
+
   factory ApiOrigin.parse(String value) {
+    // Validate the original spelling before Uri normalizes empty user info
+    // and dot segments. Those inputs must not become accepted origins.
+    final match = _originPattern.firstMatch(value);
+    if (match == null || match.end != value.length) {
+      throw const FormatException('Expected an HTTPS API origin');
+    }
     final uri = Uri.tryParse(value);
     if (uri == null ||
         uri.scheme != 'https' ||
         !uri.hasAuthority ||
         uri.host.isEmpty ||
-        uri.authority.contains('@') ||
+        uri.userInfo.isNotEmpty ||
         uri.hasQuery ||
         uri.hasFragment ||
         (uri.path.isNotEmpty && uri.path != '/')) {
