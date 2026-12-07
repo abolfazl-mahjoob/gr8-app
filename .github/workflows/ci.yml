@@ -45,12 +45,12 @@ jobs:
       - name: Draft visual test formatting diagnostic
         if: ${{ !cancelled() && steps.format.outcome == 'failure' }}
         run: |
-          dart format test/features/auth/identity_screen_review_test.dart
+          dart format lib test
           python3 - <<'PY'
-          import base64
+          import base64, json, subprocess
           from pathlib import Path
-          p = Path("test/features/auth/identity_screen_review_test.dart")
-          print("GR8_FORMAT_B64 " + base64.b64encode(p.read_bytes()).decode("ascii"))
+          for p in subprocess.check_output(["git", "diff", "--name-only", "--", "lib", "test"], text=True).splitlines():
+              print("GR8_FINAL_FORMAT " + json.dumps({"path":p, "base64":base64.b64encode(Path(p).read_bytes()).decode("ascii")}))
           PY
       - name: Static analysis
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
@@ -77,6 +77,9 @@ jobs:
           if [ "$CAPTURE" = "true" ]; then
             export GR8_REVIEW_FONT="$(fc-match -f '%{file}' 'sans:lang=fa')"
             test -f "$GR8_REVIEW_FONT"
+            flutter_root="$(dirname "$(dirname "$(readlink -f "$(command -v flutter)")")")"
+            export GR8_REVIEW_ICONS="$flutter_root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf"
+            test -f "$GR8_REVIEW_ICONS"
           fi
           flutter test --no-pub --dart-define=GR8_CAPTURE_IDENTITY=${CAPTURE:-false}
       - name: Upload identity review screenshots

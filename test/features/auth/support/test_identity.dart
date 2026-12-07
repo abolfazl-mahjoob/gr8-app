@@ -33,6 +33,7 @@ final class TestGateway implements IdentityGateway {
   RevocationMode? revoked;
   String? revokedTarget;
   AuthIntent? requestedIntent;
+  IdentityError? challengeFailure;
   String? submittedCode;
   DeviceSessions? listedSessions;
   Completer<void>? refreshBarrier;
@@ -55,6 +56,9 @@ final class TestGateway implements IdentityGateway {
   @override
   Future<ChallengeTicket> requestChallenge(AuthIntent intent) async {
     requestedIntent = intent;
+    if (challengeFailure case final failure?) {
+      throw IdentityFailure(failure);
+    }
     return ChallengeTicket(
       id: 'challenge',
       intent: intent,

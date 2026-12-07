@@ -18,7 +18,9 @@ optimization, not the initial product design.
 - OTP: a single accessible six-digit input with platform autofill, left-to-right
   digits, visible expiry countdown and disabled verification until six digits and
   before expiry.
-  Resend remains server-rate-limited; changing contact cancels the challenge.
+  The 60-second resend hint follows the public retry contract; the server
+  still enforces the rate limit. Changing contact cancels the challenge. A
+  definite rate-limit denial preserves the prior still-valid challenge.
 - Loading: shared status view for checking sessions, inline progress while
   requesting or verifying. Error and unconfirmed remote sign-out: live-region
   notices. Do not promise delivery or reveal account existence.

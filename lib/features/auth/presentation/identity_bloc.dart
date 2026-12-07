@@ -18,6 +18,7 @@ final class IdentityState {
     this.busy = false,
     this.error,
     this.challengeExpiresAt,
+    this.resendAvailableAt,
     this.devices,
     this.remoteLogoutUnconfirmed = false,
   });
@@ -26,6 +27,7 @@ final class IdentityState {
   final bool busy;
   final IdentityError? error;
   final DateTime? challengeExpiresAt;
+  final DateTime? resendAvailableAt;
   final DeviceSessions? devices;
   final bool remoteLogoutUnconfirmed;
 }
@@ -101,6 +103,13 @@ final class IdentityBloc extends Bloc<IdentityEvent, IdentityState> {
 
   final IdentityRepository? _repository;
   ChallengeTicket? _ticket;
+  DateTime? _resendAt;
+
+  // The current public contract documents a 60-second retry interval.
+  // The server remains the authority for actual rate limiting.
+  void _startResendCooldown() {
+    _resendAt = DateTime.now().add(const Duration(seconds: 60));
+  }
 
   Future<void> _handle(IdentityEvent event, Emitter<IdentityState> emit) async {
     final repository = _repository;
@@ -137,34 +146,49 @@ final class IdentityBloc extends Bloc<IdentityEvent, IdentityState> {
             purpose: event.purpose,
           );
           _ticket = await repository.requestChallenge(intent);
+          _startResendCooldown();
           emit(
             IdentityState(
               IdentityStage.challenge,
               challengeExpiresAt: _ticket!.expiresAt,
+              resendAvailableAt: _resendAt,
             ),
           );
         case ChallengeResent():
           final ticket = _ticket;
           if (state.stage != IdentityStage.challenge || ticket == null) return;
+          if (_resendAt?.isAfter(DateTime.now()) == true) return;
           emit(
             IdentityState(
               IdentityStage.challenge,
               busy: true,
               challengeExpiresAt: ticket.expiresAt,
+              resendAvailableAt: _resendAt,
             ),
           );
           _ticket = null;
-          _ticket = await repository.requestChallenge(ticket.intent);
+          try {
+            _ticket = await repository.requestChallenge(ticket.intent);
+          } on IdentityFailure catch (failure) {
+            if (failure.kind == IdentityError.rateLimited) {
+              _ticket = ticket;
+              _startResendCooldown();
+            }
+            rethrow;
+          }
+          _startResendCooldown();
           emit(
             IdentityState(
               IdentityStage.challenge,
               challengeExpiresAt: _ticket!.expiresAt,
+              resendAvailableAt: _resendAt,
             ),
           );
         case ChallengeCancelled():
           if (state.stage != IdentityStage.challenge) return;
           await repository.cancelChallenge();
           _ticket = null;
+          _resendAt = null;
           emit(const IdentityState(IdentityStage.signedOut));
         case CodeSubmitted():
           final ticket = _ticket;
@@ -174,10 +198,12 @@ final class IdentityBloc extends Bloc<IdentityEvent, IdentityState> {
               IdentityStage.challenge,
               busy: true,
               challengeExpiresAt: ticket.expiresAt,
+              resendAvailableAt: _resendAt,
             ),
           );
           await repository.verifyChallenge(ticket, event.code);
           _ticket = null;
+          _resendAt = null;
           emit(const IdentityState(IdentityStage.signedIn));
         case DevicesRequested():
           if (state.stage != IdentityStage.signedIn) return;
@@ -204,6 +230,7 @@ final class IdentityBloc extends Bloc<IdentityEvent, IdentityState> {
           emit(IdentityState(IdentityStage.signedIn, devices: devices));
         case LogoutRequested():
           _ticket = null;
+          _resendAt = null;
           emit(const IdentityState(IdentityStage.loading));
           final confirmed = await repository.logout(all: event.all);
           emit(
@@ -230,6 +257,7 @@ final class IdentityBloc extends Bloc<IdentityEvent, IdentityState> {
               IdentityStage.challenge,
               error: failure.kind,
               challengeExpiresAt: _ticket!.expiresAt,
+              resendAvailableAt: _resendAt,
             ),
           );
         }

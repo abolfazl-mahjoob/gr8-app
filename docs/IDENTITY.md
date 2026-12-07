@@ -76,3 +76,10 @@ Flutter SDK Persian localization, and a single adaptive layout. The
 localized candidate's preparation run 47772962063 passed 49 Flutter tests
 and analysis; its toolchain-generated lock and formatted source are
 committed for exact verification. No third-party font files are included.
+
+The exact Persian candidate `53f1dbd` passed locked dependency resolution,
+format, analysis, SDK regeneration and 51 Flutter tests in run 47773665351.
+Its six rendered synthetic screen previews were uploaded. Visual review
+identified missing test-only Material icon glyphs; the following revision
+loads the installed SDK icon font for accurate review and adds narrow
+large-text and resend-boundary coverage. No font files are published.

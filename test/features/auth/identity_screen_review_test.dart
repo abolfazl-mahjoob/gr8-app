@@ -81,6 +81,9 @@ void main() {
     addTearDown(
       tester.binding.platformDispatcher.clearPlatformBrightnessTestValue,
     );
+    addTearDown(
+      tester.binding.platformDispatcher.clearTextScaleFactorTestValue,
+    );
     addTearDown(GetIt.instance.reset);
     if (_capture) {
       await tester.runAsync(() async {
@@ -93,6 +96,12 @@ void main() {
             ..addFont(Future<ByteData>.value(data));
           await loader.load();
         }
+        final iconsPath = Platform.environment['GR8_REVIEW_ICONS'];
+        if (iconsPath == null) throw StateError('Missing review icons');
+        final icons = ByteData.sublistView(await File(iconsPath).readAsBytes());
+        final loader = FontLoader('MaterialIcons')
+          ..addFont(Future<ByteData>.value(icons));
+        await loader.load();
       });
     }
     await tester.binding.setSurfaceSize(const Size(390, 844));
@@ -145,6 +154,8 @@ void main() {
     await _tap(tester, request);
     expect(gateway.requestedIntent?.purpose, AuthPurpose.register);
     expect(gateway.requestedIntent?.address, '+989123456789');
+    final resend = find.byKey(const Key('identity-resend'));
+    expect(tester.widget<TextButton>(resend).onPressed, isNull);
     await _captureScreen(tester, '03-otp');
     await _tap(tester, find.text('ویرایش اطلاعات ورود'));
     await _tap(tester, find.text('بازگشت به ورود'));
@@ -155,6 +166,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('identity-brand-panel')), findsOneWidget);
     await _captureScreen(tester, '04-desktop-dark');
+    await tester.binding.setSurfaceSize(const Size(320, 640));
+    tester.binding.platformDispatcher.textScaleFactorTestValue = 2;
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await _captureScreen(tester, '07-compact-large-text');
+    tester.binding.platformDispatcher.clearTextScaleFactorTestValue();
+    await tester.binding.setSurfaceSize(const Size(1280, 800));
+    await tester.pumpAndSettle();
 
     await _tap(tester, find.text('بازیابی حساب'));
     await tester.enterText(address, '+989123456789');

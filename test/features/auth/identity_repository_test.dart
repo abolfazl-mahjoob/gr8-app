@@ -55,6 +55,29 @@ void main() {
     expect(vault.token, isNull);
   });
 
+  test('definitive rate limit retains an eligible prior challenge', () async {
+    final ticket = await repository.requestChallenge(intent);
+    gateway.challengeFailure = IdentityError.rateLimited;
+    await expectLater(
+      repository.requestChallenge(intent),
+      throwsA(failure(IdentityError.rateLimited)),
+    );
+    expect((await repository.verifyChallenge(ticket, '123456')).accountId, 'account');
+  });
+
+  test('ambiguous resend does not reuse an old challenge', () async {
+    final ticket = await repository.requestChallenge(intent);
+    gateway.challengeFailure = IdentityError.unavailable;
+    await expectLater(
+      repository.requestChallenge(intent),
+      throwsA(failure(IdentityError.unavailable)),
+    );
+    await expectLater(
+      repository.verifyChallenge(ticket, '123456'),
+      throwsA(failure(IdentityError.denied)),
+    );
+  });
+
   test('does not verify an expired challenge', () async {
     final ticket = await repository.requestChallenge(intent);
     gateway.now = gateway.now.add(const Duration(minutes: 5));

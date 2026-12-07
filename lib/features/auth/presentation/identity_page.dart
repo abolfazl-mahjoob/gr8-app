@@ -114,6 +114,8 @@ class _IdentityPageState extends State<IdentityPage> {
       }
       final challenge = state.stage == IdentityStage.challenge;
       final locked = state.stage == IdentityStage.locked;
+      final resendAt = state.resendAvailableAt;
+      final resendWaiting = resendAt != null && resendAt.isAfter(DateTime.now());
       return IdentityLayout(
         child: AutofillGroup(
           child: Column(
@@ -232,10 +234,15 @@ class _IdentityPageState extends State<IdentityPage> {
                   ),
                 ),
                 TextButton(
-                  onPressed: state.busy
+                  key: const Key('identity-resend'),
+                  onPressed: state.busy || resendWaiting
                       ? null
                       : () => bloc.add(const ChallengeResent()),
-                  child: const Text('دریافت کد جدید'),
+                  child: Text(
+                    resendWaiting
+                        ? 'ارسال مجدد تا ${(resendAt.difference(DateTime.now()).inMilliseconds / 1000).ceil()} ثانیه دیگر'
+                        : 'دریافت کد جدید',
+                  ),
                 ),
                 OutlinedButton(
                   onPressed: state.busy

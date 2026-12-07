@@ -54,8 +54,22 @@ final class IdentityRepository {
         if (_active != null) {
           throw const IdentityFailure(IdentityError.denied);
         }
+        final previous = _pending;
         _pending = null;
-        final ticket = await _gateway.requestChallenge(intent);
+        final ChallengeTicket ticket;
+        try {
+          ticket = await _gateway.requestChallenge(intent);
+        } on IdentityFailure catch (failure) {
+          // A definitive rate limit cannot consume a new challenge. Retain
+          // only the matching still-valid ticket; ambiguous failures do not.
+          if (failure.kind == IdentityError.rateLimited &&
+              previous != null &&
+              identical(previous.intent, intent) &&
+              previous.expiresAt.isAfter(_now())) {
+            _pending = previous;
+          }
+          rethrow;
+        }
         if (ticket.id.isEmpty ||
             !ticket.expiresAt.isAfter(_now()) ||
             !identical(ticket.intent, intent)) {
