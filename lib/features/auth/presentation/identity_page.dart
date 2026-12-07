@@ -13,10 +13,12 @@ import 'identity_layout.dart';
 String identityErrorMessage(IdentityError error) => switch (error) {
   IdentityError.denied => 'درخواست تأیید نشد. اطلاعات یا کد را بررسی کنید.',
   IdentityError.invalidInput => 'اطلاعات واردشده را بررسی کنید.',
-  IdentityError.rateLimited => 'تعداد درخواست‌ها زیاد است. کمی بعد دوباره تلاش کنید.',
+  IdentityError.rateLimited =>
+    'تعداد درخواست‌ها زیاد است. کمی بعد دوباره تلاش کنید.',
   IdentityError.unavailable => 'ارتباط با سرویس ورود برقرار نشد.',
   IdentityError.invalidResponse => 'پاسخ سرویس ورود معتبر نبود.',
-  IdentityError.storage => 'ذخیره‌سازی امن در دسترس نیست. دسترسی موقتاً بسته شد.',
+  IdentityError.storage =>
+    'ذخیره‌سازی امن در دسترس نیست. دسترسی موقتاً بسته شد.',
   IdentityError.expired => 'اعتبار کد یا نشست به پایان رسیده است.',
 };
 
@@ -171,7 +173,8 @@ class _IdentityPageState extends State<IdentityPage> {
               if (state.remoteLogoutUnconfirmed) ...[
                 const SizedBox(height: BrandMetrics.spaceMedium),
                 const IdentityNotice(
-                  message: 'از این دستگاه خارج شدید. پایان نشست در سرور '
+                  message:
+                      'از این دستگاه خارج شدید. پایان نشست در سرور '
                       'تأیید نشده است.',
                 ),
               ],
@@ -212,17 +215,15 @@ class _IdentityPageState extends State<IdentityPage> {
                   onSubmitted: (_) => _verify(),
                 ),
                 if (state.challengeExpiresAt case final expires?) ...[
-                  Text(
-                    _remaining(expires),
-                    style: theme.textTheme.bodySmall,
-                  ),
+                  Text(_remaining(expires), style: theme.textTheme.bodySmall),
                   const SizedBox(height: BrandMetrics.spaceMedium),
                 ],
                 ValueListenableBuilder<TextEditingValue>(
                   valueListenable: _code,
                   builder: (context, value, child) => FilledButton(
                     key: const Key('identity-verify'),
-                    onPressed: state.busy ||
+                    onPressed:
+                        state.busy ||
                             !_hasTime(state.challengeExpiresAt) ||
                             value.text.length != 6
                         ? null
@@ -314,17 +315,13 @@ class _IdentityPageState extends State<IdentityPage> {
                   OutlinedButton(
                     onPressed: state.busy
                         ? null
-                        : () => setState(
-                            () => _purpose = AuthPurpose.register,
-                          ),
+                        : () => setState(() => _purpose = AuthPurpose.register),
                     child: const Text('ثبت‌نام'),
                   ),
                   TextButton(
                     onPressed: state.busy
                         ? null
-                        : () => setState(
-                            () => _purpose = AuthPurpose.recover,
-                          ),
+                        : () => setState(() => _purpose = AuthPurpose.recover),
                     child: const Text('بازیابی حساب'),
                   ),
                 ],

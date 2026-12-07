@@ -150,7 +150,9 @@ class IdentityNotice extends StatelessWidget {
                 color: foreground,
               ),
               const SizedBox(width: BrandMetrics.spaceSmall),
-              Expanded(child: Text(message, style: TextStyle(color: foreground))),
+              Expanded(
+                child: Text(message, style: TextStyle(color: foreground)),
+              ),
             ],
           ),
         ),

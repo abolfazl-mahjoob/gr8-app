@@ -20,8 +20,8 @@ deployment address is published.
   per-request bearer; no cookies, redirects, token logging or automatic retries.
 - BLoC handles sequential events, route guards and resume validation.
   Functional sign-in/register/recover OTP, current account and device/session
-  views reuse the shared theme. Reference design and localized production
-  copy are not accepted. The account route is the next-feature entry point.
+  views reuse the shared theme. Persian RTL copy, localized digits and OTP
+  countdown are implemented; owner visual approval remains open. The account route is the next-feature entry point.
 - Local logout and confirmed remote revocation are distinct. A storage
   cleanup failure is a blocking error, not success. Multiple independent
   desktop processes may race a rotation; server reuse protection fails
@@ -68,3 +68,11 @@ See [P02 screen reference](IDENTITY_DESIGN.md). The functional baseline
 47769986254, including 47 Flutter tests. The adaptive UI revision requires
 its own affected-source verification. Design and real-device acceptance are
 still distinct; the protected backend remains a separate runtime gate.
+
+## Persian visual candidate
+
+The proposed screen reference is implemented using the existing theme, the
+Flutter SDK Persian localization, and a single adaptive layout. The
+localized candidate's preparation run 47772962063 passed 49 Flutter tests
+and analysis; its toolchain-generated lock and formatted source are
+committed for exact verification. No third-party font files are included.

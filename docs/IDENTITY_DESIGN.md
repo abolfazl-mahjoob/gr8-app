@@ -16,7 +16,8 @@ optimization, not the initial product design.
   a filled button. Account creation is a separate secondary action; recovery
   and return to login are text actions. Both use the same validated OTP flow.
 - OTP: a single accessible six-digit input with platform autofill, left-to-right
-  digits, visible expiry time and disabled verification until six digits.
+  digits, visible expiry countdown and disabled verification until six digits and
+  before expiry.
   Resend remains server-rate-limited; changing contact cancels the challenge.
 - Loading: shared status view for checking sessions, inline progress while
   requesting or verifying. Error and unconfirmed remote sign-out: live-region
@@ -24,14 +25,17 @@ optimization, not the initial product design.
 - Signed-in landing: confirmed-session card with access-management actions.
   Devices: current/other session status, device cards, refresh, confirmation
   before revocation, empty/error/truncated states. No fictional user profile.
-- Dark/light use theme colors; no custom bitmap artwork. English copy is
-  inherited from the candidate. Final localization and permitted brand fonts
-  require review; do not imply that translation or font licensing is accepted.
+- Dark/light use theme colors; no custom bitmap artwork. Persian is the initial product locale, aligned with the existing GR8 UI.
+  Material localization and RTL come from Flutter's SDK. Normalize Persian
+  and Arabic-Indic digits while preserving explicit international dialing.
+  Permitted brand fonts still require review; no font licensing is implied.
 
 ## Verification
 
 Run the actual app at narrow and expanded widths, both themes, increased text
 scale and RTL. Check focus traversal, clipping, error/status announcements,
 OTP autofill, all purpose transitions and device revocation confirmation.
-Widget assertions support layout/interaction, but a rendered screenshot
-comparison against this reference and real-device visual review remain open.
+Widget assertions exercise the real app and purpose transitions. Affected CI
+also captures synthetic native widget screenshots using the runner's installed
+review font (not a redistributable GR8 font or installed-device evidence).
+Owner review and actual device visual acceptance remain separate.

@@ -81,7 +81,10 @@ class AccountPage extends StatelessWidget {
                 ),
                 TextButton(
                   onPressed: () async {
-                    if (await _confirm(context, 'از همه دستگاه‌ها خارج شوید؟') &&
+                    if (await _confirm(
+                          context,
+                          'از همه دستگاه‌ها خارج شوید؟',
+                        ) &&
                         context.mounted) {
                       context.read<IdentityBloc>().add(
                         const LogoutRequested(all: true),
@@ -129,80 +132,85 @@ class _DevicesPageState extends State<DevicesPage> {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      BlocBuilder<IdentityBloc, IdentityState>(
-        builder: (context, state) {
-          final devices = state.devices;
-          return Scaffold(
-            appBar: AppBar(
-              title: const Text('دستگاه‌ها و نشست‌ها'),
-              leading: BackButton(onPressed: () => context.go('/account')),
-              actions: [
-                IconButton(
-                  tooltip: 'به‌روزرسانی نشست‌ها',
-                  onPressed: state.busy
-                      ? null
-                      : () => context.read<IdentityBloc>().add(
-                          const DevicesRequested(),
-                        ),
-                  icon: const Icon(Icons.refresh),
-                ),
-              ],
-            ),
-            body: SafeArea(
-              child: ListView(
-                padding: const EdgeInsets.all(BrandMetrics.spaceLarge),
-                children: [
-                  if (state.busy) const LinearProgressIndicator(),
-                  if (state.error case final error?)
-                    IdentityNotice(
-                      message: identityErrorMessage(error),
-                      isError: true,
+  Widget build(
+    BuildContext context,
+  ) => BlocBuilder<IdentityBloc, IdentityState>(
+    builder: (context, state) {
+      final devices = state.devices;
+      return Scaffold(
+        appBar: AppBar(
+          title: const Text('دستگاه‌ها و نشست‌ها'),
+          leading: BackButton(onPressed: () => context.go('/account')),
+          actions: [
+            IconButton(
+              tooltip: 'به‌روزرسانی نشست‌ها',
+              onPressed: state.busy
+                  ? null
+                  : () => context.read<IdentityBloc>().add(
+                      const DevicesRequested(),
                     ),
-                  if (devices != null) ...[
-                    if (devices.truncated)
-                      const Text('فهرست محدود است؛ برخی نشست‌ها نمایش داده نشده‌اند.'),
-                    if (devices.sessions.isEmpty)
-                      const IdentityNotice(message: 'نشست فعالی یافت نشد.'),
-                    for (final session in devices.sessions)
-                      Padding(
-                        padding: const EdgeInsets.only(
-                          bottom: BrandMetrics.spaceSmall,
-                        ),
-                        child: Card(
-                        child: ListTile(
-                          leading: const Icon(Icons.devices_outlined),
-                          title: Text(
-                            session.label.isEmpty ? 'دستگاه بدون نام' : session.label,
-                          ),
-                          subtitle: Text(
-                            '${session.current ? 'نشست فعلی' : 'نشست دیگر'}\n'
-                            'اعتبار تا ${MaterialLocalizations.of(context).formatMediumDate(session.expiresAt.toLocal())}',
-                          ),
-                          trailing: session.current || state.busy
-                              ? null
-                              : PopupMenuButton<RevocationMode>(
-                                  tooltip: 'پایان دسترسی',
-                                  onSelected: (mode) => _revoke(session, mode),
-                                  itemBuilder: (_) => const [
-                                    PopupMenuItem(
-                                      value: RevocationMode.session,
-                                      child: Text('پایان نشست'),
-                                    ),
-                                    PopupMenuItem(
-                                      value: RevocationMode.device,
-                                      child: Text('خروج از دستگاه'),
-                                    ),
-                                  ],
-                                ),
-                        ),
-                        ),
-                      ),
-                  ],
-                ],
-              ),
+              icon: const Icon(Icons.refresh),
             ),
-          );
-        },
+          ],
+        ),
+        body: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.all(BrandMetrics.spaceLarge),
+            children: [
+              if (state.busy) const LinearProgressIndicator(),
+              if (state.error case final error?)
+                IdentityNotice(
+                  message: identityErrorMessage(error),
+                  isError: true,
+                ),
+              if (devices != null) ...[
+                if (devices.truncated)
+                  const Text(
+                    'فهرست محدود است؛ برخی نشست‌ها نمایش داده نشده‌اند.',
+                  ),
+                if (devices.sessions.isEmpty)
+                  const IdentityNotice(message: 'نشست فعالی یافت نشد.'),
+                for (final session in devices.sessions)
+                  Padding(
+                    padding: const EdgeInsets.only(
+                      bottom: BrandMetrics.spaceSmall,
+                    ),
+                    child: Card(
+                      child: ListTile(
+                        leading: const Icon(Icons.devices_outlined),
+                        title: Text(
+                          session.label.isEmpty
+                              ? 'دستگاه بدون نام'
+                              : session.label,
+                        ),
+                        subtitle: Text(
+                          '${session.current ? 'نشست فعلی' : 'نشست دیگر'}\n'
+                          'اعتبار تا ${MaterialLocalizations.of(context).formatMediumDate(session.expiresAt.toLocal())}',
+                        ),
+                        trailing: session.current || state.busy
+                            ? null
+                            : PopupMenuButton<RevocationMode>(
+                                tooltip: 'پایان دسترسی',
+                                onSelected: (mode) => _revoke(session, mode),
+                                itemBuilder: (_) => const [
+                                  PopupMenuItem(
+                                    value: RevocationMode.session,
+                                    child: Text('پایان نشست'),
+                                  ),
+                                  PopupMenuItem(
+                                    value: RevocationMode.device,
+                                    child: Text('خروج از دستگاه'),
+                                  ),
+                                ],
+                              ),
+                      ),
+                    ),
+                  ),
+              ],
+            ],
+          ),
+        ),
       );
+    },
+  );
 }

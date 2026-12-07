@@ -31,6 +31,7 @@ final class TestGateway implements IdentityGateway {
   bool failRevoke = false;
   bool wrongPrincipal = false;
   RevocationMode? revoked;
+  String? revokedTarget;
   AuthIntent? requestedIntent;
   String? submittedCode;
   DeviceSessions? listedSessions;
@@ -105,5 +106,6 @@ final class TestGateway implements IdentityGateway {
   }) async {
     if (failRevoke) throw const IdentityFailure(IdentityError.unavailable);
     revoked = mode;
+    revokedTarget = target;
   }
 }

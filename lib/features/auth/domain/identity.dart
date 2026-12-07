@@ -42,8 +42,9 @@ final class AuthIntent {
     required String address,
     required this.purpose,
   }) : address = channel == ContactChannel.sms
-           ? normalizeIdentityDigits(address.trim())
-               .replaceAll(RegExp(r'[\s()-]'), '')
+           ? normalizeIdentityDigits(
+               address.trim(),
+             ).replaceAll(RegExp(r'[\s()-]'), '')
            : address.trim() {
     final valid = switch (channel) {
       ContactChannel.sms => RegExp(
