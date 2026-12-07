@@ -9,7 +9,11 @@ void main() {
     tester,
   ) async {
     addTearDown(() => tester.binding.setSurfaceSize(null));
-    for (final size in [const Size(320, 640), const Size(1024, 768), const Size(1440, 900)]) {
+    for (final size in [
+      const Size(320, 640),
+      const Size(1024, 768),
+      const Size(1440, 900),
+    ]) {
       await tester.binding.setSurfaceSize(size);
       await tester.pumpWidget(
         MaterialApp(
@@ -35,7 +39,10 @@ void main() {
       expect(tester.getCenter(group), Offset(size.width / 2, size.height / 2));
       if (size.width >= 1024) {
         expect(tester.getSize(panel).width, 360);
-        expect(tester.getRect(card).left, greaterThan(tester.getRect(panel).right));
+        expect(
+          tester.getRect(card).left,
+          greaterThan(tester.getRect(panel).right),
+        );
       }
       expect(tester.takeException(), isNull);
     }

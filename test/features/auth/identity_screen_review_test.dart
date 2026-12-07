@@ -225,7 +225,10 @@ void main() {
       tester.getSize(find.byKey(const Key('identity-form-card'))).width,
       424,
     );
-    expect(find.byKey(const Key('identity-desktop-brand-panel')), findsOneWidget);
+    expect(
+      find.byKey(const Key('identity-desktop-brand-panel')),
+      findsOneWidget,
+    );
     _expectBrandLogo(tester);
     await _captureScreen(tester, '04-desktop-dark');
     await tester.binding.setSurfaceSize(const Size(320, 640));

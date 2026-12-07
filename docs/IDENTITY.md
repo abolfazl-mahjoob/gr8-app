@@ -160,3 +160,11 @@ uses the shared brand mark and theme control; the footer uses quiet typography
 and a semantic divider. Latin brand text in headings uses the Nunito family
 when branded assets are enabled. The full learning navigation remains absent.
 Private branded screenshot review is separate from public fallback CI.
+
+Desktop-specific composition and official Lucide sun/moon controls were
+verified on candidate 341c63b: all 56 Flutter tests, static analysis and
+native SDK regeneration passed in run 47794943147. Three Dart formatting
+differences were corrected using the exact formatter output; the temporary
+formatter diagnostic was removed. The mobile form remains unchanged, and
+the desktop companion disappears at large text scale. Branded rendering
+and owner approval are distinct from source verification.

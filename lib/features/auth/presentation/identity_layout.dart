@@ -34,8 +34,10 @@ class IdentityLayout extends StatelessWidget {
           child: LayoutBuilder(
             builder: (context, constraints) {
               final inset = constraints.maxWidth < 360 ? 12.0 : 16.0;
-              final desktop = constraints.maxWidth >= BrandMetrics.expandedWidth;
-              final paired = desktop && MediaQuery.textScalerOf(context).scale(16) <= 24;
+              final desktop =
+                  constraints.maxWidth >= BrandMetrics.expandedWidth;
+              final paired =
+                  desktop && MediaQuery.textScalerOf(context).scale(16) <= 24;
               final cardWidth = math.min(
                 constraints.maxWidth - 2 * inset,
                 desktop ? 424.0 : 560.0,
@@ -211,10 +213,30 @@ class _BrandOrbitPainter extends CustomPainter {
     const radius = 19.0;
     final star = Path()
       ..moveTo(center.dx, center.dy - radius)
-      ..quadraticBezierTo(center.dx + 3, center.dy - 3, center.dx + radius, center.dy)
-      ..quadraticBezierTo(center.dx + 3, center.dy + 3, center.dx, center.dy + radius)
-      ..quadraticBezierTo(center.dx - 3, center.dy + 3, center.dx - radius, center.dy)
-      ..quadraticBezierTo(center.dx - 3, center.dy - 3, center.dx, center.dy - radius)
+      ..quadraticBezierTo(
+        center.dx + 3,
+        center.dy - 3,
+        center.dx + radius,
+        center.dy,
+      )
+      ..quadraticBezierTo(
+        center.dx + 3,
+        center.dy + 3,
+        center.dx,
+        center.dy + radius,
+      )
+      ..quadraticBezierTo(
+        center.dx - 3,
+        center.dy + 3,
+        center.dx - radius,
+        center.dy,
+      )
+      ..quadraticBezierTo(
+        center.dx - 3,
+        center.dy - 3,
+        center.dx,
+        center.dy - radius,
+      )
       ..close();
     canvas.drawPath(star, Paint()..color = BrandColors.accent);
   }
