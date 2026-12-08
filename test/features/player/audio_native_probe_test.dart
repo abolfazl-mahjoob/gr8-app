@@ -49,8 +49,9 @@ void main() {
       Future<void> until(Duration target) async {
         final deadline = DateTime.now().add(const Duration(seconds: 25));
         while (player.state.position < target) {
-          if (DateTime.now().isAfter(deadline))
+          if (DateTime.now().isAfter(deadline)) {
             throw StateError('Audio probe did not advance');
+          }
           await Future<void>.delayed(const Duration(milliseconds: 100));
         }
       }

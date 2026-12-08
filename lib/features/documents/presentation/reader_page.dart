@@ -263,8 +263,9 @@ class _ReaderSurfaceState extends State<_ReaderSurface> {
         bloc.state.stage != ReaderStage.ready ||
         bloc.state.page != page ||
         value == null ||
-        value.trim().isEmpty)
+        value.trim().isEmpty) {
       return;
+    }
     await _mark(MarkKind.note, note: value.trim());
   }
 
@@ -297,8 +298,9 @@ class _ReaderSurfaceState extends State<_ReaderSurface> {
     if (!mounted ||
         bloc.state.stage == ReaderStage.blocked ||
         value == null ||
-        value.trim().isEmpty)
+        value.trim().isEmpty) {
       return;
+    }
     await bloc.editNote(mark.id, value);
   }
 
@@ -383,8 +385,9 @@ class _ReaderSurfaceState extends State<_ReaderSurface> {
           child: BlocBuilder<ReaderBloc, ReaderState>(
             bloc: bloc,
             builder: (context, value) {
-              if (value.stage == ReaderStage.blocked)
+              if (value.stage == ReaderStage.blocked) {
                 return const SizedBox.shrink();
+              }
               return _MarksList(
                 marks: value.marks,
                 saving: value.saving,
@@ -404,7 +407,12 @@ class _ReaderSurfaceState extends State<_ReaderSurface> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) =>
+        _build(context, constraints.maxWidth >= 900),
+  );
+
+  Widget _build(BuildContext context, bool wideNotes) {
     final theme = Theme.of(context);
     final image = state.image;
     return CallbackShortcuts(
@@ -465,7 +473,7 @@ class _ReaderSurfaceState extends State<_ReaderSurface> {
                         }),
                         _icon(Gr8Glyph.penLine, 'یادداشت صفحه', _note),
                         _icon(Gr8Glyph.note, 'یادداشت‌ها', () {
-                          if (MediaQuery.sizeOf(context).width >= 1280) {
+                          if (wideNotes) {
                             setState(() => _notesOpen = !_notesOpen);
                           } else {
                             unawaited(_showNotes());
@@ -581,7 +589,7 @@ class _ReaderSurfaceState extends State<_ReaderSurface> {
                             : _paperView(image),
                       ),
                     ),
-                    if (_notesOpen && MediaQuery.sizeOf(context).width >= 1280)
+                    if (_notesOpen && wideNotes)
                       SizedBox(
                         width: 240,
                         child: _MarksList(
@@ -717,8 +725,9 @@ class _ReaderSurfaceState extends State<_ReaderSurface> {
           ]),
         };
         Widget content = _OwnedImage(image: image);
-        if (paper != null)
+        if (paper != null) {
           content = ColorFiltered(colorFilter: paper, child: content);
+        }
         return InteractiveViewer(
           transformationController: _transform,
           panEnabled: _tool == _Tool.read,
@@ -727,8 +736,9 @@ class _ReaderSurfaceState extends State<_ReaderSurface> {
           maxScale: 5,
           onInteractionEnd: (details) {
             if (_tool != _Tool.read ||
-                _transform.value.getMaxScaleOnAxis() > 1.05)
+                _transform.value.getMaxScaleOnAxis() > 1.05) {
               return;
+            }
             final velocity = details.velocity.pixelsPerSecond;
             final component = _flow == _Flow.horizontal
                 ? velocity.dx

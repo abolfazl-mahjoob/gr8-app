@@ -147,8 +147,9 @@ final class ReaderBloc extends Cubit<ReaderState> {
         _saving ||
         page < 1 ||
         page > _info!.pages.length ||
-        (page == _page && _image != null))
+        (page == _page && _image != null)) {
       return;
+    }
     final revision = ++_revision;
     _page = page;
     final old = _image;
@@ -212,8 +213,9 @@ final class ReaderBloc extends Cubit<ReaderState> {
     final source = _source!;
     final previous = source.expiresAt;
     if (_renewing ||
-        previous.difference(DateTime.now()) > const Duration(seconds: 60))
+        previous.difference(DateTime.now()) > const Duration(seconds: 60)) {
       return;
+    }
     _renewing = true;
     try {
       await source.renew().timeout(const Duration(seconds: 15));
@@ -253,8 +255,9 @@ final class ReaderBloc extends Cubit<ReaderState> {
     final begin = first == null || last == null ? null : min(first, last);
     final end = first == null || last == null ? null : max(first, last);
     if (begin != null &&
-        (begin < 0 || end! >= _words.length || end - begin >= 500))
+        (begin < 0 || end! >= _words.length || end - begin >= 500)) {
       return;
+    }
     if (kind == MarkKind.note && note.trim().isEmpty) return;
     if (kind == MarkKind.ink && points.length < 2) return;
     final mark = ReaderMark(
@@ -347,8 +350,9 @@ final class ReaderBloc extends Cubit<ReaderState> {
   /// parallel full-size page downloads; disposed tiles are skipped.
   Future<ui.Image?> preview(int page, bool Function() active) {
     final operation = _previews.then<ui.Image?>((_) async {
-      if (!_valid || !active() || page < 1 || page > _info!.pages.length)
+      if (!_valid || !active() || page < 1 || page > _info!.pages.length) {
         return null;
+      }
       if (_page == page && _image != null) return _image!.clone();
       ui.Image? image;
       try {

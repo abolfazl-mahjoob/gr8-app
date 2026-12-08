@@ -9,6 +9,7 @@ import 'offline_store.dart';
 final class OfflineDownloads {
   OfflineDownloads(this.authority, this.store) {
     _invalidations = authority.invalidations.listen((binding) {
+      if (!available) return;
       unawaited(_remove(binding, revoke: false).catchError((Object _) {}));
     });
   }
@@ -337,6 +338,7 @@ final class OfflineDownloads {
   Future<void> _remove(OfflineBinding binding, {required bool revoke}) {
     final existing = _removing[binding];
     if (existing != null) return existing;
+    if (!available) return Future<void>.value();
     final operation = _delete(binding, revoke: revoke);
     _removing[binding] = operation;
     return operation.whenComplete(() {
@@ -348,7 +350,13 @@ final class OfflineDownloads {
     pause(binding);
     _paused.add(binding);
     _cancellations[binding]?.cancel();
-    // Invalidation events must not call revoke again.
+    // Invalidation events must not call revoke again. Restore owns the
+    // initial directory scan/prune, so deletion must not race it.
+    try {
+      await _restoring;
+    } catch (_) {
+      // Explicit deletion still proceeds if catalog restoration failed.
+    }
     await waitForIdle();
     if (revoke) await authority.revoke(binding);
     await store.remove(binding);
@@ -371,8 +379,21 @@ final class OfflineDownloads {
     try {
       await authority.lockLocalSession();
     } finally {
-      await _restoring;
+      try {
+        await _restoring;
+      } catch (_) {
+        // A failed catalog read must not prevent local logout cleanup.
+      }
       await waitForIdle();
+      // The lock is terminal: no new invalidation removal can start. Wait
+      // for deletions already admitted before pruning the account root.
+      for (final removal in _removing.values.toList()) {
+        try {
+          await removal;
+        } catch (_) {
+          // The final prune must still remove any residual ciphertext.
+        }
+      }
       await store.prune(const {});
     }
   }
@@ -390,6 +411,13 @@ final class OfflineDownloads {
       // A locked instance is never reused even when cleanup failed.
     }
     await waitForIdle();
+    for (final removal in _removing.values.toList()) {
+      try {
+        await removal;
+      } catch (_) {
+        // Closing the queue cannot revive a failed removal.
+      }
+    }
     await _changes.close();
   }
 }

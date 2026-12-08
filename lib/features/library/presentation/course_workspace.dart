@@ -174,8 +174,9 @@ class _WorkspaceState extends State<_Workspace> {
         !_lessons.any(
           (item) =>
               item.ref == lesson.ref && item.access == LibraryAccess.allowed,
-        ))
+        )) {
       return;
+    }
     if (_selected?.ref == lesson.ref) return;
     setState(() {
       _selected = lesson;
@@ -208,8 +209,9 @@ class _WorkspaceState extends State<_Workspace> {
     final next = index + delta;
     if (next < 0 ||
         next >= lessons.length ||
-        lessons[next].access != LibraryAccess.allowed)
+        lessons[next].access != LibraryAccess.allowed) {
       return null;
+    }
     return lessons[next];
   }
 
