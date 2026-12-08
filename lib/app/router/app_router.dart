@@ -123,7 +123,9 @@ GoRouter createRouter(
         if (features.library) {
           if (path == '/library' || path == '/subscriptions') return null;
           final extra = state.extra;
-          if (path == '/library-course' || path == '/library-path' || (path == '/library-study' && learning != null)) {
+          if (path == '/library-course' ||
+              path == '/library-path' ||
+              (path == '/library-study' && learning != null)) {
             return extra is CourseRef && LibraryValidation.validCourseRef(extra)
                 ? null
                 : '/library';

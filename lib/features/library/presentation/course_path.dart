@@ -10,7 +10,8 @@ String lessonDurationLabel(int seconds) {
   final hours = seconds ~/ 3600;
   final minutes = (seconds ~/ 60) % 60;
   final remainder = seconds % 60;
-  final time = '${minutes.toString().padLeft(2, '0')}:${remainder.toString().padLeft(2, '0')}';
+  final time =
+      '${minutes.toString().padLeft(2, '0')}:${remainder.toString().padLeft(2, '0')}';
   return hours == 0 ? time : '$hours:$time';
 }
 
@@ -53,13 +54,20 @@ class CoursePath extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('مسیر یادگیری', style: TextStyle(color: BrandColors.darkMuted)),
-                    Text(
-                      detail.course.title,
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Colors.white),
+                    const Text(
+                      'مسیر یادگیری',
+                      style: TextStyle(color: BrandColors.darkMuted),
                     ),
                     Text(
-                      progress == null ? 'پیشرفت اعلام نشده' : '${gameNumber(progress)}٪ از مسیر',
+                      detail.course.title,
+                      style: Theme.of(
+                        context,
+                      ).textTheme.titleLarge?.copyWith(color: Colors.white),
+                    ),
+                    Text(
+                      progress == null
+                          ? 'پیشرفت اعلام نشده'
+                          : '${gameNumber(progress)}٪ از مسیر',
                       style: const TextStyle(color: BrandColors.darkMuted),
                     ),
                     if (progress != null) ...[
@@ -70,7 +78,11 @@ class CoursePath extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              const Gr8Icon(Gr8Glyph.compass, size: 38, color: BrandColors.darkAccent),
+              const Gr8Icon(
+                Gr8Glyph.compass,
+                size: 38,
+                color: BrandColors.darkAccent,
+              ),
             ],
           ),
         ),
@@ -79,7 +91,10 @@ class CoursePath extends StatelessWidget {
           alignment: WrapAlignment.spaceBetween,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Text('قدم‌به‌قدم پیش برو یا هر درس مجاز را باز کن.', style: gameMuted(context)),
+            Text(
+              'قدم‌به‌قدم پیش برو یا هر درس مجاز را باز کن.',
+              style: gameMuted(context),
+            ),
             TextButton(
               key: const Key('course-path-list'),
               onPressed: onList,
@@ -94,7 +109,10 @@ class CoursePath extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(section.title, style: Theme.of(context).textTheme.titleMedium),
+                Text(
+                  section.title,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
                 Text(
                   section.lessons.every((lesson) => lesson.completed != null)
                       ? '${gameNumber(section.lessons.where((lesson) => lesson.completed == true).length)} از ${gameNumber(section.lessons.length)} درس'
@@ -116,8 +134,7 @@ class CoursePath extends StatelessWidget {
             ),
           const SizedBox(height: 10),
         ],
-        if (detail.sections.isEmpty)
-          const Text('سرفصلی در دسترس نیست'),
+        if (detail.sections.isEmpty) const Text('سرفصلی در دسترس نیست'),
         GameCard(
           radius: 19,
           padding: 17,
@@ -127,11 +144,17 @@ class CoursePath extends StatelessWidget {
               Gr8Icon(Gr8Glyph.star, size: 29, color: colors.primary),
               const SizedBox(height: 7),
               Text(
-                progress == 100 ? 'دوره رو کامل کردی!' : 'یک قدم دیگر به پایان دوره',
+                progress == 100
+                    ? 'دوره رو کامل کردی!'
+                    : 'یک قدم دیگر به پایان دوره',
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.titleMedium,
               ),
-              Text('پیشرفت و پاداش از فعالیت تأییدشده حساب دریافت می‌شود.', textAlign: TextAlign.center, style: gameMuted(context)),
+              Text(
+                'پیشرفت و پاداش از فعالیت تأییدشده حساب دریافت می‌شود.',
+                textAlign: TextAlign.center,
+                style: gameMuted(context),
+              ),
             ],
           ),
         ),
@@ -170,8 +193,14 @@ class _PathStep extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final largeText = MediaQuery.textScalerOf(context).scale(16) > 24;
-        final spacing = largeText ? 0.0 : (constraints.maxWidth * .12).clamp(0.0, 70.0).toDouble();
-        final start = shift == 1 ? spacing : shift == 2 ? spacing * 1.65 : 0.0;
+        final spacing = largeText
+            ? 0.0
+            : (constraints.maxWidth * .12).clamp(0.0, 70.0).toDouble();
+        final start = shift == 1
+            ? spacing
+            : shift == 2
+            ? spacing * 1.65
+            : 0.0;
         final end = shift == 3 ? spacing : 0.0;
         return Padding(
           padding: EdgeInsetsDirectional.only(start: start, end: end),
@@ -185,7 +214,12 @@ class _PathStep extends StatelessWidget {
                   color: highlighted ? colors.primary : colors.primaryContainer,
                   elevation: 3,
                   shape: CircleBorder(
-                    side: BorderSide(color: recommended ? colors.primary : colors.outlineVariant, width: recommended ? 4 : 2),
+                    side: BorderSide(
+                      color: recommended
+                          ? colors.primary
+                          : colors.outlineVariant,
+                      width: recommended ? 4 : 2,
+                    ),
                   ),
                   child: InkWell(
                     key: ValueKey('path-${lesson.ref.lessonId}'),
@@ -197,9 +231,15 @@ class _PathStep extends StatelessWidget {
                         alignment: Alignment.center,
                         children: [
                           Gr8Icon(
-                            !allowed ? Gr8Glyph.lock : done ? Gr8Glyph.check : lessonGlyph(lesson.kind),
+                            !allowed
+                                ? Gr8Glyph.lock
+                                : done
+                                ? Gr8Glyph.check
+                                : lessonGlyph(lesson.kind),
                             size: 30,
-                            color: highlighted ? colors.onPrimary : colors.onPrimaryContainer,
+                            color: highlighted
+                                ? colors.onPrimary
+                                : colors.onPrimaryContainer,
                           ),
                           if (recommended)
                             PositionedDirectional(
@@ -211,7 +251,10 @@ class _PathStep extends StatelessWidget {
                                 decoration: BoxDecoration(
                                   color: BrandColors.accent,
                                   shape: BoxShape.circle,
-                                  border: Border.all(color: Colors.white, width: 2),
+                                  border: Border.all(
+                                    color: Colors.white,
+                                    width: 2,
+                                  ),
                                 ),
                               ),
                             ),
@@ -222,10 +265,25 @@ class _PathStep extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 7),
-              Text(lesson.title, textAlign: TextAlign.center, style: Theme.of(context).textTheme.labelLarge),
-              Text(label, style: gameMuted(context), textAlign: TextAlign.center),
+              Text(
+                lesson.title,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.labelLarge,
+              ),
+              Text(
+                label,
+                style: gameMuted(context),
+                textAlign: TextAlign.center,
+              ),
               const SizedBox(height: 4),
-              Container(width: 3, height: 16, decoration: BoxDecoration(color: colors.outlineVariant, borderRadius: BorderRadius.circular(5))),
+              Container(
+                width: 3,
+                height: 16,
+                decoration: BoxDecoration(
+                  color: colors.outlineVariant,
+                  borderRadius: BorderRadius.circular(5),
+                ),
+              ),
               const SizedBox(height: 4),
             ],
           ),

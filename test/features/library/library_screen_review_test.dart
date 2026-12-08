@@ -125,14 +125,22 @@ void main() {
       await tester.binding.setSurfaceSize(const Size(390, 844));
       await tester.pumpAndSettle();
       await _save(tester, '06-course-mobile');
-      await _tap(tester, find.byKey(const ValueKey('section-toggle-section-1')));
+      await _tap(
+        tester,
+        find.byKey(const ValueKey('section-toggle-section-1')),
+      );
       expect(find.text('شناخت مسئله'), findsNothing);
-      await _tap(tester, find.byKey(const ValueKey('section-toggle-section-1')));
+      await _tap(
+        tester,
+        find.byKey(const ValueKey('section-toggle-section-1')),
+      );
       expect(find.text('شناخت مسئله'), findsOneWidget);
       await _tap(tester, find.text('مسیر یادگیری تعاملی'));
       expect(find.text('قدم پیشنهادی بعدی'), findsOneWidget);
       expect(find.byKey(const ValueKey('path-locked-lesson')), findsOneWidget);
-      final lockedPath = tester.widget<InkWell>(find.byKey(const ValueKey('path-locked-lesson')));
+      final lockedPath = tester.widget<InkWell>(
+        find.byKey(const ValueKey('path-locked-lesson')),
+      );
       expect(lockedPath.onTap, isNull);
       await _save(tester, '12-course-path-mobile');
       await tester.binding.setSurfaceSize(const Size(1440, 900));

@@ -104,7 +104,8 @@ class _LibraryScreenState extends State<_LibraryScreen> {
         const _Heading(
           glyph: Gr8Glyph.bookOpen,
           title: 'کتابخانه یادگیری من',
-          subtitle: 'دسترسی و پیشرفت هر دوره به‌صورت مستقل از حساب دریافت می‌شود.',
+          subtitle:
+              'دسترسی و پیشرفت هر دوره به‌صورت مستقل از حساب دریافت می‌شود.',
         ),
         if (context.read<LearnerFeatures>().discovery) ...[
           const SizedBox(height: 12),
@@ -268,11 +269,15 @@ class _CourseCard extends StatelessWidget {
               if (course.categoryLabel != null)
                 Text(course.categoryLabel!, style: gameMuted(context)),
               Text(course.title, style: theme.textTheme.titleMedium),
-              if (course.access == LibraryAccess.allowed && course.progressPercent != null) ...[
+              if (course.access == LibraryAccess.allowed &&
+                  course.progressPercent != null) ...[
                 const SizedBox(height: 6),
                 LinearProgressIndicator(value: course.progressPercent! / 100),
                 const SizedBox(height: 5),
-                Text('${gameNumber(course.progressPercent)}٪ تکمیل شده', style: gameMuted(context)),
+                Text(
+                  '${gameNumber(course.progressPercent)}٪ تکمیل شده',
+                  style: gameMuted(context),
+                ),
               ] else
                 Text(
                   course.access == LibraryAccess.allowed
@@ -285,17 +290,26 @@ class _CourseCard extends StatelessWidget {
           if (large || constraints.maxWidth < 230) {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [CourseCover(course: course, height: 95), const SizedBox(height: 9), copy],
+              children: [
+                CourseCover(course: course, height: 95),
+                const SizedBox(height: 9),
+                copy,
+              ],
             );
           }
           return Row(
             children: [
-              SizedBox(width: 81, child: CourseCover(course: course, height: 86)),
+              SizedBox(
+                width: 81,
+                child: CourseCover(course: course, height: 86),
+              ),
               const SizedBox(width: 10),
               Expanded(child: copy),
               const SizedBox(width: 7),
               Gr8Icon(
-                course.access == LibraryAccess.allowed ? Gr8Glyph.chevronLeft : Gr8Glyph.lock,
+                course.access == LibraryAccess.allowed
+                    ? Gr8Glyph.chevronLeft
+                    : Gr8Glyph.lock,
                 size: 17,
               ),
             ],
@@ -349,7 +363,10 @@ class LibraryCoursePage extends StatelessWidget {
               },
             )
           else
-            _CourseContent(value: value, canReviewCertificate: canReviewCertificate),
+            _CourseContent(
+              value: value,
+              canReviewCertificate: canReviewCertificate,
+            ),
         ],
       ),
     ),
@@ -357,7 +374,10 @@ class LibraryCoursePage extends StatelessWidget {
 }
 
 class _CourseContent extends StatelessWidget {
-  const _CourseContent({required this.value, required this.canReviewCertificate});
+  const _CourseContent({
+    required this.value,
+    required this.canReviewCertificate,
+  });
   final LibraryCourseDetail value;
   final bool canReviewCertificate;
 
@@ -393,9 +413,10 @@ class _CourseContent extends StatelessWidget {
         const SizedBox(height: 10),
         Text(course.title, style: theme.textTheme.headlineSmall),
         Text(
-          [course.subtitle, if (course.durationLabel != null) course.durationLabel!]
-              .where((text) => text.isNotEmpty)
-              .join(' · '),
+          [
+            course.subtitle,
+            if (course.durationLabel != null) course.durationLabel!,
+          ].where((text) => text.isNotEmpty).join(' · '),
           style: gameMuted(context),
         ),
         const SizedBox(height: 12),
@@ -408,7 +429,9 @@ class _CourseContent extends StatelessWidget {
               _AccessLine(access: course.access),
               if (!allowed) ...[
                 const SizedBox(height: 8),
-                const Text('برای مشاهده درس‌ها، دسترسی معتبر از سرور لازم است.'),
+                const Text(
+                  'برای مشاهده درس‌ها، دسترسی معتبر از سرور لازم است.',
+                ),
                 const SizedBox(height: 8),
                 OutlinedButton(
                   onPressed: () => context.push<void>('/subscriptions'),
@@ -438,7 +461,9 @@ class _CourseContent extends StatelessWidget {
                 const SizedBox(height: 10),
                 FilledButton.icon(
                   key: const Key('library-resume'),
-                  onPressed: value.resume == null ? null : () => _openLesson(context, value.resume!),
+                  onPressed: value.resume == null
+                      ? null
+                      : () => _openLesson(context, value.resume!),
                   icon: const Gr8Icon(Gr8Glyph.play, size: 18),
                   label: const Text('ادامه یادگیری'),
                 ),
@@ -457,17 +482,24 @@ class _CourseContent extends StatelessWidget {
           Text('سرفصل‌ها', style: theme.textTheme.titleLarge),
           const SizedBox(height: 8),
           if (value.sections.isEmpty)
-            const _Status(title: 'سرفصلی در دسترس نیست', glyph: Gr8Glyph.bookOpen),
+            const _Status(
+              title: 'سرفصلی در دسترس نیست',
+              glyph: Gr8Glyph.bookOpen,
+            ),
           for (final section in value.sections) ...[
             _SectionCard(key: ValueKey(section.id), section: section),
             const SizedBox(height: 9),
           ],
           GameLink(
             title: 'گواهی پایان دوره',
-            subtitle: canReviewCertificate ? 'بررسی شرایط و دریافت' : 'اطلاعات گواهی هنوز در دسترس نیست',
+            subtitle: canReviewCertificate
+                ? 'بررسی شرایط و دریافت'
+                : 'اطلاعات گواهی هنوز در دسترس نیست',
             glyph: Gr8Glyph.graduationCap,
             warm: true,
-            onTap: canReviewCertificate ? () => _open(context, '/library-study') : null,
+            onTap: canReviewCertificate
+                ? () => _open(context, '/library-study')
+                : null,
           ),
           const SizedBox(height: 10),
           const GameCard(
@@ -477,7 +509,9 @@ class _CourseContent extends StatelessWidget {
               children: [
                 Text('منابع و لینک‌های درس'),
                 SizedBox(height: 5),
-                Text('منابع مجاز هر درس پس از ورود و بررسی دسترسی نمایش داده می‌شوند.'),
+                Text(
+                  'منابع مجاز هر درس پس از ورود و بررسی دسترسی نمایش داده می‌شوند.',
+                ),
               ],
             ),
           ),
@@ -537,7 +571,9 @@ class _SectionCardState extends State<_SectionCard> {
               subtitle: lessonMeta(lesson),
               embedded: true,
               toneIndex: index % 4,
-              completed: lesson.completed == true && lesson.access == LibraryAccess.allowed,
+              completed:
+                  lesson.completed == true &&
+                  lesson.access == LibraryAccess.allowed,
               onTap: lesson.access == LibraryAccess.allowed
                   ? () => _openLesson(context, lesson.ref)
                   : null,
@@ -820,7 +856,10 @@ class _LibraryTile extends StatelessWidget {
           width: 39,
           height: 39,
           alignment: Alignment.center,
-          decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(12)),
+          decoration: BoxDecoration(
+            color: background,
+            borderRadius: BorderRadius.circular(12),
+          ),
           child: Gr8Icon(glyph, color: foreground, size: 20),
         ),
         const SizedBox(width: 10),
@@ -844,7 +883,10 @@ class _LibraryTile extends StatelessWidget {
     if (embedded) {
       return InkWell(
         onTap: onTap,
-        child: Padding(padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 5), child: content),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 5),
+          child: content,
+        ),
       );
     }
     return GameCard(

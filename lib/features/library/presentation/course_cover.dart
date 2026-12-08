@@ -67,7 +67,11 @@ class CourseCover extends StatelessWidget {
                   children: [
                     CustomPaint(painter: _CoverLines(foreground)),
                     Center(
-                      child: Gr8Icon(glyph, size: small ? 32 : 46, color: foreground),
+                      child: Gr8Icon(
+                        glyph,
+                        size: small ? 32 : 46,
+                        color: foreground,
+                      ),
                     ),
                     PositionedDirectional(
                       top: small ? 6 : 12,
@@ -86,7 +90,12 @@ class CourseCover extends StatelessWidget {
                         bottom: 10,
                         start: 12,
                         end: 12,
-                        child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: textStyle),
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: textStyle,
+                        ),
                       ),
                   ],
                 ),
@@ -111,12 +120,20 @@ class _CoverLines extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1;
     final center = Offset(size.width * .72, size.height * .45);
-    for (final radius in [size.height * .27, size.height * .43, size.height * .59]) {
+    for (final radius in [
+      size.height * .27,
+      size.height * .43,
+      size.height * .59,
+    ]) {
       canvas.drawCircle(center, radius, paint);
     }
     for (var i = 0; i < 4; i++) {
       final x = size.width * .15 + i * 12;
-      canvas.drawLine(Offset(x, size.height), Offset(x + size.height * .5, 0), paint);
+      canvas.drawLine(
+        Offset(x, size.height),
+        Offset(x + size.height * .5, 0),
+        paint,
+      );
     }
   }
 
