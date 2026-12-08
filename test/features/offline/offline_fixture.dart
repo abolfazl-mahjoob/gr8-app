@@ -7,7 +7,10 @@ import 'package:gr8_app/features/library/domain/library.dart';
 import 'package:gr8_app/features/offline/domain/offline.dart';
 import 'package:gr8_app/features/player/domain/playback.dart';
 
-const offlineLesson = (course: (courseId: 'course', versionId: 'version'), lessonId: 'lesson');
+const offlineLesson = (
+  course: (courseId: 'course', versionId: 'version'),
+  lessonId: 'lesson',
+);
 const offlineBinding = (
   account: 'fixture-account',
   device: 'fixture-device',
@@ -62,7 +65,9 @@ class FixtureAuthority implements OfflineAuthority {
     binding: binding,
     title: 'Fixture lesson',
     entry: 'master.m3u8',
-    objects: media.entries.map((entry) => fixtureObject(entry.key, entry.value)),
+    objects: media.entries.map(
+      (entry) => fixtureObject(entry.key, entry.value),
+    ),
     expiresAt: expires,
     qualityLabel: '360p',
     watermark: 'SYNTHETIC',
@@ -77,11 +82,20 @@ class FixtureAuthority implements OfflineAuthority {
     if (lesson != binding.lesson || revoked) {
       throw const OfflineFailure(OfflineProblem.denied);
     }
-    return [OfflineOption(id: binding.rendition, label: '360p', bytes: package.totalBytes)];
+    return [
+      OfflineOption(
+        id: binding.rendition,
+        label: '360p',
+        bytes: package.totalBytes,
+      ),
+    ];
   }
 
   @override
-  Future<OfflinePackage> authorizeDownload(LessonRef lesson, String rendition) async {
+  Future<OfflinePackage> authorizeDownload(
+    LessonRef lesson,
+    String rendition,
+  ) async {
     if (lesson != binding.lesson || rendition != binding.rendition) {
       throw const OfflineFailure(OfflineProblem.denied);
     }

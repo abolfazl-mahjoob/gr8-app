@@ -33,9 +33,14 @@ class OfflinePage extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('دانلودهای امن', style: Theme.of(context).textTheme.headlineSmall),
+              Text(
+                'دانلودهای امن',
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
               const SizedBox(height: 8),
-              const Text('ویدیوهای دانلودشده فقط با مجوز معتبر همین دستگاه قابل پخش هستند.'),
+              const Text(
+                'ویدیوهای دانلودشده فقط با مجوز معتبر همین دستگاه قابل پخش هستند.',
+              ),
               const SizedBox(height: 16),
               Card(
                 child: Padding(
@@ -43,10 +48,14 @@ class OfflinePage extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text('فضای دانلود: ${_size(state.used)} از ${_size(downloads.store.quotaBytes)}'),
+                      Text(
+                        'فضای دانلود: ${_size(state.used)} از ${_size(downloads.store.quotaBytes)}',
+                      ),
                       const SizedBox(height: 8),
                       LinearProgressIndicator(
-                        value: (state.used / downloads.store.quotaBytes).clamp(0, 1).toDouble(),
+                        value: (state.used / downloads.store.quotaBytes)
+                            .clamp(0, 1)
+                            .toDouble(),
                       ),
                     ],
                   ),
@@ -56,25 +65,36 @@ class OfflinePage extends StatelessWidget {
               if (state.problem != null) ...[
                 const SizedBox(height: 12),
                 Text(_error(state.problem!)),
-                OutlinedButton(onPressed: state.busy ? null : bloc.load, child: const Text('تلاش دوباره')),
+                OutlinedButton(
+                  onPressed: state.busy ? null : bloc.load,
+                  child: const Text('تلاش دوباره'),
+                ),
               ],
               if (state.options.isNotEmpty) ...[
                 const SizedBox(height: 20),
-                Text('کیفیت دانلود', style: Theme.of(context).textTheme.titleLarge),
+                Text(
+                  'کیفیت دانلود',
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
                 for (final option in state.options)
                   Card(
                     child: ListTile(
                       title: Text(option.label),
                       subtitle: Text(_size(option.bytes)),
                       trailing: FilledButton(
-                        onPressed: state.busy ? null : () => unawaited(bloc.enqueue(option.id)),
+                        onPressed: state.busy
+                            ? null
+                            : () => unawaited(bloc.enqueue(option.id)),
                         child: const Text('دانلود'),
                       ),
                     ),
                   ),
               ],
               const SizedBox(height: 20),
-              Text('محتوای ذخیره‌شده', style: Theme.of(context).textTheme.titleLarge),
+              Text(
+                'محتوای ذخیره‌شده',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
               if (!state.busy && entries.isEmpty)
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 24),
@@ -84,7 +104,10 @@ class OfflinePage extends StatelessWidget {
                 _DownloadCard(
                   entry: entry,
                   busy: state.busy,
-                  onPlay: () => context.push<void>('/offline-player', extra: entry.package.binding),
+                  onPlay: () => context.push<void>(
+                    '/offline-player',
+                    extra: entry.package.binding,
+                  ),
                   onPause: () => bloc.pause(entry.package.binding),
                   onResume: () => unawaited(bloc.resume(entry.package.binding)),
                   onRenew: () => unawaited(bloc.renew(entry.package.binding)),
@@ -93,10 +116,18 @@ class OfflinePage extends StatelessWidget {
                       context: context,
                       builder: (context) => AlertDialog(
                         title: const Text('حذف دانلود؟'),
-                        content: const Text('برای پخش آفلاین دوباره باید این درس دانلود شود.'),
+                        content: const Text(
+                          'برای پخش آفلاین دوباره باید این درس دانلود شود.',
+                        ),
                         actions: [
-                          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('انصراف')),
-                          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('حذف')),
+                          TextButton(
+                            onPressed: () => Navigator.pop(context, false),
+                            child: const Text('انصراف'),
+                          ),
+                          FilledButton(
+                            onPressed: () => Navigator.pop(context, true),
+                            child: const Text('حذف'),
+                          ),
                         ],
                       ),
                     );
@@ -159,40 +190,67 @@ class _DownloadCard extends StatelessWidget {
               children: [
                 const Gr8Icon(Gr8Glyph.shieldCheck, size: 24),
                 const SizedBox(width: 8),
-                Expanded(child: Text(entry.package.title, style: Theme.of(context).textTheme.titleMedium)),
+                Expanded(
+                  child: Text(
+                    entry.package.title,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
                 Text(entry.package.qualityLabel),
               ],
             ),
             const SizedBox(height: 8),
-            Text('${_size(entry.received)} / ${_size(entry.package.totalBytes)}'),
-            const SizedBox(height: 8),
-            LinearProgressIndicator(
-              value: (entry.received / entry.package.totalBytes).clamp(0, 1).toDouble(),
+            Text(
+              '${_size(entry.received)} / ${_size(entry.package.totalBytes)}',
             ),
             const SizedBox(height: 8),
-            Text(expired
-                ? 'مجوز منقضی شده'
-                : switch (stage) {
-                    DownloadStage.queued => 'در صف',
-                    DownloadStage.downloading => 'در حال دانلود',
-                    DownloadStage.paused => 'متوقف‌شده',
-                    DownloadStage.complete => 'آماده پخش',
-                    DownloadStage.failed => 'ناموفق',
-                  }),
+            LinearProgressIndicator(
+              value: (entry.received / entry.package.totalBytes)
+                  .clamp(0, 1)
+                  .toDouble(),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              expired
+                  ? 'مجوز منقضی شده'
+                  : switch (stage) {
+                      DownloadStage.queued => 'در صف',
+                      DownloadStage.downloading => 'در حال دانلود',
+                      DownloadStage.paused => 'متوقف‌شده',
+                      DownloadStage.complete => 'آماده پخش',
+                      DownloadStage.failed => 'ناموفق',
+                    },
+            ),
             if (entry.problem != null) Text(_error(entry.problem!)),
             Wrap(
               spacing: 8,
               runSpacing: 8,
               children: [
                 if (stage == DownloadStage.complete && !expired)
-                  FilledButton(onPressed: busy ? null : onPlay, child: const Text('پخش آفلاین')),
-                if (stage == DownloadStage.downloading || stage == DownloadStage.queued)
+                  FilledButton(
+                    onPressed: busy ? null : onPlay,
+                    child: const Text('پخش آفلاین'),
+                  ),
+                if (stage == DownloadStage.downloading ||
+                    stage == DownloadStage.queued)
                   OutlinedButton(onPressed: onPause, child: const Text('توقف')),
-                if (!expired && (stage == DownloadStage.paused || stage == DownloadStage.failed))
-                  OutlinedButton(onPressed: busy ? null : onResume, child: const Text('ادامه')),
-                if (stage != DownloadStage.downloading && stage != DownloadStage.queued)
-                  OutlinedButton(onPressed: busy ? null : onRenew, child: const Text('تمدید مجوز')),
-                TextButton(onPressed: busy ? null : onDelete, child: const Text('حذف')),
+                if (!expired &&
+                    (stage == DownloadStage.paused ||
+                        stage == DownloadStage.failed))
+                  OutlinedButton(
+                    onPressed: busy ? null : onResume,
+                    child: const Text('ادامه'),
+                  ),
+                if (stage != DownloadStage.downloading &&
+                    stage != DownloadStage.queued)
+                  OutlinedButton(
+                    onPressed: busy ? null : onRenew,
+                    child: const Text('تمدید مجوز'),
+                  ),
+                TextButton(
+                  onPressed: busy ? null : onDelete,
+                  child: const Text('حذف'),
+                ),
               ],
             ),
           ],

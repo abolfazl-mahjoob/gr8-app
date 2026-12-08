@@ -55,7 +55,8 @@ GoRouter createRouter(
           if (path == '/downloads') return null;
           if (path == '/download-lesson') {
             final lesson = state.extra;
-            return lesson is LessonRef && LibraryValidation.validLessonRef(lesson)
+            return lesson is LessonRef &&
+                    LibraryValidation.validLessonRef(lesson)
                 ? null
                 : '/downloads';
           }
@@ -193,10 +194,8 @@ GoRouter createRouter(
         ),
         GoRoute(
           path: '/download-lesson',
-          builder: (_, state) => OfflinePage(
-            downloads: offline,
-            lesson: state.extra as LessonRef,
-          ),
+          builder: (_, state) =>
+              OfflinePage(downloads: offline, lesson: state.extra as LessonRef),
         ),
         GoRoute(
           path: '/offline-player',
@@ -205,7 +204,11 @@ GoRouter createRouter(
             return PlayerPage(
               key: ValueKey(binding),
               createBloc: () => PlaybackBloc.offline(
-                access: StoredPlaybackAccess(offline.authority, offline.store, binding),
+                access: StoredPlaybackAccess(
+                  offline.authority,
+                  offline.store,
+                  binding,
+                ),
                 lesson: binding.lesson,
                 driver: MediaKitEngine.create,
               ),

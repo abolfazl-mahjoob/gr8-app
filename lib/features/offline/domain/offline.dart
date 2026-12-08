@@ -47,9 +47,11 @@ final class OfflineObject {
 bool validObjectName(String name) =>
     name.length <= 256 &&
     name.split('/').length <= 5 &&
-    name.split('/').every(
-      (part) => RegExp(r'^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$').hasMatch(part),
-    );
+    name
+        .split('/')
+        .every(
+          (part) => RegExp(r'^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$').hasMatch(part),
+        );
 
 final class OfflinePackage {
   OfflinePackage({
@@ -86,13 +88,19 @@ final class OfflinePackage {
             this.objects.length ||
         !this.objects.any(
           (object) =>
-              object.name == entry && object.kind == PlaybackObjectKind.manifest,
+              object.name == entry &&
+              object.kind == PlaybackObjectKind.manifest,
         ) ||
-        !this.objects.any((object) => object.kind == PlaybackObjectKind.segment)) {
+        !this.objects.any(
+          (object) => object.kind == PlaybackObjectKind.segment,
+        )) {
       throw const OfflineFailure(OfflineProblem.corrupt);
     }
     // A package must not admit another rendition through the master.
-    if (this.objects.where((object) => object.kind == PlaybackObjectKind.manifest).length > 2) {
+    if (this.objects
+            .where((object) => object.kind == PlaybackObjectKind.manifest)
+            .length >
+        2) {
       throw const OfflineFailure(OfflineProblem.corrupt);
     }
   }
@@ -108,7 +116,8 @@ final class OfflinePackage {
   /// Exactly one selected media playlist, or a single direct media entry.
   String get renditionManifest {
     final variants = objects.where(
-      (object) => object.kind == PlaybackObjectKind.manifest && object.name != entry,
+      (object) =>
+          object.kind == PlaybackObjectKind.manifest && object.name != entry,
     );
     if (variants.isEmpty) return entry;
     if (variants.length != 1) {
@@ -117,14 +126,19 @@ final class OfflinePackage {
     return variants.single.name;
   }
 
-  int get totalBytes => objects.fold(0, (total, object) => total + object.bytes);
+  int get totalBytes =>
+      objects.fold(0, (total, object) => total + object.bytes);
 }
 
 /// Trusted adapter boundary. Only an approved, signature-verifying device
 /// authority may implement this in production. It owns protected clock,
 /// non-exportable key operations, persistent signed grants and revocation.
 final class OfflineOption {
-  const OfflineOption({required this.id, required this.label, required this.bytes});
+  const OfflineOption({
+    required this.id,
+    required this.label,
+    required this.bytes,
+  });
   final String id;
   final String label;
   final int bytes;
@@ -135,10 +149,7 @@ abstract interface class OfflineAuthority {
 
   /// Explicit online renewal; never extends a lease locally.
   Future<void> renew(OfflineBinding binding);
-  Future<OfflinePackage> authorizeDownload(
-    LessonRef lesson,
-    String rendition,
-  );
+  Future<OfflinePackage> authorizeDownload(LessonRef lesson, String rendition);
 
   /// Reload and verify persisted license, inventory digest, device possession,
   /// account and time. Never trust a disk index or a caller's package.

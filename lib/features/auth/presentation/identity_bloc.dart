@@ -91,13 +91,13 @@ final class IdentityBloc extends Bloc<IdentityEvent, IdentityState> {
     Future<void> Function()? onLogout,
   }) : _repository = repository,
        _onLogout = onLogout,
-      super(
-        IdentityState(
-          repository == null
-              ? IdentityStage.unconfigured
-              : IdentityStage.loading,
-        ),
-      ) {
+       super(
+         IdentityState(
+           repository == null
+               ? IdentityStage.unconfigured
+               : IdentityStage.loading,
+         ),
+       ) {
     on<IdentityEvent>(
       _handle,
       transformer: (events, mapper) => events.asyncExpand(mapper),

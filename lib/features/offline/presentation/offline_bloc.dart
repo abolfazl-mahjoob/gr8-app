@@ -27,13 +27,15 @@ final class OfflineBloc extends Cubit<OfflineViewState> {
   OfflineBloc(this.downloads, this.lesson) : super(const OfflineViewState()) {
     _subscription = downloads.changes.listen((values) {
       if (!isClosed) {
-        emit(OfflineViewState(
-          downloads: values,
-          options: state.options,
-          used: values.fold<int>(0, (total, entry) => total + entry.received),
-          busy: state.busy,
-          problem: state.problem,
-        ));
+        emit(
+          OfflineViewState(
+            downloads: values,
+            options: state.options,
+            used: values.fold<int>(0, (total, entry) => total + entry.received),
+            busy: state.busy,
+            problem: state.problem,
+          ),
+        );
       }
     });
   }
@@ -54,11 +56,13 @@ final class OfflineBloc extends Cubit<OfflineViewState> {
   Future<void> _run(Future<List<OfflineOption>> Function() action) async {
     if (_command || isClosed) return;
     _command = true;
-    emit(OfflineViewState(
-      downloads: downloads.states,
-      options: state.options,
-      used: state.used,
-    ));
+    emit(
+      OfflineViewState(
+        downloads: downloads.states,
+        options: state.options,
+        used: state.used,
+      ),
+    );
     var options = state.options;
     OfflineProblem? problem;
     var used = state.used;
@@ -72,20 +76,23 @@ final class OfflineBloc extends Cubit<OfflineViewState> {
     } finally {
       _command = false;
       if (!isClosed) {
-        emit(OfflineViewState(
-          downloads: downloads.states,
-          options: options,
-          used: used,
-          busy: false,
-          problem: problem,
-        ));
+        emit(
+          OfflineViewState(
+            downloads: downloads.states,
+            options: options,
+            used: used,
+            busy: false,
+            problem: problem,
+          ),
+        );
       }
     }
   }
 
   Future<void> enqueue(String rendition) => _run(() async {
     final selected = lesson;
-    if (selected == null || !state.options.any((option) => option.id == rendition)) {
+    if (selected == null ||
+        !state.options.any((option) => option.id == rendition)) {
       throw const OfflineFailure(OfflineProblem.denied);
     }
     await downloads.enqueue(selected, rendition);

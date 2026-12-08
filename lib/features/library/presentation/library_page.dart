@@ -594,7 +594,10 @@ class LibraryLessonPage extends StatelessWidget {
                         context.read<LearnerFeatures>().offline) ...[
                       const SizedBox(height: 8),
                       OutlinedButton(
-                        onPressed: () => context.push<void>('/download-lesson', extra: lesson),
+                        onPressed: () => context.push<void>(
+                          '/download-lesson',
+                          extra: lesson,
+                        ),
                         child: const Text('دانلود برای پخش آفلاین'),
                       ),
                     ],

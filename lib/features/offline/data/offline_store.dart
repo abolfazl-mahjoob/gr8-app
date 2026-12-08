@@ -38,7 +38,10 @@ final class OfflineStore {
       '$parent${Platform.pathSeparator}$name';
 
   Future<void> _directory(Directory directory) async {
-    final type = await FileSystemEntity.type(directory.path, followLinks: false);
+    final type = await FileSystemEntity.type(
+      directory.path,
+      followLinks: false,
+    );
     if (type == FileSystemEntityType.notFound) {
       await directory.create(recursive: true);
     } else if (type != FileSystemEntityType.directory) {
@@ -86,10 +89,7 @@ final class OfflineStore {
     return total;
   }
 
-  Future<Uint8List?> read(
-    OfflineBinding binding,
-    OfflineObject object,
-  ) async {
+  Future<Uint8List?> read(OfflineBinding binding, OfflineObject object) async {
     final file = await _file(binding, object);
     if (!await _regular(file)) return null;
     if (await file.length() != object.bytes) {
@@ -163,7 +163,8 @@ final class OfflineStore {
       if (await read(package.binding, object) != null) return;
       temporary = File('${file.path}.part');
       if (await _regular(temporary)) await temporary.delete();
-      if ((await usage()) + object.bytes > quotaBytes) {
+      final int used = await usage();
+      if (used + object.bytes > quotaBytes) {
         throw const OfflineFailure(OfflineProblem.quota);
       }
       cancellation.check();
@@ -226,7 +227,10 @@ final class OfflineStore {
     }
     await _directory(root);
     final directory = Directory(_join(root.path, id));
-    final type = await FileSystemEntity.type(directory.path, followLinks: false);
+    final type = await FileSystemEntity.type(
+      directory.path,
+      followLinks: false,
+    );
     if (type == FileSystemEntityType.directory) {
       await directory.delete(recursive: true);
       _usedBytes = null;
@@ -247,7 +251,9 @@ final class OfflineStore {
       if (entity is! Directory) {
         throw const OfflineFailure(OfflineProblem.corrupt);
       }
-      final name = entity.uri.pathSegments.where((part) => part.isNotEmpty).last;
+      final name = entity.uri.pathSegments
+          .where((part) => part.isNotEmpty)
+          .last;
       if (!RegExp(r'^[0-9a-f]{64}$').hasMatch(name)) {
         throw const OfflineFailure(OfflineProblem.corrupt);
       }

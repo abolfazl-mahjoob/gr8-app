@@ -37,19 +37,22 @@ void main() {
     expect(downloads.states.single.stage, DownloadStage.complete);
   }
 
-  test('complete download is reverified on restart without storing keys', () async {
-    await download();
-    expect(await store.usage(), authority.package.totalBytes);
-    expect(authority.fetched, authority.media.keys);
-    expect(authority.keys, isEmpty);
-    await downloads.close();
-    final restart = OfflineStore(root, quotaBytes: 1024 * 1024);
-    downloads = OfflineDownloads(authority, restart);
-    await downloads.restore();
-    expect(downloads.states.single.stage, DownloadStage.complete);
-    expect(downloads.states.single.received, authority.package.totalBytes);
-    expect(authority.fetched.length, authority.media.length);
-  });
+  test(
+    'complete download is reverified on restart without storing keys',
+    () async {
+      await download();
+      expect(await store.usage(), authority.package.totalBytes);
+      expect(authority.fetched, authority.media.keys);
+      expect(authority.keys, isEmpty);
+      await downloads.close();
+      final restart = OfflineStore(root, quotaBytes: 1024 * 1024);
+      downloads = OfflineDownloads(authority, restart);
+      await downloads.restore();
+      expect(downloads.states.single.stage, DownloadStage.complete);
+      expect(downloads.states.single.received, authority.package.totalBytes);
+      expect(authority.fetched.length, authority.media.length);
+    },
+  );
 
   test('interrupted download resumes only missing verified objects', () async {
     final started = Completer<void>();
@@ -96,13 +99,23 @@ void main() {
 
   test('tampered object is blocked and explicit resume repairs it', () async {
     await download();
-    final files = await root.list(recursive: true).where((entity) => entity is File).cast<File>().toList();
+    final files = await root
+        .list(recursive: true)
+        .where((entity) => entity is File)
+        .cast<File>()
+        .toList();
     final segment = files.singleWhere((file) => file.lengthSync() == 16);
     await segment.writeAsBytes(Uint8List(16)..[0] = 9);
     final playback = StoredPlaybackAccess(authority, store, offlineBinding);
     await expectLater(
       playback.authorizeOffline(offlineLesson),
-      throwsA(isA<PlaybackFailure>().having((error) => error.problem, 'problem', PlaybackProblem.invalidMedia)),
+      throwsA(
+        isA<PlaybackFailure>().having(
+          (error) => error.problem,
+          'problem',
+          PlaybackProblem.invalidMedia,
+        ),
+      ),
     );
     await downloads.close();
     downloads = OfflineDownloads(authority, store);
@@ -115,44 +128,55 @@ void main() {
   });
 
   test('oversized response is rejected and leaves no partial file', () async {
-    authority.overrideFetch = (object) => Stream.value(
-      [...authority.media[object.name]!, 1],
-    );
+    authority.overrideFetch = (object) =>
+        Stream.value([...authority.media[object.name]!, 1]);
     await downloads.enqueue(offlineLesson, offlineBinding.rendition);
     await downloads.waitForIdle();
     expect(downloads.states.single.problem, OfflineProblem.corrupt);
     expect(await store.usage(refresh: true), 0);
-    expect(await root.list(recursive: true).where((entity) => entity is File).isEmpty, isTrue);
+    expect(
+      await root
+          .list(recursive: true)
+          .where((entity) => entity is File)
+          .isEmpty,
+      isTrue,
+    );
   });
 
-  test('offline playback uses one admitted rendition and no stored raw keys', () async {
-    await download();
-    final access = StoredPlaybackAccess(authority, store, offlineBinding);
-    final session = await access.authorizeOffline(offlineLesson);
-    final relay = await HlsRelay.start(session.source);
-    addTearDown(relay.close);
-    final client = HttpClient();
-    addTearDown(() => client.close(force: true));
-    Future<int> get(Uri uri) async {
-      final response = await (await client.getUrl(uri)).close();
-      await response.drain<void>();
-      return response.statusCode;
-    }
+  test(
+    'offline playback uses one admitted rendition and no stored raw keys',
+    () async {
+      await download();
+      final access = StoredPlaybackAccess(authority, store, offlineBinding);
+      final session = await access.authorizeOffline(offlineLesson);
+      final relay = await HlsRelay.start(session.source);
+      addTearDown(relay.close);
+      final client = HttpClient();
+      addTearDown(() => client.close(force: true));
+      Future<int> get(Uri uri) async {
+        final response = await (await client.getUrl(uri)).close();
+        await response.drain<void>();
+        return response.statusCode;
+      }
 
-    await relay.prepare();
-    expect(relay.renditions.length, 1);
-    expect(relay.renditions.single.bitrate, 400000);
-    expect(await get(relay.entry.resolve('high/index.m3u8')), 404);
-    expect(await get(relay.renditionEntry(0)), 200);
-    expect(await get(relay.entry.resolve('keys/first')), 200);
-    expect(await get(relay.entry.resolve('low/part.ts')), 200);
-    expect(authority.keys, ['keys/first']);
-    expect(await store.usage(), authority.package.totalBytes);
-    final invalid = session.source.invalidations.first;
-    await authority.revoke(offlineBinding);
-    expect(await invalid, PlaybackProblem.denied);
-    await expectLater(session.source.check(), throwsA(isA<PlaybackFailure>()));
-  });
+      await relay.prepare();
+      expect(relay.renditions.length, 1);
+      expect(relay.renditions.single.bitrate, 400000);
+      expect(await get(relay.entry.resolve('high/index.m3u8')), 404);
+      expect(await get(relay.renditionEntry(0)), 200);
+      expect(await get(relay.entry.resolve('keys/first')), 200);
+      expect(await get(relay.entry.resolve('low/part.ts')), 200);
+      expect(authority.keys, ['keys/first']);
+      expect(await store.usage(), authority.package.totalBytes);
+      final invalid = session.source.invalidations.first;
+      await authority.revoke(offlineBinding);
+      expect(await invalid, PlaybackProblem.denied);
+      await expectLater(
+        session.source.check(),
+        throwsA(isA<PlaybackFailure>()),
+      );
+    },
+  );
 
   test('expired and cross-device packages cannot authorize playback', () async {
     await download();
@@ -164,13 +188,33 @@ void main() {
       rendition: offlineBinding.rendition,
     );
     await expectLater(
-      StoredPlaybackAccess(authority, store, other).authorizeOffline(offlineLesson),
-      throwsA(isA<PlaybackFailure>().having((error) => error.problem, 'problem', PlaybackProblem.denied)),
+      StoredPlaybackAccess(
+        authority,
+        store,
+        other,
+      ).authorizeOffline(offlineLesson),
+      throwsA(
+        isA<PlaybackFailure>().having(
+          (error) => error.problem,
+          'problem',
+          PlaybackProblem.denied,
+        ),
+      ),
     );
     authority.now = authority.expires;
     await expectLater(
-      StoredPlaybackAccess(authority, store, offlineBinding).authorizeOffline(offlineLesson),
-      throwsA(isA<PlaybackFailure>().having((error) => error.problem, 'problem', PlaybackProblem.expired)),
+      StoredPlaybackAccess(
+        authority,
+        store,
+        offlineBinding,
+      ).authorizeOffline(offlineLesson),
+      throwsA(
+        isA<PlaybackFailure>().having(
+          (error) => error.problem,
+          'problem',
+          PlaybackProblem.expired,
+        ),
+      ),
     );
   });
 
@@ -181,15 +225,22 @@ void main() {
     expect(downloads.states, isEmpty);
     expect(await store.usage(refresh: true), 0);
   });
-  test('explicit logout locks the authority and removes local ciphertext', () async {
-    await download();
-    await downloads.lockSession();
-    expect(downloads.available, isFalse);
-    expect(downloads.states, isEmpty);
-    expect(await store.usage(refresh: true), 0);
-    await expectLater(
-      StoredPlaybackAccess(authority, store, offlineBinding).authorizeOffline(offlineLesson),
-      throwsA(isA<PlaybackFailure>()),
-    );
-  });
+  test(
+    'explicit logout locks the authority and removes local ciphertext',
+    () async {
+      await download();
+      await downloads.lockSession();
+      expect(downloads.available, isFalse);
+      expect(downloads.states, isEmpty);
+      expect(await store.usage(refresh: true), 0);
+      await expectLater(
+        StoredPlaybackAccess(
+          authority,
+          store,
+          offlineBinding,
+        ).authorizeOffline(offlineLesson),
+        throwsA(isA<PlaybackFailure>()),
+      );
+    },
+  );
 }

@@ -156,7 +156,8 @@ final class PlaybackBloc extends Cubit<PlaybackState> {
       }
       _source = session.source;
       if (session.lesson != _lesson ||
-          (offline != null && session.source is! OfflineAuthorizedPlaybackSource) ||
+          (offline != null &&
+              session.source is! OfflineAuthorizedPlaybackSource) ||
           !_valid) {
         throw const PlaybackFailure(PlaybackProblem.denied);
       }

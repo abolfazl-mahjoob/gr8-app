@@ -421,7 +421,9 @@ class _PlayerHeader extends StatelessWidget {
               final router = GoRouter.maybeOf(context);
               if (router != null) {
                 final path = router.routeInformationProvider.value.uri.path;
-                router.go(path == '/offline-player' ? '/downloads' : '/library');
+                router.go(
+                  path == '/offline-player' ? '/downloads' : '/library',
+                );
               }
             }
           },

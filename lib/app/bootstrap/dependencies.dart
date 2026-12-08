@@ -54,7 +54,10 @@ void configureDependencies({
   );
   services.registerSingleton<LearnerFeatures>(features);
   if (offline != null) {
-    services.registerSingleton<OfflineDownloads>(offline, dispose: (value) => value.close());
+    services.registerSingleton<OfflineDownloads>(
+      offline,
+      dispose: (value) => value.close(),
+    );
   }
   final bloc = IdentityBloc(
     identity,

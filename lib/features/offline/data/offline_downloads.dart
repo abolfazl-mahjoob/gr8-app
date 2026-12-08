@@ -85,10 +85,17 @@ final class OfflineDownloads {
           ),
         );
       } on OfflineFailure catch (failure) {
-        if (failure.problem == OfflineProblem.expired || failure.problem == OfflineProblem.denied) {
+        if (failure.problem == OfflineProblem.expired ||
+            failure.problem == OfflineProblem.denied) {
           retained.remove(entry.binding);
         } else {
-          _publish(DownloadState(entry, DownloadStage.failed, problem: failure.problem));
+          _publish(
+            DownloadState(
+              entry,
+              DownloadStage.failed,
+              problem: failure.problem,
+            ),
+          );
         }
       }
     }
@@ -104,7 +111,8 @@ final class OfflineDownloads {
     if (values.length > 12 ||
         values.map((value) => value.id).toSet().length != values.length ||
         values.any(
-          (value) => value.id.isEmpty ||
+          (value) =>
+              value.id.isEmpty ||
               value.id.length > 200 ||
               value.label.trim().isEmpty ||
               value.label.length > 80 ||
@@ -146,13 +154,21 @@ final class OfflineDownloads {
     }
     _paused.add(binding);
     _cancellations[binding]?.cancel();
-    _publish(DownloadState(state.package, DownloadStage.paused, received: state.received));
+    _publish(
+      DownloadState(
+        state.package,
+        DownloadStage.paused,
+        received: state.received,
+      ),
+    );
   }
 
   Future<void> resume(OfflineBinding binding) async {
     final state = _states[binding];
-    if (!available || state == null ||
-        (state.stage != DownloadStage.paused && state.stage != DownloadStage.failed)) {
+    if (!available ||
+        state == null ||
+        (state.stage != DownloadStage.paused &&
+            state.stage != DownloadStage.failed)) {
       return;
     }
     // A previous paused stream must be fully cancelled before rescheduling.
@@ -170,7 +186,8 @@ final class OfflineDownloads {
   void _start() {
     _worker ??= _run().whenComplete(() {
       _worker = null;
-      if (available && _states.values.any((state) => state.stage == DownloadStage.queued)) {
+      if (available &&
+          _states.values.any((state) => state.stage == DownloadStage.queued)) {
         _start();
       }
     });
@@ -194,7 +211,8 @@ final class OfflineDownloads {
       var received = 0;
       final cancellation = DownloadCancellation();
       _cancellations[binding] = cancellation;
-      bool cancelled() => !available || _paused.contains(binding) || cancellation.cancelled;
+      bool cancelled() =>
+          !available || _paused.contains(binding) || cancellation.cancelled;
       try {
         package = await _verified(binding);
         final verified = await store.verifiedObjects(package, repair: true);
@@ -202,8 +220,11 @@ final class OfflineDownloads {
             .where((object) => verified.contains(object.name))
             .fold(0, (total, object) => total + object.bytes);
         if (cancelled()) throw const OfflineFailure(OfflineProblem.cancelled);
-        _publish(DownloadState(package, DownloadStage.downloading, received: received));
-        if ((await store.usage(refresh: true)) + package.totalBytes - received > store.quotaBytes) {
+        _publish(
+          DownloadState(package, DownloadStage.downloading, received: received),
+        );
+        if ((await store.usage(refresh: true)) + package.totalBytes - received >
+            store.quotaBytes) {
           throw const OfflineFailure(OfflineProblem.quota);
         }
         for (final object in package.objects) {
@@ -221,7 +242,13 @@ final class OfflineDownloads {
           );
           received += object.bytes;
           if (!cancelled()) {
-            _publish(DownloadState(package, DownloadStage.downloading, received: received));
+            _publish(
+              DownloadState(
+                package,
+                DownloadStage.downloading,
+                received: received,
+              ),
+            );
           }
         }
         final finalGrant = await _verified(binding);
@@ -230,18 +257,29 @@ final class OfflineDownloads {
         }
         package = finalGrant;
         if (cancelled()) throw const OfflineFailure(OfflineProblem.cancelled);
-        _publish(DownloadState(package, DownloadStage.complete, received: received));
+        _publish(
+          DownloadState(package, DownloadStage.complete, received: received),
+        );
       } on OfflineFailure catch (failure) {
-        _publish(DownloadState(
-          package,
-          failure.problem == OfflineProblem.cancelled
-              ? DownloadStage.paused
-              : DownloadStage.failed,
-          received: received,
-          problem: failure.problem,
-        ));
+        _publish(
+          DownloadState(
+            package,
+            failure.problem == OfflineProblem.cancelled
+                ? DownloadStage.paused
+                : DownloadStage.failed,
+            received: received,
+            problem: failure.problem,
+          ),
+        );
       } catch (_) {
-        _publish(DownloadState(package, DownloadStage.failed, received: received, problem: OfflineProblem.unavailable));
+        _publish(
+          DownloadState(
+            package,
+            DownloadStage.failed,
+            received: received,
+            problem: OfflineProblem.unavailable,
+          ),
+        );
       } finally {
         _cancellations.remove(binding);
       }
@@ -249,15 +287,18 @@ final class OfflineDownloads {
   }
 
   bool _sameInventory(OfflinePackage a, OfflinePackage b) {
-    if (a.binding != b.binding || a.entry != b.entry ||
+    if (a.binding != b.binding ||
+        a.entry != b.entry ||
         a.objects.length != b.objects.length) {
       return false;
     }
     for (var index = 0; index < a.objects.length; index++) {
       final x = a.objects[index];
       final y = b.objects[index];
-      if (x.name != y.name || x.bytes != y.bytes ||
-          x.digest != y.digest || x.kind != y.kind) {
+      if (x.name != y.name ||
+          x.bytes != y.bytes ||
+          x.digest != y.digest ||
+          x.kind != y.kind) {
         return false;
       }
     }
@@ -266,10 +307,13 @@ final class OfflineDownloads {
 
   Future<void> renew(OfflineBinding binding) async {
     final state = _states[binding];
-    if (_closed || state == null ||
+    if (_closed ||
+        state == null ||
         state.stage == DownloadStage.downloading ||
         state.stage == DownloadStage.queued ||
-        _removing.containsKey(binding)) return;
+        _removing.containsKey(binding)) {
+      return;
+    }
     await authority.renew(binding);
     final package = await _verified(binding);
     if (!_sameInventory(state.package, package)) {
@@ -277,11 +321,15 @@ final class OfflineDownloads {
     }
     if (_removing.containsKey(binding)) return;
     final bytes = await store.verifiedBytes(package);
-    _publish(DownloadState(
-      package,
-      bytes == package.totalBytes ? DownloadStage.complete : DownloadStage.paused,
-      received: bytes,
-    ));
+    _publish(
+      DownloadState(
+        package,
+        bytes == package.totalBytes
+            ? DownloadStage.complete
+            : DownloadStage.paused,
+        received: bytes,
+      ),
+    );
   }
 
   Future<void> remove(OfflineBinding binding) => _remove(binding, revoke: true);
