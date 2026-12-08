@@ -14,7 +14,13 @@ import 'playback_bloc.dart';
 import 'player_controls.dart';
 
 class PlayerPage extends StatefulWidget {
-  const PlayerPage({required this.createBloc, this.embedded = false, this.audio = false, this.onFocus, super.key});
+  const PlayerPage({
+    required this.createBloc,
+    this.embedded = false,
+    this.audio = false,
+    this.onFocus,
+    super.key,
+  });
 
   final bool embedded;
   final bool audio;
@@ -170,7 +176,8 @@ class _PlayerExperienceState extends State<PlayerExperience> {
 
   void _schedule() {
     _hide?.cancel();
-    if (!widget.audio && widget.state.stage == PlaybackStage.ready &&
+    if (!widget.audio &&
+        widget.state.stage == PlaybackStage.ready &&
         widget.state.frame.playing &&
         !widget.state.frame.buffering &&
         !(_deckFocused && _keyboardMode) &&
@@ -279,7 +286,9 @@ class _PlayerExperienceState extends State<PlayerExperience> {
 
   Widget _stage(PlaybackState state) {
     final frame = state.frame;
-    final aspect = widget.audio ? 1.15 : frame.aspectRatio.isFinite && frame.aspectRatio > 0
+    final aspect = widget.audio
+        ? 1.15
+        : frame.aspectRatio.isFinite && frame.aspectRatio > 0
         ? frame.aspectRatio.clamp(0.25, 4).toDouble()
         : 16 / 9;
     return AspectRatio(
@@ -295,7 +304,10 @@ class _PlayerExperienceState extends State<PlayerExperience> {
                 if (widget.audio)
                   DecoratedBox(
                     decoration: const BoxDecoration(
-                      gradient: RadialGradient(colors: [Color(0xFF254E9F), Color(0xFF0C1426)], radius: 1.1),
+                      gradient: RadialGradient(
+                        colors: [Color(0xFF254E9F), Color(0xFF0C1426)],
+                        radius: 1.1,
+                      ),
                     ),
                     child: Center(
                       child: Padding(
@@ -303,11 +315,27 @@ class _PlayerExperienceState extends State<PlayerExperience> {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Gr8Icon(Gr8Glyph.headphones, color: Colors.white, size: 60),
+                            const Gr8Icon(
+                              Gr8Glyph.headphones,
+                              color: Colors.white,
+                              size: 60,
+                            ),
                             const SizedBox(height: 12),
-                            Text(state.title, maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 16)),
+                            Text(
+                              state.title,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 16,
+                              ),
+                            ),
                             const SizedBox(height: 6),
-                            const Text('درس صوتی', style: TextStyle(color: Colors.white60)),
+                            const Text(
+                              'درس صوتی',
+                              style: TextStyle(color: Colors.white60),
+                            ),
                           ],
                         ),
                       ),

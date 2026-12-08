@@ -11,12 +11,17 @@ import '../domain/document.dart';
 import 'reader_bloc.dart';
 
 enum _Paper { light, dark, sepia }
+
 enum _Tool { read, select, ink }
+
 enum _Flow { horizontal, vertical }
 
 const _colors = [
-  Color(0xFFF9D86D), Color(0xFF80D6A4), Color(0xFFF2A5BD),
-  Color(0xFF91AEFF), Color(0xFFF1B183),
+  Color(0xFFF9D86D),
+  Color(0xFF80D6A4),
+  Color(0xFFF2A5BD),
+  Color(0xFF91AEFF),
+  Color(0xFFF1B183),
 ];
 
 /// Owns the authorized reader for the selected lesson. A key change in the
@@ -44,7 +49,8 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.hidden || state == AppLifecycleState.paused ||
+    if (state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.paused ||
         state == AppLifecycleState.detached) {
       unawaited(_bloc.block(DocumentProblem.unavailable));
     }
@@ -88,7 +94,10 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
                   DocumentProblem.corrupt => 'صحت سند تأیید نشد',
                   _ => 'مطالعه متوقف شده است',
                 }),
-                OutlinedButton(onPressed: _retry, child: const Text('بررسی دوباره دسترسی')),
+                OutlinedButton(
+                  onPressed: _retry,
+                  child: const Text('بررسی دوباره دسترسی'),
+                ),
               ],
             ),
           ),
@@ -108,7 +117,12 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
 }
 
 class _ReaderSurface extends StatefulWidget {
-  const _ReaderSurface({required this.state, required this.bloc, this.onFocus, super.key});
+  const _ReaderSurface({
+    required this.state,
+    required this.bloc,
+    this.onFocus,
+    super.key,
+  });
   final ReaderState state;
   final ReaderBloc bloc;
   final VoidCallback? onFocus;
@@ -245,8 +259,12 @@ class _ReaderSurfaceState extends State<_ReaderSurface> {
       isScrollControlled: true,
       builder: (context) => const _NoteEditor(),
     );
-    if (!mounted || bloc.state.stage != ReaderStage.ready ||
-        bloc.state.page != page || value == null || value.trim().isEmpty) return;
+    if (!mounted ||
+        bloc.state.stage != ReaderStage.ready ||
+        bloc.state.page != page ||
+        value == null ||
+        value.trim().isEmpty)
+      return;
     await _mark(MarkKind.note, note: value.trim());
   }
 
@@ -257,8 +275,10 @@ class _ReaderSurfaceState extends State<_ReaderSurface> {
     );
     if (!mounted || hit == null) return;
     await bloc.goTo(hit.page);
-    if (mounted && bloc.state.stage == ReaderStage.ready &&
-        bloc.state.page == hit.page && hit.last < bloc.state.words.length) {
+    if (mounted &&
+        bloc.state.stage == ReaderStage.ready &&
+        bloc.state.page == hit.page &&
+        hit.last < bloc.state.words.length) {
       setState(() {
         _first = hit.first;
         _last = hit.last;
@@ -274,8 +294,11 @@ class _ReaderSurfaceState extends State<_ReaderSurface> {
       isScrollControlled: true,
       builder: (context) => _NoteEditor(initial: mark.note),
     );
-    if (!mounted || bloc.state.stage == ReaderStage.blocked ||
-        value == null || value.trim().isEmpty) return;
+    if (!mounted ||
+        bloc.state.stage == ReaderStage.blocked ||
+        value == null ||
+        value.trim().isEmpty)
+      return;
     await bloc.editNote(mark.id, value);
   }
 
@@ -298,7 +321,10 @@ class _ReaderSurfaceState extends State<_ReaderSurface> {
                 children: [
                   Padding(
                     padding: const EdgeInsets.all(16),
-                    child: Text('فهرست سند', style: Theme.of(context).textTheme.titleLarge),
+                    child: Text(
+                      'فهرست سند',
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
                   ),
                   if (info.chapters.isNotEmpty)
                     SizedBox(
@@ -309,8 +335,14 @@ class _ReaderSurfaceState extends State<_ReaderSurface> {
                         children: [
                           for (final chapter in info.chapters)
                             Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 4),
-                              child: ActionChip(label: Text(chapter.title), onPressed: () => Navigator.pop(context, chapter.page)),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                              ),
+                              child: ActionChip(
+                                label: Text(chapter.title),
+                                onPressed: () =>
+                                    Navigator.pop(context, chapter.page),
+                              ),
                             ),
                         ],
                       ),
@@ -351,7 +383,8 @@ class _ReaderSurfaceState extends State<_ReaderSurface> {
           child: BlocBuilder<ReaderBloc, ReaderState>(
             bloc: bloc,
             builder: (context, value) {
-              if (value.stage == ReaderStage.blocked) return const SizedBox.shrink();
+              if (value.stage == ReaderStage.blocked)
+                return const SizedBox.shrink();
               return _MarksList(
                 marks: value.marks,
                 saving: value.saving,
@@ -376,8 +409,10 @@ class _ReaderSurfaceState extends State<_ReaderSurface> {
     final image = state.image;
     return CallbackShortcuts(
       bindings: {
-        const SingleActivator(LogicalKeyboardKey.arrowLeft): () => _page(state.page + 1),
-        const SingleActivator(LogicalKeyboardKey.arrowRight): () => _page(state.page - 1),
+        const SingleActivator(LogicalKeyboardKey.arrowLeft): () =>
+            _page(state.page + 1),
+        const SingleActivator(LogicalKeyboardKey.arrowRight): () =>
+            _page(state.page - 1),
       },
       child: Focus(
         autofocus: true,
@@ -389,7 +424,10 @@ class _ReaderSurfaceState extends State<_ReaderSurface> {
                 Material(
                   color: theme.colorScheme.surface,
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 3,
+                    ),
                     child: Wrap(
                       spacing: 2,
                       runSpacing: 2,
@@ -398,7 +436,11 @@ class _ReaderSurfaceState extends State<_ReaderSurface> {
                         _icon(Gr8Glyph.search, 'جست‌وجوی متن', _search),
                         _icon(Gr8Glyph.bookOpen, 'فهرست صفحات', _contents),
                         _icon(Gr8Glyph.bookmark, 'نشانک صفحه', () {
-                          final existing = state.marks.where((mark) => mark.page == state.page && mark.kind == MarkKind.bookmark);
+                          final existing = state.marks.where(
+                            (mark) =>
+                                mark.page == state.page &&
+                                mark.kind == MarkKind.bookmark,
+                          );
                           if (existing.isEmpty) {
                             unawaited(bloc.mark(MarkKind.bookmark));
                           } else {
@@ -406,7 +448,11 @@ class _ReaderSurfaceState extends State<_ReaderSurface> {
                           }
                         }),
                         _icon(Gr8Glyph.highlighter, 'انتخاب متن', () {
-                          setState(() => _tool = _tool == _Tool.select ? _Tool.read : _Tool.select);
+                          setState(
+                            () => _tool = _tool == _Tool.select
+                                ? _Tool.read
+                                : _Tool.select,
+                          );
                           _reveal();
                         }),
                         _icon(Gr8Glyph.penLine, 'قلم', () {
@@ -426,18 +472,46 @@ class _ReaderSurfaceState extends State<_ReaderSurface> {
                           }
                         }),
                         _icon(Gr8Glyph.rotateCw, 'جهت ورق زدن', () {
-                          setState(() => _flow = _flow == _Flow.horizontal ? _Flow.vertical : _Flow.horizontal);
-                          ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(_flow == _Flow.horizontal ? 'ورق زدن افقی' : 'ورق زدن عمودی')));
+                          setState(
+                            () => _flow = _flow == _Flow.horizontal
+                                ? _Flow.vertical
+                                : _Flow.horizontal,
+                          );
+                          ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                _flow == _Flow.horizontal
+                                    ? 'ورق زدن افقی'
+                                    : 'ورق زدن عمودی',
+                              ),
+                            ),
+                          );
                         }),
-                        _icon(Gr8Glyph.palette, 'رنگ کاغذ', () => setState(() => _paper = _Paper.values[(_paper.index + 1) % _Paper.values.length])),
-                        if (widget.onFocus != null) _icon(Gr8Glyph.maximize, 'تمرکز مطالعه', widget.onFocus!),
+                        _icon(
+                          Gr8Glyph.palette,
+                          'رنگ کاغذ',
+                          () => setState(
+                            () => _paper =
+                                _Paper.values[(_paper.index + 1) %
+                                    _Paper.values.length],
+                          ),
+                        ),
+                        if (widget.onFocus != null)
+                          _icon(
+                            Gr8Glyph.maximize,
+                            'تمرکز مطالعه',
+                            widget.onFocus!,
+                          ),
                       ],
                     ),
                   ),
                 ),
               if (state.saving) const LinearProgressIndicator(),
               if (state.saveFailed)
-                const Padding(padding: EdgeInsets.all(6), child: Text('ذخیره تأیید نشد؛ دوباره تلاش کنید.')),
+                const Padding(
+                  padding: EdgeInsets.all(6),
+                  child: Text('ذخیره تأیید نشد؛ دوباره تلاش کنید.'),
+                ),
               if (_first != null && _last != null)
                 Material(
                   color: theme.colorScheme.surfaceContainerHighest,
@@ -448,14 +522,27 @@ class _ReaderSurfaceState extends State<_ReaderSurface> {
                       for (final color in MarkColor.values)
                         IconButton(
                           tooltip: 'رنگ ${color.index + 1}',
-                          onPressed: state.saving ? null : () {
-                            setState(() => _color = color);
-                            unawaited(_mark(MarkKind.highlight));
-                          },
-                          icon: CircleAvatar(radius: 9, backgroundColor: _colors[color.index]),
+                          onPressed: state.saving
+                              ? null
+                              : () {
+                                  setState(() => _color = color);
+                                  unawaited(_mark(MarkKind.highlight));
+                                },
+                          icon: CircleAvatar(
+                            radius: 9,
+                            backgroundColor: _colors[color.index],
+                          ),
                         ),
-                      TextButton(onPressed: state.saving ? null : () => unawaited(_mark(MarkKind.underline)), child: const Text('زیرخط')),
-                      TextButton(onPressed: state.saving ? null : _note, child: const Text('یادداشت')),
+                      TextButton(
+                        onPressed: state.saving
+                            ? null
+                            : () => unawaited(_mark(MarkKind.underline)),
+                        child: const Text('زیرخط'),
+                      ),
+                      TextButton(
+                        onPressed: state.saving ? null : _note,
+                        child: const Text('یادداشت'),
+                      ),
                       _icon(Gr8Glyph.x, 'لغو انتخاب', _clearSelection),
                     ],
                   ),
@@ -469,9 +556,15 @@ class _ReaderSurfaceState extends State<_ReaderSurface> {
                         IconButton(
                           tooltip: 'رنگ قلم ${color.index + 1}',
                           onPressed: () => setState(() => _color = color),
-                          icon: CircleAvatar(radius: 8, backgroundColor: _colors[color.index]),
+                          icon: CircleAvatar(
+                            radius: 8,
+                            backgroundColor: _colors[color.index],
+                          ),
                         ),
-                      TextButton(onPressed: _clearSelection, child: const Text('پایان نوشتن')),
+                      TextButton(
+                        onPressed: _clearSelection,
+                        child: const Text('پایان نوشتن'),
+                      ),
                     ],
                   ),
                 ),
@@ -480,7 +573,9 @@ class _ReaderSurfaceState extends State<_ReaderSurface> {
                   children: [
                     Expanded(
                       child: ColoredBox(
-                        color: _paper == _Paper.dark ? const Color(0xFF121722) : theme.colorScheme.surfaceContainerLow,
+                        color: _paper == _Paper.dark
+                            ? const Color(0xFF121722)
+                            : theme.colorScheme.surfaceContainerLow,
                         child: image == null
                             ? const Center(child: CircularProgressIndicator())
                             : _paperView(image),
@@ -502,19 +597,28 @@ class _ReaderSurfaceState extends State<_ReaderSurface> {
               ),
               if (!_hideTools)
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
                   child: Row(
                     children: [
-                      _icon(Gr8Glyph.chevronRight, 'صفحه قبل', state.page > 1 ? () => _page(state.page - 1) : null),
+                      _icon(
+                        Gr8Glyph.chevronRight,
+                        'صفحه قبل',
+                        state.page > 1 ? () => _page(state.page - 1) : null,
+                      ),
                       Expanded(
                         child: Slider(
                           min: 1,
                           max: max(2, state.info!.pages.length).toDouble(),
                           value: _pagePreview ?? state.page.toDouble(),
-                          onChanged: state.info!.pages.length <= 1 || state.saving
+                          onChanged:
+                              state.info!.pages.length <= 1 || state.saving
                               ? null
                               : (value) => setState(() => _pagePreview = value),
-                          onChangeEnd: state.info!.pages.length <= 1 || state.saving
+                          onChangeEnd:
+                              state.info!.pages.length <= 1 || state.saving
                               ? null
                               : (value) {
                                   setState(() => _pagePreview = null);
@@ -522,8 +626,16 @@ class _ReaderSurfaceState extends State<_ReaderSurface> {
                                 },
                         ),
                       ),
-                      Text('${_pagePreview?.round() ?? state.page} / ${state.info!.pages.length}'),
-                      _icon(Gr8Glyph.chevronLeft, 'صفحه بعد', state.page < state.info!.pages.length ? () => _page(state.page + 1) : null),
+                      Text(
+                        '${_pagePreview?.round() ?? state.page} / ${state.info!.pages.length}',
+                      ),
+                      _icon(
+                        Gr8Glyph.chevronLeft,
+                        'صفحه بعد',
+                        state.page < state.info!.pages.length
+                            ? () => _page(state.page + 1)
+                            : null,
+                      ),
                     ],
                   ),
                 ),
@@ -538,28 +650,75 @@ class _ReaderSurfaceState extends State<_ReaderSurface> {
       IconButton(tooltip: label, onPressed: action, icon: Gr8Icon(glyph));
 
   Widget _paperView(ui.Image image) {
-    final selected = _first == null || _last == null ||
-        max(_first!, _last!) >= state.words.length
+    final selected =
+        _first == null ||
+            _last == null ||
+            max(_first!, _last!) >= state.words.length
         ? <PageBox>[]
-        : state.words.sublist(min(_first!, _last!), max(_first!, _last!) + 1).map((word) => word.box).toList();
+        : state.words
+              .sublist(min(_first!, _last!), max(_first!, _last!) + 1)
+              .map((word) => word.box)
+              .toList();
     final marks = state.marks.where((mark) => mark.page == state.page).toList();
     return LayoutBuilder(
       builder: (context, constraints) {
         final ratio = image.width / image.height;
-        final width = min(max(1.0, constraints.maxWidth - 16), max(1.0, constraints.maxHeight - 16) * ratio);
+        final width = min(
+          max(1.0, constraints.maxWidth - 16),
+          max(1.0, constraints.maxHeight - 16) * ratio,
+        );
         final height = width / ratio;
         final size = Size(width, height);
         final paper = switch (_paper) {
           _Paper.light => null,
           _Paper.sepia => const ColorFilter.matrix([
-            0.9, 0.05, 0, 0, 15, 0.05, 0.88, 0, 0, 6, 0, 0.05, 0.78, 0, 0, 0, 0, 0, 1, 0,
+            0.9,
+            0.05,
+            0,
+            0,
+            15,
+            0.05,
+            0.88,
+            0,
+            0,
+            6,
+            0,
+            0.05,
+            0.78,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
           ]),
           _Paper.dark => const ColorFilter.matrix([
-            -0.82, 0, 0, 0, 220, 0, -0.80, 0, 0, 225, 0, 0, -0.76, 0, 235, 0, 0, 0, 1, 0,
+            -0.82,
+            0,
+            0,
+            0,
+            220,
+            0,
+            -0.80,
+            0,
+            0,
+            225,
+            0,
+            0,
+            -0.76,
+            0,
+            235,
+            0,
+            0,
+            0,
+            1,
+            0,
           ]),
         };
         Widget content = _OwnedImage(image: image);
-        if (paper != null) content = ColorFiltered(colorFilter: paper, child: content);
+        if (paper != null)
+          content = ColorFiltered(colorFilter: paper, child: content);
         return InteractiveViewer(
           transformationController: _transform,
           panEnabled: _tool == _Tool.read,
@@ -567,9 +726,13 @@ class _ReaderSurfaceState extends State<_ReaderSurface> {
           minScale: 1,
           maxScale: 5,
           onInteractionEnd: (details) {
-            if (_tool != _Tool.read || _transform.value.getMaxScaleOnAxis() > 1.05) return;
+            if (_tool != _Tool.read ||
+                _transform.value.getMaxScaleOnAxis() > 1.05)
+              return;
             final velocity = details.velocity.pixelsPerSecond;
-            final component = _flow == _Flow.horizontal ? velocity.dx : -velocity.dy;
+            final component = _flow == _Flow.horizontal
+                ? velocity.dx
+                : -velocity.dy;
             final other = _flow == _Flow.horizontal ? velocity.dy : velocity.dx;
             if (component.abs() > 350 && component.abs() > other.abs()) {
               _page(state.page + (component > 0 ? 1 : -1));
@@ -584,42 +747,67 @@ class _ReaderSurfaceState extends State<_ReaderSurface> {
                 behavior: HitTestBehavior.opaque,
                 onTapUp: (details) {
                   _reveal();
-                  if (_tool == _Tool.select) _select(details.localPosition, size, start: true);
+                  if (_tool == _Tool.select)
+                    _select(details.localPosition, size, start: true);
                 },
                 onLongPressStart: (details) {
-                  if (_tool != _Tool.ink) _select(details.localPosition, size, start: true);
+                  if (_tool != _Tool.ink)
+                    _select(details.localPosition, size, start: true);
                 },
                 onLongPressMoveUpdate: (details) {
-                  if (_tool != _Tool.ink) _select(details.localPosition, size, start: false);
-                },
-                onPanStart: _tool == _Tool.read ? null : (details) {
-                  if (_tool == _Tool.ink) {
-                    _ink(details.localPosition, size, start: true);
-                  } else {
-                    _select(details.localPosition, size, start: true);
-                  }
-                },
-                onPanUpdate: _tool == _Tool.read ? null : (details) {
-                  if (_tool == _Tool.ink) {
-                    _ink(details.localPosition, size);
-                  } else {
+                  if (_tool != _Tool.ink)
                     _select(details.localPosition, size, start: false);
-                  }
                 },
-                onPanEnd: _tool == _Tool.ink ? (_) => unawaited(_finishInk()) : null,
+                onPanStart: _tool == _Tool.read
+                    ? null
+                    : (details) {
+                        if (_tool == _Tool.ink) {
+                          _ink(details.localPosition, size, start: true);
+                        } else {
+                          _select(details.localPosition, size, start: true);
+                        }
+                      },
+                onPanUpdate: _tool == _Tool.read
+                    ? null
+                    : (details) {
+                        if (_tool == _Tool.ink) {
+                          _ink(details.localPosition, size);
+                        } else {
+                          _select(details.localPosition, size, start: false);
+                        }
+                      },
+                onPanEnd: _tool == _Tool.ink
+                    ? (_) => unawaited(_finishInk())
+                    : null,
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
                     content,
-                    IgnorePointer(child: CustomPaint(painter: _MarksPainter(marks, selected, _points, _color))),
+                    IgnorePointer(
+                      child: CustomPaint(
+                        painter: _MarksPainter(
+                          marks,
+                          selected,
+                          _points,
+                          _color,
+                        ),
+                      ),
+                    ),
                     Positioned.fill(
                       child: IgnorePointer(
                         child: Center(
                           child: Transform.rotate(
                             angle: -0.35,
-                            child: Text(state.info!.watermark,
-                              maxLines: 1, overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(color: Color(0x52607495), fontSize: 13, fontWeight: FontWeight.w600)),
+                            child: Text(
+                              state.info!.watermark,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Color(0x52607495),
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
                           ),
                         ),
                       ),
@@ -669,7 +857,8 @@ class _OwnedImageState extends State<_OwnedImage> {
   }
 
   @override
-  Widget build(BuildContext context) => RawImage(image: _image, fit: BoxFit.fill);
+  Widget build(BuildContext context) =>
+      RawImage(image: _image, fit: BoxFit.fill);
 }
 
 class _MarksPainter extends CustomPainter {
@@ -681,15 +870,29 @@ class _MarksPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    Rect rect(PageBox box) => Rect.fromLTRB(box.left * size.width, box.top * size.height, box.right * size.width, box.bottom * size.height);
+    Rect rect(PageBox box) => Rect.fromLTRB(
+      box.left * size.width,
+      box.top * size.height,
+      box.right * size.width,
+      box.bottom * size.height,
+    );
     void stroke(List<ReaderPoint> points, Color color) {
       if (points.length < 2) return;
-      final path = Path()..moveTo(points.first.x * size.width, points.first.y * size.height);
+      final path = Path()
+        ..moveTo(points.first.x * size.width, points.first.y * size.height);
       for (final point in points.skip(1)) {
         path.lineTo(point.x * size.width, point.y * size.height);
       }
-      canvas.drawPath(path, Paint()..color = color..style = PaintingStyle.stroke..strokeWidth = 2.2..strokeCap = StrokeCap.round);
+      canvas.drawPath(
+        path,
+        Paint()
+          ..color = color
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.2
+          ..strokeCap = StrokeCap.round,
+      );
     }
+
     for (final mark in marks) {
       final color = _colors[mark.color.index];
       if (mark.kind == MarkKind.ink) {
@@ -698,9 +901,18 @@ class _MarksPainter extends CustomPainter {
         for (final box in mark.boxes) {
           final area = rect(box);
           if (mark.kind == MarkKind.underline) {
-            canvas.drawLine(area.bottomLeft, area.bottomRight, Paint()..color = color..strokeWidth = 2);
+            canvas.drawLine(
+              area.bottomLeft,
+              area.bottomRight,
+              Paint()
+                ..color = color
+                ..strokeWidth = 2,
+            );
           } else {
-            canvas.drawRect(area, Paint()..color = color.withValues(alpha: 0.42));
+            canvas.drawRect(
+              area,
+              Paint()..color = color.withValues(alpha: 0.42),
+            );
           }
         }
       }
@@ -758,7 +970,13 @@ class _PagePreviewState extends State<_PagePreview> {
 }
 
 class _MarksList extends StatelessWidget {
-  const _MarksList({required this.marks, required this.saving, required this.onPage, required this.onRemove, required this.onEdit});
+  const _MarksList({
+    required this.marks,
+    required this.saving,
+    required this.onPage,
+    required this.onRemove,
+    required this.onEdit,
+  });
   final List<ReaderMark> marks;
   final bool saving;
   final ValueChanged<int> onPage;
@@ -769,19 +987,35 @@ class _MarksList extends StatelessWidget {
   Widget build(BuildContext context) => ListView(
     padding: const EdgeInsets.all(12),
     children: [
-      Text('یادداشت‌ها و نشانک‌ها', style: Theme.of(context).textTheme.titleMedium),
-      if (marks.isEmpty) const Padding(padding: EdgeInsets.all(16), child: Text('هنوز نشانه‌ای ثبت نشده است.')),
+      Text(
+        'یادداشت‌ها و نشانک‌ها',
+        style: Theme.of(context).textTheme.titleMedium,
+      ),
+      if (marks.isEmpty)
+        const Padding(
+          padding: EdgeInsets.all(16),
+          child: Text('هنوز نشانه‌ای ثبت نشده است.'),
+        ),
       for (final mark in marks)
         Card(
           child: ListTile(
-            leading: CircleAvatar(radius: 6, backgroundColor: _colors[mark.color.index]),
-            title: Text(mark.note.isNotEmpty ? mark.note : switch (mark.kind) {
-              MarkKind.highlight => 'هایلایت',
-              MarkKind.underline => 'زیرخط',
-              MarkKind.bookmark => 'نشانک',
-              MarkKind.ink => 'دست‌نویس',
-              MarkKind.note => 'یادداشت',
-            }, maxLines: 4, overflow: TextOverflow.ellipsis),
+            leading: CircleAvatar(
+              radius: 6,
+              backgroundColor: _colors[mark.color.index],
+            ),
+            title: Text(
+              mark.note.isNotEmpty
+                  ? mark.note
+                  : switch (mark.kind) {
+                      MarkKind.highlight => 'هایلایت',
+                      MarkKind.underline => 'زیرخط',
+                      MarkKind.bookmark => 'نشانک',
+                      MarkKind.ink => 'دست‌نویس',
+                      MarkKind.note => 'یادداشت',
+                    },
+              maxLines: 4,
+              overflow: TextOverflow.ellipsis,
+            ),
             subtitle: Text('صفحه ${mark.page}'),
             onTap: () => onPage(mark.page),
             trailing: PopupMenuButton<String>(
@@ -796,7 +1030,10 @@ class _MarksList extends StatelessWidget {
               },
               itemBuilder: (_) => [
                 if (mark.kind == MarkKind.note)
-                  const PopupMenuItem(value: 'edit', child: Text('ویرایش یادداشت')),
+                  const PopupMenuItem(
+                    value: 'edit',
+                    child: Text('ویرایش یادداشت'),
+                  ),
                 const PopupMenuItem(value: 'delete', child: Text('حذف نشانه')),
               ],
               icon: const Gr8Icon(Gr8Glyph.ellipsis),
@@ -825,15 +1062,32 @@ class _NoteEditorState extends State<_NoteEditor> {
   @override
   Widget build(BuildContext context) => SafeArea(
     child: Padding(
-      padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + MediaQuery.viewInsetsOf(context).bottom),
+      padding: EdgeInsets.fromLTRB(
+        16,
+        16,
+        16,
+        16 + MediaQuery.viewInsetsOf(context).bottom,
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text('افزودن یادداشت', style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 12),
-          TextField(controller: _controller, autofocus: true, minLines: 3, maxLines: 5, maxLength: 2000, decoration: const InputDecoration(hintText: 'یادداشت خود را بنویسید')),
-          FilledButton(onPressed: () => Navigator.pop(context, _controller.text), child: const Text('ذخیره یادداشت')),
+          TextField(
+            controller: _controller,
+            autofocus: true,
+            minLines: 3,
+            maxLines: 5,
+            maxLength: 2000,
+            decoration: const InputDecoration(
+              hintText: 'یادداشت خود را بنویسید',
+            ),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, _controller.text),
+            child: const Text('ذخیره یادداشت'),
+          ),
         ],
       ),
     ),
@@ -854,9 +1108,16 @@ class _SearchDialogState extends State<_SearchDialog> {
 
   Future<void> _run() async {
     if (_busy || _controller.text.trim().isEmpty) return;
-    setState(() { _busy = true; _result = null; });
+    setState(() {
+      _busy = true;
+      _result = null;
+    });
     final result = await widget.bloc.search(_controller.text);
-    if (mounted) setState(() { _busy = false; _result = result; });
+    if (mounted)
+      setState(() {
+        _busy = false;
+        _result = result;
+      });
   }
 
   @override
@@ -878,17 +1139,33 @@ class _SearchDialogState extends State<_SearchDialog> {
             ? const Center(child: Text('دسترسی متوقف شد'))
             : Column(
                 children: [
-                  TextField(controller: _controller, maxLength: 100, autofocus: true, onSubmitted: (_) => unawaited(_run()), decoration: const InputDecoration(hintText: 'عبارت مورد نظر')),
-                  FilledButton(onPressed: _busy ? null : _run, child: const Text('جست‌وجو')),
+                  TextField(
+                    controller: _controller,
+                    maxLength: 100,
+                    autofocus: true,
+                    onSubmitted: (_) => unawaited(_run()),
+                    decoration: const InputDecoration(
+                      hintText: 'عبارت مورد نظر',
+                    ),
+                  ),
+                  FilledButton(
+                    onPressed: _busy ? null : _run,
+                    child: const Text('جست‌وجو'),
+                  ),
                   if (_busy) const LinearProgressIndicator(),
                   if (_result case final result?)
                     Expanded(
                       child: ListView(
                         children: [
-                          if (!result.complete) const Text('نتایج محدود یا ناقص است.'),
+                          if (!result.complete)
+                            const Text('نتایج محدود یا ناقص است.'),
                           if (result.hits.isEmpty) const Text('متنی یافت نشد.'),
                           for (final hit in result.hits)
-                            ListTile(title: Text(hit.preview), subtitle: Text('صفحه ${hit.page}'), onTap: () => Navigator.pop(context, hit)),
+                            ListTile(
+                              title: Text(hit.preview),
+                              subtitle: Text('صفحه ${hit.page}'),
+                              onTap: () => Navigator.pop(context, hit),
+                            ),
                         ],
                       ),
                     ),

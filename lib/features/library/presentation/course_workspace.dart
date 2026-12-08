@@ -60,53 +60,69 @@ class CourseWorkspacePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => BlocProvider(
     create: (_) => LibraryLoadBloc<LibraryCourseDetail>(
-      () async => LibraryValidation.courseDetail(course, await library.readCourse(course)),
+      () async => LibraryValidation.courseDetail(
+        course,
+        await library.readCourse(course),
+      ),
     )..load(),
-    child: BlocBuilder<LibraryLoadBloc<LibraryCourseDetail>, LibraryLoadState<LibraryCourseDetail>>(
-      builder: (context, state) {
-        final data = state.value;
-        if (state.stage == LibraryStage.ready && data != null &&
-            data.course.access == LibraryAccess.allowed) {
-          return _Workspace(
-            key: ValueKey(course),
-            data: data,
-            initialLesson: initialLesson,
-            library: library,
-            video: video,
-            audio: audio,
-            documents: documents,
-          );
-        }
-        return Scaffold(
-          appBar: AppBar(title: const Text('دوره آموزشی')),
-          body: Center(
-            child: state.stage == LibraryStage.loading
-                ? const CircularProgressIndicator()
-                : Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Gr8Icon(Gr8Glyph.lock, size: 34),
-                        const SizedBox(height: 10),
-                        Text(data?.course.access == LibraryAccess.expired
-                            ? 'دسترسی منقضی شده'
-                            : data?.course.access == LibraryAccess.denied
-                                ? 'دسترسی محدود'
-                                : 'ارتباط با دوره برقرار نیست.'),
-                        OutlinedButton(
-                          onPressed: context.read<LibraryLoadBloc<LibraryCourseDetail>>().load,
-                          child: const Text('تلاش دوباره'),
+    child:
+        BlocBuilder<
+          LibraryLoadBloc<LibraryCourseDetail>,
+          LibraryLoadState<LibraryCourseDetail>
+        >(
+          builder: (context, state) {
+            final data = state.value;
+            if (state.stage == LibraryStage.ready &&
+                data != null &&
+                data.course.access == LibraryAccess.allowed) {
+              return _Workspace(
+                key: ValueKey(course),
+                data: data,
+                initialLesson: initialLesson,
+                library: library,
+                video: video,
+                audio: audio,
+                documents: documents,
+              );
+            }
+            return Scaffold(
+              appBar: AppBar(title: const Text('دوره آموزشی')),
+              body: Center(
+                child: state.stage == LibraryStage.loading
+                    ? const CircularProgressIndicator()
+                    : Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Gr8Icon(Gr8Glyph.lock, size: 34),
+                            const SizedBox(height: 10),
+                            Text(
+                              data?.course.access == LibraryAccess.expired
+                                  ? 'دسترسی منقضی شده'
+                                  : data?.course.access == LibraryAccess.denied
+                                  ? 'دسترسی محدود'
+                                  : 'ارتباط با دوره برقرار نیست.',
+                            ),
+                            OutlinedButton(
+                              onPressed: context
+                                  .read<LibraryLoadBloc<LibraryCourseDetail>>()
+                                  .load,
+                              child: const Text('تلاش دوباره'),
+                            ),
+                            if (data != null)
+                              TextButton(
+                                onPressed: () =>
+                                    context.push<void>('/subscriptions'),
+                                child: const Text('بررسی اشتراک‌ها'),
+                              ),
+                          ],
                         ),
-                        if (data != null)
-                          TextButton(onPressed: () => context.push<void>('/subscriptions'), child: const Text('بررسی اشتراک‌ها')),
-                      ],
-                    ),
-                  ),
-          ),
-        );
-      },
-    ),
+                      ),
+              ),
+            );
+          },
+        ),
   );
 }
 
@@ -155,7 +171,11 @@ class _WorkspaceState extends State<_Workspace> {
 
   void _select(LibraryLesson lesson) {
     if (lesson.access != LibraryAccess.allowed ||
-        !_lessons.any((item) => item.ref == lesson.ref && item.access == LibraryAccess.allowed)) return;
+        !_lessons.any(
+          (item) =>
+              item.ref == lesson.ref && item.access == LibraryAccess.allowed,
+        ))
+      return;
     if (_selected?.ref == lesson.ref) return;
     setState(() {
       _selected = lesson;
@@ -186,7 +206,10 @@ class _WorkspaceState extends State<_Workspace> {
     final index = lessons.indexWhere((lesson) => lesson.ref == _selected?.ref);
     if (index < 0) return null;
     final next = index + delta;
-    if (next < 0 || next >= lessons.length || lessons[next].access != LibraryAccess.allowed) return null;
+    if (next < 0 ||
+        next >= lessons.length ||
+        lessons[next].access != LibraryAccess.allowed)
+      return null;
     return lessons[next];
   }
 
@@ -228,26 +251,44 @@ class _WorkspaceState extends State<_Workspace> {
                     height: 60,
                     child: Row(
                       children: [
-                        IconButton(tooltip: 'بازگشت', onPressed: () => _back(compact), icon: const Gr8Icon(Gr8Glyph.arrowRight)),
+                        IconButton(
+                          tooltip: 'بازگشت',
+                          onPressed: () => _back(compact),
+                          icon: const Gr8Icon(Gr8Glyph.arrowRight),
+                        ),
                         const SizedBox(width: 4),
                         Expanded(
-                          child: Text(selected?.title ?? widget.data.course.title,
-                            maxLines: 1, overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context).textTheme.titleMedium),
+                          child: Text(
+                            selected?.title ?? widget.data.course.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
                         ),
                         if (!compact)
                           IconButton(
                             tooltip: 'به‌روزرسانی دوره',
-                            onPressed: context.read<LibraryLoadBloc<LibraryCourseDetail>>().load,
+                            onPressed: context
+                                .read<LibraryLoadBloc<LibraryCourseDetail>>()
+                                .load,
                             icon: const Gr8Icon(Gr8Glyph.refreshCw),
                           ),
-                        if (BrandThemeControl.maybeOf(context) case final control?)
+                        if (BrandThemeControl.maybeOf(context)
+                            case final control?)
                           IconButton(
                             tooltip: 'تغییر پوسته',
-                            onPressed: () => control.onToggle(Theme.of(context).brightness),
-                            icon: Gr8Icon(BrandThemeControl.toggleGlyph(Theme.of(context).brightness)),
+                            onPressed: () =>
+                                control.onToggle(Theme.of(context).brightness),
+                            icon: Gr8Icon(
+                              BrandThemeControl.toggleGlyph(
+                                Theme.of(context).brightness,
+                              ),
+                            ),
                           ),
-                        const Padding(padding: EdgeInsets.symmetric(horizontal: 12), child: Gr8BrandMark(width: 64)),
+                        const Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 12),
+                          child: Gr8BrandMark(width: 64),
+                        ),
                       ],
                     ),
                   ),
@@ -270,10 +311,18 @@ class _WorkspaceState extends State<_Workspace> {
                     // Keep the content child at the same element position
                     // when the sidebar is hidden or the window is resized.
                     SizedBox(
-                      width: side ? (constraints.maxWidth >= 1200 ? 320 : 270) : 0,
+                      width: side
+                          ? (constraints.maxWidth >= 1200 ? 320 : 270)
+                          : 0,
                       child: side
                           ? DecoratedBox(
-                              decoration: BoxDecoration(border: Border(left: BorderSide(color: colors.outlineVariant))),
+                              decoration: BoxDecoration(
+                                border: Border(
+                                  left: BorderSide(
+                                    color: colors.outlineVariant,
+                                  ),
+                                ),
+                              ),
                               child: _Syllabus(
                                 data: widget.data,
                                 selected: selected?.ref,
@@ -285,10 +334,18 @@ class _WorkspaceState extends State<_Workspace> {
                     ),
                     Expanded(
                       child: showList
-                          ? _Syllabus(data: widget.data, selected: null, onSelect: _select, collapsed: _collapsed)
+                          ? _Syllabus(
+                              data: widget.data,
+                              selected: null,
+                              onSelect: _select,
+                              collapsed: _collapsed,
+                            )
                           : selected == null
-                              ? _welcome()
-                              : KeyedSubtree(key: ValueKey(selected.ref), child: _content(selected)),
+                          ? _welcome()
+                          : KeyedSubtree(
+                              key: ValueKey(selected.ref),
+                              child: _content(selected),
+                            ),
                     ),
                   ],
                 ),
@@ -297,30 +354,45 @@ class _WorkspaceState extends State<_Workspace> {
                 Material(
                   color: colors.surface,
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
                     child: Row(
                       children: [
                         IconButton(
                           tooltip: 'درس قبل',
-                          onPressed: _adjacent(-1) == null ? null : () => _select(_adjacent(-1)!),
+                          onPressed: _adjacent(-1) == null
+                              ? null
+                              : () => _select(_adjacent(-1)!),
                           icon: const Gr8Icon(Gr8Glyph.chevronRight),
                         ),
                         Expanded(
                           child: TextButton.icon(
                             onPressed: _sheet,
                             icon: const Gr8Icon(Gr8Glyph.library),
-                            label: Text(compact ? 'سرفصل‌ها' : widget.data.course.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+                            label: Text(
+                              compact ? 'سرفصل‌ها' : widget.data.course.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
                         ),
-                        if (selected.kind == LessonKind.video && context.read<LearnerFeatures>().offline)
+                        if (selected.kind == LessonKind.video &&
+                            context.read<LearnerFeatures>().offline)
                           IconButton(
                             tooltip: 'دانلود درس',
-                            onPressed: () => context.push<void>('/download-lesson', extra: selected.ref),
+                            onPressed: () => context.push<void>(
+                              '/download-lesson',
+                              extra: selected.ref,
+                            ),
                             icon: const Gr8Icon(Gr8Glyph.download),
                           ),
                         IconButton(
                           tooltip: 'درس بعد',
-                          onPressed: _adjacent(1) == null ? null : () => _select(_adjacent(1)!),
+                          onPressed: _adjacent(1) == null
+                              ? null
+                              : () => _select(_adjacent(1)!),
                           icon: const Gr8Icon(Gr8Glyph.chevronLeft),
                         ),
                       ],
@@ -351,12 +423,19 @@ class _WorkspaceState extends State<_Workspace> {
           children: [
             const Gr8Icon(Gr8Glyph.bookOpen, size: 48),
             const SizedBox(height: 12),
-            Text(widget.data.course.title, style: Theme.of(context).textTheme.headlineSmall, textAlign: TextAlign.center),
+            Text(
+              widget.data.course.title,
+              style: Theme.of(context).textTheme.headlineSmall,
+              textAlign: TextAlign.center,
+            ),
             const SizedBox(height: 6),
             const Text('یک درس را از سرفصل‌ها انتخاب کنید.'),
             if (target != null) ...[
               const SizedBox(height: 16),
-              FilledButton(onPressed: () => _select(target), child: const Text('ادامه یادگیری')),
+              FilledButton(
+                onPressed: () => _select(target),
+                child: const Text('ادامه یادگیری'),
+              ),
             ],
           ],
         ),
@@ -367,12 +446,16 @@ class _WorkspaceState extends State<_Workspace> {
   Widget _content(LibraryLesson lesson) {
     if (lesson.kind == LessonKind.document && widget.documents != null) {
       return ReaderPage(
-        createBloc: () => ReaderBloc(widget.library, widget.documents!, lesson.ref),
+        createBloc: () =>
+            ReaderBloc(widget.library, widget.documents!, lesson.ref),
         onFocus: _toggleFocus,
       );
     }
-    final access = lesson.kind == LessonKind.video ? widget.video
-        : lesson.kind == LessonKind.audio ? widget.audio : null;
+    final access = lesson.kind == LessonKind.video
+        ? widget.video
+        : lesson.kind == LessonKind.audio
+        ? widget.audio
+        : null;
     if (access != null) {
       final audio = lesson.kind == LessonKind.audio;
       return PlayerPage(
@@ -396,9 +479,16 @@ class _WorkspaceState extends State<_Workspace> {
           children: [
             Gr8Icon(lessonGlyph(lesson.kind), size: 36),
             const SizedBox(height: 12),
-            Text(lesson.title, textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleLarge),
+            Text(
+              lesson.title,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
             const SizedBox(height: 6),
-            const Text('نمایش محتوای درس در این نسخه در دسترس نیست.', textAlign: TextAlign.center),
+            const Text(
+              'نمایش محتوای درس در این نسخه در دسترس نیست.',
+              textAlign: TextAlign.center,
+            ),
           ],
         ),
       ),
@@ -458,7 +548,8 @@ class _SyllabusState extends State<_Syllabus> {
                     child: const Gr8Icon(Gr8Glyph.chevronLeft),
                   ),
                   onTap: () => setState(() {
-                    if (!_collapsed.add(section.id)) _collapsed.remove(section.id);
+                    if (!_collapsed.add(section.id))
+                      _collapsed.remove(section.id);
                   }),
                 ),
                 if (!_collapsed.contains(section.id))
@@ -474,15 +565,19 @@ class _SyllabusState extends State<_Syllabus> {
           ),
           const SizedBox(height: 6),
         ],
-        if (widget.data.sections.isEmpty)
-          const Text('سرفصلی در دسترس نیست'),
+        if (widget.data.sections.isEmpty) const Text('سرفصلی در دسترس نیست'),
       ],
     );
   }
 }
 
 class _LessonTile extends StatelessWidget {
-  const _LessonTile({required this.lesson, required this.selected, required this.onSelect, super.key});
+  const _LessonTile({
+    required this.lesson,
+    required this.selected,
+    required this.onSelect,
+    super.key,
+  });
   final LibraryLesson lesson;
   final bool selected;
   final VoidCallback onSelect;
@@ -500,15 +595,19 @@ class _LessonTile extends StatelessWidget {
         selectedTileColor: colors.primaryContainer,
         leading: Gr8Icon(allowed ? lessonGlyph(lesson.kind) : Gr8Glyph.lock),
         title: Text(lesson.title, maxLines: 2, overflow: TextOverflow.ellipsis),
-        subtitle: Text([
-          lessonKindLabel(lesson.kind),
-          if (lesson.durationSeconds != null)
-            '${(lesson.durationSeconds! / 60).ceil()} دقیقه',
-          if (!allowed) 'دسترسی محدود',
-        ].join(' · ')),
+        subtitle: Text(
+          [
+            lessonKindLabel(lesson.kind),
+            if (lesson.durationSeconds != null)
+              '${(lesson.durationSeconds! / 60).ceil()} دقیقه',
+            if (!allowed) 'دسترسی محدود',
+          ].join(' · '),
+        ),
         trailing: lesson.completed == true
             ? Gr8Icon(Gr8Glyph.check, color: colors.primary)
-            : selected ? Gr8Icon(Gr8Glyph.chevronLeft, color: colors.primary) : null,
+            : selected
+            ? Gr8Icon(Gr8Glyph.chevronLeft, color: colors.primary)
+            : null,
         enabled: allowed,
         onTap: allowed ? onSelect : null,
       ),

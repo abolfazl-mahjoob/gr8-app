@@ -49,7 +49,9 @@ GoRouter createRouter(
   DocumentAccess? documents,
   OfflineDownloads? offline,
 }) {
-  final workspace = features.library && (playback != null || audio != null || documents != null);
+  final workspace =
+      features.library &&
+      (playback != null || audio != null || documents != null);
   return GoRouter(
     refreshListenable: refresh,
     redirect: (context, state) {
@@ -176,7 +178,10 @@ GoRouter createRouter(
                 audio: audio,
                 documents: documents,
               )
-            : LibraryCoursePage(source: library, course: state.extra as CourseRef),
+            : LibraryCoursePage(
+                source: library,
+                course: state.extra as CourseRef,
+              ),
       ),
       GoRoute(
         path: '/library-lesson',

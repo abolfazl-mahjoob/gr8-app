@@ -102,33 +102,120 @@ class _LucidePainter extends CustomPainter {
     switch (glyph) {
       case Gr8Glyph.fileText:
         canvas.drawPath(
-          Path()..moveTo(14, 2)..lineTo(6, 2)..quadraticBezierTo(4, 2, 4, 4)..lineTo(4, 20)..quadraticBezierTo(4, 22, 6, 22)..lineTo(18, 22)..quadraticBezierTo(20, 22, 20, 20)..lineTo(20, 8)..close(),
+          Path()
+            ..moveTo(14, 2)
+            ..lineTo(6, 2)
+            ..quadraticBezierTo(4, 2, 4, 4)
+            ..lineTo(4, 20)
+            ..quadraticBezierTo(4, 22, 6, 22)
+            ..lineTo(18, 22)
+            ..quadraticBezierTo(20, 22, 20, 20)
+            ..lineTo(20, 8)
+            ..close(),
           paint,
         );
-        canvas.drawPath(Path()..moveTo(14, 2)..lineTo(14, 8)..lineTo(20, 8), paint);
+        canvas.drawPath(
+          Path()
+            ..moveTo(14, 2)
+            ..lineTo(14, 8)
+            ..lineTo(20, 8),
+          paint,
+        );
         canvas.drawLine(const Offset(8, 12), const Offset(16, 12), paint);
         canvas.drawLine(const Offset(8, 16), const Offset(16, 16), paint);
       case Gr8Glyph.headphones:
-        canvas.drawPath(Path()..moveTo(3, 14)..lineTo(3, 12)..arcTo(const Rect.fromLTWH(3, 3, 18, 18), 3.14159265, 3.14159265, false)..lineTo(21, 14), paint);
+        canvas.drawPath(
+          Path()
+            ..moveTo(3, 14)
+            ..lineTo(3, 12)
+            ..arcTo(
+              const Rect.fromLTWH(3, 3, 18, 18),
+              3.14159265,
+              3.14159265,
+              false,
+            )
+            ..lineTo(21, 14),
+          paint,
+        );
         for (final x in [3.0, 17.0]) {
-          canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(x, 12, 4, 8), const Radius.circular(2)), paint);
+          canvas.drawRRect(
+            RRect.fromRectAndRadius(
+              Rect.fromLTWH(x, 12, 4, 8),
+              const Radius.circular(2),
+            ),
+            paint,
+          );
         }
       case Gr8Glyph.bookmark:
-        canvas.drawPath(Path()..moveTo(6, 4)..quadraticBezierTo(6, 3, 8, 3)..lineTo(16, 3)..quadraticBezierTo(18, 3, 18, 4)..lineTo(18, 21)..lineTo(12, 17)..lineTo(6, 21)..close(), paint);
+        canvas.drawPath(
+          Path()
+            ..moveTo(6, 4)
+            ..quadraticBezierTo(6, 3, 8, 3)
+            ..lineTo(16, 3)
+            ..quadraticBezierTo(18, 3, 18, 4)
+            ..lineTo(18, 21)
+            ..lineTo(12, 17)
+            ..lineTo(6, 21)
+            ..close(),
+          paint,
+        );
       case Gr8Glyph.highlighter:
-        canvas.drawPath(Path()..moveTo(4, 13)..lineTo(15, 2)..lineTo(22, 9)..lineTo(11, 20)..lineTo(4, 13)..close(), paint);
-        canvas.drawPath(Path()..moveTo(5, 14)..lineTo(2, 19)..lineTo(5, 22)..lineTo(10, 19), paint);
+        canvas.drawPath(
+          Path()
+            ..moveTo(4, 13)
+            ..lineTo(15, 2)
+            ..lineTo(22, 9)
+            ..lineTo(11, 20)
+            ..lineTo(4, 13)
+            ..close(),
+          paint,
+        );
+        canvas.drawPath(
+          Path()
+            ..moveTo(5, 14)
+            ..lineTo(2, 19)
+            ..lineTo(5, 22)
+            ..lineTo(10, 19),
+          paint,
+        );
       case Gr8Glyph.penLine:
-        canvas.drawPath(Path()..moveTo(4, 16)..lineTo(17, 3)..lineTo(21, 7)..lineTo(8, 20)..lineTo(3, 21)..close(), paint);
+        canvas.drawPath(
+          Path()
+            ..moveTo(4, 16)
+            ..lineTo(17, 3)
+            ..lineTo(21, 7)
+            ..lineTo(8, 20)
+            ..lineTo(3, 21)
+            ..close(),
+          paint,
+        );
         canvas.drawLine(const Offset(15, 5), const Offset(19, 9), paint);
         canvas.drawLine(const Offset(12, 21), const Offset(22, 21), paint);
       case Gr8Glyph.note:
-        canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(3, 3, 18, 15), const Radius.circular(2)), paint);
-        canvas.drawPath(Path()..moveTo(7, 18)..lineTo(7, 22)..lineTo(12, 18), paint);
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            const Rect.fromLTWH(3, 3, 18, 15),
+            const Radius.circular(2),
+          ),
+          paint,
+        );
+        canvas.drawPath(
+          Path()
+            ..moveTo(7, 18)
+            ..lineTo(7, 22)
+            ..lineTo(12, 18),
+          paint,
+        );
         canvas.drawLine(const Offset(7, 8), const Offset(17, 8), paint);
         canvas.drawLine(const Offset(7, 12), const Offset(14, 12), paint);
       case Gr8Glyph.chevronRight:
-        canvas.drawPath(Path()..moveTo(9, 6)..lineTo(15, 12)..lineTo(9, 18), paint);
+        canvas.drawPath(
+          Path()
+            ..moveTo(9, 6)
+            ..lineTo(15, 12)
+            ..lineTo(9, 18),
+          paint,
+        );
       case Gr8Glyph.download:
         canvas.drawPath(
           Path()

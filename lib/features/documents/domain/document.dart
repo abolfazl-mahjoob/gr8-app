@@ -11,8 +11,14 @@ final class DocumentFailure implements Exception {
 /// Coordinates use the top-left origin of the rendered immutable page.
 final class PageBox {
   PageBox(this.left, this.top, this.right, this.bottom) {
-    if (![left, top, right, bottom].every((v) => v.isFinite && v >= 0 && v <= 1) ||
-        right <= left || bottom <= top) {
+    if (![
+          left,
+          top,
+          right,
+          bottom,
+        ].every((v) => v.isFinite && v >= 0 && v <= 1) ||
+        right <= left ||
+        bottom <= top) {
       throw const DocumentFailure(DocumentProblem.corrupt);
     }
   }
@@ -44,8 +50,12 @@ final class DocumentPageRef {
     required this.bytes,
     required this.digest,
   }) {
-    if (number < 1 || width < 1 || height < 1 ||
-        width * height > 20000000 || bytes < 24 || bytes > 32 * 1024 * 1024 ||
+    if (number < 1 ||
+        width < 1 ||
+        height < 1 ||
+        width * height > 20000000 ||
+        bytes < 24 ||
+        bytes > 32 * 1024 * 1024 ||
         !RegExp(r'^[0-9a-f]{64}$').hasMatch(digest)) {
       throw const DocumentFailure(DocumentProblem.corrupt);
     }
@@ -73,10 +83,13 @@ final class DocumentInfo {
     Iterable<DocumentChapter> chapters = const [],
   }) : pages = List.unmodifiable(pages),
        chapters = List.unmodifiable(chapters) {
-    if (revision.trim().isEmpty || revision.length > 200 ||
-        watermark.trim().isEmpty || watermark.runes.length > 100 ||
+    if (revision.trim().isEmpty ||
+        revision.length > 200 ||
+        watermark.trim().isEmpty ||
+        watermark.runes.length > 100 ||
         watermark.runes.any((rune) => rune < 32 || rune == 127) ||
-        this.pages.isEmpty || this.pages.length > 300 ||
+        this.pages.isEmpty ||
+        this.pages.length > 300 ||
         this.chapters.length > 300) {
       throw const DocumentFailure(DocumentProblem.corrupt);
     }
@@ -85,9 +98,13 @@ final class DocumentInfo {
         throw const DocumentFailure(DocumentProblem.corrupt);
       }
     }
-    if (this.chapters.any((chapter) =>
-        chapter.title.trim().isEmpty || chapter.title.length > 300 ||
-        chapter.page < 1 || chapter.page > this.pages.length)) {
+    if (this.chapters.any(
+      (chapter) =>
+          chapter.title.trim().isEmpty ||
+          chapter.title.length > 300 ||
+          chapter.page < 1 ||
+          chapter.page > this.pages.length,
+    )) {
       throw const DocumentFailure(DocumentProblem.corrupt);
     }
   }
@@ -100,6 +117,7 @@ final class DocumentInfo {
 }
 
 enum MarkKind { highlight, underline, note, bookmark, ink }
+
 enum MarkColor { yellow, green, rose, blue, orange }
 
 final class ReaderPoint {
@@ -128,16 +146,21 @@ final class ReaderMark {
   }) : boxes = List.unmodifiable(boxes),
        points = List.unmodifiable(points) {
     if (!RegExp(r'^[A-Za-z0-9_-]{1,128}$').hasMatch(id) ||
-        page < 1 || note.runes.length > 2000 ||
-        this.boxes.length > 500 || this.points.length > 2000 ||
+        page < 1 ||
+        note.runes.length > 2000 ||
+        this.boxes.length > 500 ||
+        this.points.length > 2000 ||
         ((firstWord == null) != (lastWord == null)) ||
-        (firstWord != null && (firstWord! < 0 || lastWord! < firstWord! ||
-            lastWord! - firstWord! >= 500)) ||
+        (firstWord != null &&
+            (firstWord! < 0 ||
+                lastWord! < firstWord! ||
+                lastWord! - firstWord! >= 500)) ||
         ((kind == MarkKind.highlight || kind == MarkKind.underline) &&
             (firstWord == null || this.boxes.isEmpty)) ||
         (kind == MarkKind.ink && this.points.length < 2) ||
         (kind != MarkKind.ink && this.points.isNotEmpty) ||
-        (kind == MarkKind.bookmark && (firstWord != null || this.boxes.isNotEmpty)) ||
+        (kind == MarkKind.bookmark &&
+            (firstWord != null || this.boxes.isNotEmpty)) ||
         (kind == MarkKind.note && note.trim().isEmpty)) {
       throw const DocumentFailure(DocumentProblem.corrupt);
     }

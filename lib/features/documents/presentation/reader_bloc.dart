@@ -12,7 +12,8 @@ import '../domain/document.dart';
 enum ReaderStage { loading, ready, blocked }
 
 final class ReaderState {
-  const ReaderState(this.stage, {
+  const ReaderState(
+    this.stage, {
     this.info,
     this.page = 1,
     this.image,
@@ -59,7 +60,9 @@ final class ReaderBloc extends Cubit<ReaderState> {
   Future<void> _loads = Future<void>.value();
   Future<void> _previews = Future<void>.value();
 
-  bool get _valid => !_terminal && _source != null &&
+  bool get _valid =>
+      !_terminal &&
+      _source != null &&
       DateTime.now().isBefore(_source!.expiresAt);
 
   Future<void> start() async {
@@ -67,13 +70,17 @@ final class ReaderBloc extends Cubit<ReaderState> {
     _started = true;
     try {
       final detail = LibraryValidation.lessonDetail(
-        _lesson, await _library.readLesson(_lesson),
+        _lesson,
+        await _library.readLesson(_lesson),
       );
       if (_terminal) return;
       if (detail.access != LibraryAccess.allowed ||
           detail.lesson?.kind != LessonKind.document) {
-        throw DocumentFailure(detail.access == LibraryAccess.expired
-            ? DocumentProblem.expired : DocumentProblem.denied);
+        throw DocumentFailure(
+          detail.access == LibraryAccess.expired
+              ? DocumentProblem.expired
+              : DocumentProblem.denied,
+        );
       }
       final source = await _access.authorize(_lesson);
       if (_terminal) {
@@ -90,11 +97,17 @@ final class ReaderBloc extends Cubit<ReaderState> {
         onError: (Object _) => unawaited(block(DocumentProblem.unavailable)),
         onDone: () => unawaited(block(DocumentProblem.unavailable)),
       );
-      _timer = Timer.periodic(const Duration(seconds: 1), (_) => unawaited(_tick()));
-      final snapshot = await source.readSnapshot().timeout(const Duration(seconds: 15));
+      _timer = Timer.periodic(
+        const Duration(seconds: 1),
+        (_) => unawaited(_tick()),
+      );
+      final snapshot = await source.readSnapshot().timeout(
+        const Duration(seconds: 15),
+      );
       if (!_valid) return;
       if (snapshot.marks.length > 2000 ||
-          snapshot.marks.map((mark) => mark.id).toSet().length != snapshot.marks.length ||
+          snapshot.marks.map((mark) => mark.id).toSet().length !=
+              snapshot.marks.length ||
           snapshot.marks.any((mark) => mark.page > _info!.pages.length)) {
         throw const DocumentFailure(DocumentProblem.corrupt);
       }
@@ -115,16 +128,27 @@ final class ReaderBloc extends Cubit<ReaderState> {
 
   void _emit({bool saveFailed = false}) {
     if (!_valid || isClosed) return;
-    emit(ReaderState(
-      _image == null ? ReaderStage.loading : ReaderStage.ready,
-      info: _info, page: _page, image: _image, words: _words,
-      marks: _marks, saving: _saving, saveFailed: saveFailed,
-    ));
+    emit(
+      ReaderState(
+        _image == null ? ReaderStage.loading : ReaderStage.ready,
+        info: _info,
+        page: _page,
+        image: _image,
+        words: _words,
+        marks: _marks,
+        saving: _saving,
+        saveFailed: saveFailed,
+      ),
+    );
   }
 
   Future<void> goTo(int page) async {
-    if (!_valid || _saving || page < 1 || page > _info!.pages.length ||
-        (page == _page && _image != null)) return;
+    if (!_valid ||
+        _saving ||
+        page < 1 ||
+        page > _info!.pages.length ||
+        (page == _page && _image != null))
+      return;
     final revision = ++_revision;
     _page = page;
     final old = _image;
@@ -142,10 +166,13 @@ final class ReaderBloc extends Cubit<ReaderState> {
     ui.Image? decoded;
     try {
       final source = _source!;
-      final words = await source.readWords(page).timeout(const Duration(seconds: 15));
+      final words = await source
+          .readWords(page)
+          .timeout(const Duration(seconds: 15));
       if (!_valid || revision != _revision) return;
       if (words.length > 12000 ||
-          words.fold<int>(0, (total, word) => total + word.text.length) > 160000) {
+          words.fold<int>(0, (total, word) => total + word.text.length) >
+              160000) {
         throw const DocumentFailure(DocumentProblem.corrupt);
       }
       decoded = await readDocumentImage(source, _info!.pages[page - 1]);
@@ -184,14 +211,18 @@ final class ReaderBloc extends Cubit<ReaderState> {
     }
     final source = _source!;
     final previous = source.expiresAt;
-    if (_renewing || previous.difference(DateTime.now()) > const Duration(seconds: 60)) return;
+    if (_renewing ||
+        previous.difference(DateTime.now()) > const Duration(seconds: 60))
+      return;
     _renewing = true;
     try {
       await source.renew().timeout(const Duration(seconds: 15));
       if (!_terminal &&
-          (!_valid || !source.expiresAt.isAfter(previous) ||
-          source.info.lesson != _lesson || source.info.revision != _info!.revision ||
-          source.info.watermark != _info!.watermark)) {
+          (!_valid ||
+              !source.expiresAt.isAfter(previous) ||
+              source.info.lesson != _lesson ||
+              source.info.revision != _info!.revision ||
+              source.info.watermark != _info!.watermark)) {
         await block(DocumentProblem.expired);
       }
     } catch (_) {
@@ -203,10 +234,14 @@ final class ReaderBloc extends Cubit<ReaderState> {
 
   String _id() {
     final random = Random.secure();
-    return List.generate(16, (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0')).join();
+    return List.generate(
+      16,
+      (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0'),
+    ).join();
   }
 
-  Future<void> mark(MarkKind kind, {
+  Future<void> mark(
+    MarkKind kind, {
     MarkColor color = MarkColor.yellow,
     int? first,
     int? last,
@@ -217,13 +252,22 @@ final class ReaderBloc extends Cubit<ReaderState> {
     final page = _page;
     final begin = first == null || last == null ? null : min(first, last);
     final end = first == null || last == null ? null : max(first, last);
-    if (begin != null && (begin < 0 || end! >= _words.length || end - begin >= 500)) return;
+    if (begin != null &&
+        (begin < 0 || end! >= _words.length || end - begin >= 500))
+      return;
     if (kind == MarkKind.note && note.trim().isEmpty) return;
     if (kind == MarkKind.ink && points.length < 2) return;
     final mark = ReaderMark(
-      id: _id(), page: page, kind: kind, color: color,
-      firstWord: begin, lastWord: end, note: note,
-      boxes: begin == null ? const [] : _words.sublist(begin, end! + 1).map((word) => word.box),
+      id: _id(),
+      page: page,
+      kind: kind,
+      color: color,
+      firstWord: begin,
+      lastWord: end,
+      note: note,
+      boxes: begin == null
+          ? const []
+          : _words.sublist(begin, end! + 1).map((word) => word.box),
       points: points,
     );
     await _mutate(
@@ -236,8 +280,11 @@ final class ReaderBloc extends Cubit<ReaderState> {
     ++_searchRevision;
   }
 
-  String _normalized(String value) => value.toLowerCase()
-      .replaceAll('ي', 'ی').replaceAll('ك', 'ک').replaceAll('‌', '');
+  String _normalized(String value) => value
+      .toLowerCase()
+      .replaceAll('ي', 'ی')
+      .replaceAll('ك', 'ک')
+      .replaceAll('‌', '');
 
   Future<ReaderSearchResult> search(String query) async {
     final needle = _normalized(query.trim());
@@ -250,7 +297,8 @@ final class ReaderBloc extends Cubit<ReaderState> {
     final count = _info!.pages.length;
     final source = _source!;
     for (var page = 1; page <= count; page++) {
-      if (!_valid || revision != _searchRevision ||
+      if (!_valid ||
+          revision != _searchRevision ||
           clock.elapsed > const Duration(seconds: 30)) {
         return ReaderSearchResult(hits, complete: false);
       }
@@ -263,7 +311,8 @@ final class ReaderBloc extends Cubit<ReaderState> {
           return ReaderSearchResult(const [], complete: false);
         }
         if (words.length > 12000 ||
-            words.fold<int>(0, (total, word) => total + word.text.length) > 160000) {
+            words.fold<int>(0, (total, word) => total + word.text.length) >
+                160000) {
           throw const DocumentFailure(DocumentProblem.corrupt);
         }
       } on DocumentFailure catch (failure) {
@@ -274,7 +323,11 @@ final class ReaderBloc extends Cubit<ReaderState> {
       }
       for (var first = 0; first < words.length; first++) {
         var text = '';
-        for (var last = first; last < words.length && last < first + 12; last++) {
+        for (
+          var last = first;
+          last < words.length && last < first + 12;
+          last++
+        ) {
           text = last == first ? words[last].text : '$text ${words[last].text}';
           if (_normalized(text).contains(needle)) {
             hits.add(ReaderHit(page, first, last, text));
@@ -294,12 +347,15 @@ final class ReaderBloc extends Cubit<ReaderState> {
   /// parallel full-size page downloads; disposed tiles are skipped.
   Future<ui.Image?> preview(int page, bool Function() active) {
     final operation = _previews.then<ui.Image?>((_) async {
-      if (!_valid || !active() || page < 1 || page > _info!.pages.length) return null;
+      if (!_valid || !active() || page < 1 || page > _info!.pages.length)
+        return null;
       if (_page == page && _image != null) return _image!.clone();
       ui.Image? image;
       try {
         image = await readDocumentImage(
-          _source!, _info!.pages[page - 1], thumbnailWidth: 112,
+          _source!,
+          _info!.pages[page - 1],
+          thumbnailWidth: 112,
         );
         if (!_valid || !active()) {
           image.dispose();
@@ -319,23 +375,35 @@ final class ReaderBloc extends Cubit<ReaderState> {
         return null;
       }
     });
-    _previews = operation.then<void>((_) {}, onError: (Object _, StackTrace _) {});
+    _previews = operation.then<void>(
+      (_) {},
+      onError: (Object _, StackTrace _) {},
+    );
     return operation;
   }
 
   Future<void> editNote(String id, String note) async {
     if (note.trim().isEmpty || note.runes.length > 2000) return;
-    final existing = _marks.where((mark) => mark.id == id && mark.kind == MarkKind.note);
+    final existing = _marks.where(
+      (mark) => mark.id == id && mark.kind == MarkKind.note,
+    );
     if (existing.isEmpty) return;
     final old = existing.single;
     final updated = ReaderMark(
-      id: old.id, page: old.page, kind: old.kind, color: old.color,
-      firstWord: old.firstWord, lastWord: old.lastWord,
-      boxes: old.boxes, note: note.trim(),
+      id: old.id,
+      page: old.page,
+      kind: old.kind,
+      color: old.color,
+      firstWord: old.firstWord,
+      lastWord: old.lastWord,
+      boxes: old.boxes,
+      note: note.trim(),
     );
     await _mutate(
       () => _source!.putMark(updated),
-      () => _marks = List.unmodifiable(_marks.map((mark) => mark.id == id ? updated : mark)),
+      () => _marks = List.unmodifiable(
+        _marks.map((mark) => mark.id == id ? updated : mark),
+      ),
     );
   }
 
@@ -347,7 +415,10 @@ final class ReaderBloc extends Cubit<ReaderState> {
     );
   }
 
-  Future<void> _mutate(Future<void> Function() write, void Function() commit) async {
+  Future<void> _mutate(
+    Future<void> Function() write,
+    void Function() commit,
+  ) async {
     if (!_valid || _saving || _image == null) return;
     _saving = true;
     _emit();
