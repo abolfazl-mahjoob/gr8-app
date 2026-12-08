@@ -182,3 +182,18 @@ abstract interface class AuthorizedDocument {
   Future<void> renew();
   Future<void> close();
 }
+
+final class ReaderHit {
+  const ReaderHit(this.page, this.first, this.last, this.preview);
+  final int page;
+  final int first;
+  final int last;
+  final String preview;
+}
+
+final class ReaderSearchResult {
+  ReaderSearchResult(Iterable<ReaderHit> hits, {required this.complete})
+    : hits = List.unmodifiable(hits);
+  final List<ReaderHit> hits;
+  final bool complete;
+}

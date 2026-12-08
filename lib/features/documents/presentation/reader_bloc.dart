@@ -47,6 +47,7 @@ final class ReaderBloc extends Cubit<ReaderState> {
   List<PageWord> _words = const [];
   int _page = 1;
   int _revision = 0;
+  int _searchRevision = 0;
   bool _terminal = false;
   bool _started = false;
   bool _saving = false;
@@ -207,6 +208,8 @@ final class ReaderBloc extends Cubit<ReaderState> {
     final begin = first == null || last == null ? null : min(first, last);
     final end = first == null || last == null ? null : max(first, last);
     if (begin != null && (begin < 0 || end! >= _words.length || end - begin >= 500)) return;
+    if (kind == MarkKind.note && note.trim().isEmpty) return;
+    if (kind == MarkKind.ink && points.length < 2) return;
     final mark = ReaderMark(
       id: _id(), page: page, kind: kind, color: color,
       firstWord: begin, lastWord: end, note: note,
@@ -217,6 +220,59 @@ final class ReaderBloc extends Cubit<ReaderState> {
       () => _source!.putMark(mark),
       () => _marks = List.unmodifiable([..._marks, mark]),
     );
+  }
+
+  void cancelSearch() => ++_searchRevision;
+
+  Future<ReaderSearchResult> search(String query) async {
+    final needle = query.trim().toLowerCase();
+    if (!_valid || needle.isEmpty || needle.length > 100) {
+      return ReaderSearchResult(const [], complete: false);
+    }
+    final revision = ++_searchRevision;
+    final hits = <ReaderHit>[];
+    final clock = Stopwatch()..start();
+    final count = _info!.pages.length;
+    final source = _source!;
+    for (var page = 1; page <= count; page++) {
+      if (!_valid || revision != _searchRevision ||
+          clock.elapsed > const Duration(seconds: 30)) {
+        return ReaderSearchResult(hits, complete: false);
+      }
+      final List<PageWord> words;
+      try {
+        words = page == _page && _image != null
+            ? _words
+            : await source.readWords(page).timeout(const Duration(seconds: 5));
+        if (!_valid || revision != _searchRevision) {
+          return ReaderSearchResult(const [], complete: false);
+        }
+        if (words.length > 12000 ||
+            words.fold<int>(0, (total, word) => total + word.text.length) > 160000) {
+          throw const DocumentFailure(DocumentProblem.corrupt);
+        }
+      } on DocumentFailure catch (failure) {
+        await block(failure.problem);
+        return ReaderSearchResult(const [], complete: false);
+      } catch (_) {
+        return ReaderSearchResult(hits, complete: false);
+      }
+      for (var first = 0; first < words.length; first++) {
+        var text = '';
+        for (var last = first; last < words.length && last < first + 12; last++) {
+          text = last == first ? words[last].text : '$text ${words[last].text}';
+          if (text.toLowerCase().contains(needle)) {
+            hits.add(ReaderHit(page, first, last, text));
+            break;
+          }
+          if (text.length >= needle.length + 256) break;
+        }
+        if (hits.length >= 100) {
+          return ReaderSearchResult(hits, complete: false);
+        }
+      }
+    }
+    return ReaderSearchResult(hits, complete: true);
   }
 
   Future<void> remove(String id) async {
@@ -256,6 +312,7 @@ final class ReaderBloc extends Cubit<ReaderState> {
     if (!_terminal) {
       _terminal = true;
       ++_revision;
+      ++_searchRevision;
       if (!isClosed) emit(ReaderState(ReaderStage.blocked, problem: problem));
       _image?.dispose();
       _image = null;
