@@ -16,6 +16,7 @@ import '../../learning/presentation/learning_bloc.dart';
 import '../../documents/domain/document.dart';
 import '../../documents/presentation/reader_bloc.dart';
 import '../../documents/presentation/reader_page.dart';
+import '../../live/presentation/live_page.dart';
 import '../../player/data/media_kit_engine.dart';
 import '../../player/domain/video_playback.dart';
 import '../../player/presentation/playback_bloc.dart';
@@ -30,6 +31,7 @@ Gr8Glyph lessonGlyph(LessonKind kind) => switch (kind) {
   LessonKind.document => Gr8Glyph.fileText,
   LessonKind.text => Gr8Glyph.bookOpen,
   LessonKind.assessment => Gr8Glyph.note,
+  LessonKind.live => Gr8Glyph.monitorSmartphone,
   LessonKind.other => Gr8Glyph.library,
 };
 
@@ -39,6 +41,7 @@ String lessonKindLabel(LessonKind kind) => switch (kind) {
   LessonKind.document => 'سند',
   LessonKind.text => 'متن',
   LessonKind.assessment => 'ارزیابی',
+  LessonKind.live => 'کلاس زنده',
   LessonKind.other => 'درس',
 };
 
@@ -54,6 +57,7 @@ class CourseWorkspacePage extends StatelessWidget {
     this.documents,
     this.learning,
     this.assessment,
+    this.live,
     super.key,
   });
 
@@ -65,6 +69,7 @@ class CourseWorkspacePage extends StatelessWidget {
   final DocumentAccess? documents;
   final LearningAccess? learning;
   final AssessmentAccess? assessment;
+  final LiveClient? live;
 
   @override
   Widget build(BuildContext context) => BlocProvider(
@@ -94,6 +99,7 @@ class CourseWorkspacePage extends StatelessWidget {
                 documents: documents,
                 learning: learning,
                 assessment: assessment,
+                live: live,
               );
             }
             return Scaffold(
@@ -147,6 +153,7 @@ class _Workspace extends StatefulWidget {
     this.documents,
     this.learning,
     this.assessment,
+    this.live,
     super.key,
   });
   final LibraryCourseDetail data;
@@ -157,6 +164,7 @@ class _Workspace extends StatefulWidget {
   final DocumentAccess? documents;
   final LearningAccess? learning;
   final AssessmentAccess? assessment;
+  final LiveClient? live;
 
   @override
   State<_Workspace> createState() => _WorkspaceState();
@@ -308,7 +316,9 @@ class _WorkspaceState extends State<_Workspace> with WidgetsBindingObserver {
     builder: (context, constraints) {
       final compact = constraints.maxWidth < 850;
       final selected = _selected;
-      final side = !compact && !_focus;
+      final liveSelected =
+          selected?.kind == LessonKind.live && widget.live != null;
+      final side = !compact && !_focus && !liveSelected;
       final showList = compact && selected == null;
       final colors = Theme.of(context).colorScheme;
       return Scaffold(
@@ -427,7 +437,7 @@ class _WorkspaceState extends State<_Workspace> with WidgetsBindingObserver {
                   ],
                 ),
               ),
-              if (selected != null && !_focus)
+              if (selected != null && !_focus && !liveSelected)
                 Material(
                   color: colors.surface,
                   child: Padding(
@@ -523,6 +533,19 @@ class _WorkspaceState extends State<_Workspace> with WidgetsBindingObserver {
   }
 
   Widget _content(LibraryLesson lesson) {
+    if (lesson.kind == LessonKind.live && widget.live != null) {
+      return LivePage(
+        library: widget.library,
+        client: widget.live!,
+        lesson: lesson.ref,
+        focused: _focus,
+        onFocus: _toggleFocus,
+        onLeave: () => setState(() {
+          _selected = null;
+          _focus = false;
+        }),
+      );
+    }
     if (lesson.kind == LessonKind.assessment && widget.assessment != null) {
       return AssessmentPage(
         createBloc: () =>

@@ -12,6 +12,7 @@ import '../../features/auth/presentation/identity_bloc.dart';
 import '../../features/discovery/domain/discovery.dart';
 import '../../features/documents/domain/document.dart';
 import '../../features/library/domain/library.dart';
+import '../../features/live/presentation/live_page.dart';
 import '../../features/offline/data/offline_downloads.dart';
 import '../../features/player/domain/video_playback.dart';
 import '../router/app_router.dart';
@@ -28,6 +29,7 @@ void configureDependencies({
   DocumentAccess? documents,
   LearningAccess? learning,
   AssessmentAccess? assessment,
+  LiveClient? live,
   OfflineDownloads? offline,
   String apiOrigin = const String.fromEnvironment('GR8_API_ORIGIN'),
 }) {
@@ -100,6 +102,7 @@ void configureDependencies({
       documents: documents,
       learning: learning,
       assessment: assessment,
+      live: live,
       offline: offline,
     ),
     dispose: (router) => router.dispose(),

@@ -33,6 +33,7 @@ String _kindLabel(LessonKind kind) => switch (kind) {
   LessonKind.document => 'سند',
   LessonKind.text => 'متن',
   LessonKind.assessment => 'ارزیابی',
+  LessonKind.live => 'کلاس زنده',
   LessonKind.other => 'درس',
 };
 

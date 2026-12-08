@@ -15,6 +15,7 @@ import '../../features/library/domain/library.dart';
 import '../../features/library/domain/library_validation.dart';
 import '../../features/library/presentation/library_page.dart';
 import '../../features/library/presentation/course_workspace.dart';
+import '../../features/live/presentation/live_page.dart';
 import '../../features/offline/data/offline_downloads.dart';
 import '../../features/offline/data/offline_playback.dart';
 import '../../features/offline/domain/offline.dart';
@@ -51,6 +52,7 @@ GoRouter createRouter(
   DocumentAccess? documents,
   LearningAccess? learning,
   AssessmentAccess? assessment,
+  LiveClient? live,
   OfflineDownloads? offline,
 }) {
   final workspace =
@@ -59,7 +61,8 @@ GoRouter createRouter(
           audio != null ||
           documents != null ||
           learning != null ||
-          assessment != null);
+          assessment != null ||
+          live != null);
   return GoRouter(
     refreshListenable: refresh,
     redirect: (context, state) {
@@ -187,6 +190,7 @@ GoRouter createRouter(
                 documents: documents,
                 learning: learning,
                 assessment: assessment,
+                live: live,
               )
             : LibraryCoursePage(
                 source: library,
@@ -208,6 +212,7 @@ GoRouter createRouter(
                   documents: documents,
                   learning: learning,
                   assessment: assessment,
+                  live: live,
                 )
               : LibraryLessonPage(source: library, lesson: lesson);
         },

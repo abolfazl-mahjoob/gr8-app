@@ -7,7 +7,7 @@ enum LibraryAccess { allowed, denied, expired }
 
 enum LibraryFilter { all, active, completed }
 
-enum LessonKind { video, audio, document, text, assessment, other }
+enum LessonKind { video, audio, document, text, assessment, live, other }
 
 enum SubscriptionStatus { active, pending, expired, cancelled }
 
