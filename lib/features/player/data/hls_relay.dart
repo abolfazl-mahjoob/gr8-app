@@ -13,12 +13,13 @@ final class HlsRelay {
   HlsRelay._(this._server, this._source, this._capability, this._entry) {
     _objects[_entry] = PlaybackObjectKind.manifest;
     _invalidations = _source.invalidations.listen(
-      (_) => unawaited(close()),
-      onError: (Object _) => unawaited(close()),
+      _fail,
+      onError: (Object _) => _fail(PlaybackProblem.unavailable),
+      onDone: () => _fail(PlaybackProblem.unavailable),
     );
     _requests = _server.listen(
       (request) => unawaited(_serve(request)),
-      onError: (Object _) => unawaited(close()),
+      onError: (Object _) => _fail(PlaybackProblem.unavailable),
     );
   }
 
@@ -34,6 +35,18 @@ final class HlsRelay {
   final String _capability;
   final String _entry;
   final _objects = <String, PlaybackObjectKind>{};
+  final _manifests = <String, Uint8List>{};
+  final _ivs = <String, String>{};
+  final _failures = StreamController<PlaybackProblem>.broadcast();
+
+  Stream<PlaybackProblem> get failures => _failures.stream;
+
+  void _fail(PlaybackProblem problem) {
+    if (_closed) return;
+    _closed = true;
+    _failures.add(problem);
+    unawaited(close());
+  }
   late final StreamSubscription<PlaybackProblem> _invalidations;
   late final StreamSubscription<HttpRequest> _requests;
   bool _closed = false;
@@ -93,15 +106,33 @@ final class HlsRelay {
   }
 
   void _manifest(String name, Uint8List bytes) {
+    final previous = _manifests[name];
+    if (previous != null) {
+      if (previous.length != bytes.length) {
+        throw const PlaybackFailure(PlaybackProblem.invalidMedia);
+      }
+      for (var index = 0; index < bytes.length; index++) {
+        if (previous[index] != bytes[index]) {
+          throw const PlaybackFailure(PlaybackProblem.invalidMedia);
+        }
+      }
+      return;
+    }
     final lines = const LineSplitter().convert(utf8.decode(bytes));
     if (lines.isEmpty || lines.first != '#EXTM3U') {
       throw const PlaybackFailure(PlaybackProblem.invalidMedia);
     }
     final additions = <String, PlaybackObjectKind>{};
+    final ivs = <String, String>{};
+    String? pendingIv;
     void add(String relative, PlaybackObjectKind kind) {
       final resolved = _resolve(name, relative);
       final existing = additions[resolved] ?? _objects[resolved];
       if ((existing != null && existing != kind) || resolved == name) {
+        throw const PlaybackFailure(PlaybackProblem.invalidMedia);
+      }
+      if (additions.containsKey(resolved) &&
+          kind != PlaybackObjectKind.key) {
         throw const PlaybackFailure(PlaybackProblem.invalidMedia);
       }
       additions[resolved] = kind;
@@ -130,6 +161,7 @@ final class HlsRelay {
           throw const PlaybackFailure(PlaybackProblem.invalidMedia);
         }
         add(key.group(1)!, PlaybackObjectKind.key);
+        pendingIv = line.substring(line.length - 32).toLowerCase();
         media = true;
         encrypted = true;
       } else if (line.startsWith('#EXTINF:')) {
@@ -153,6 +185,13 @@ final class HlsRelay {
         variant = false;
       } else if (segment && line.endsWith('.ts')) {
         add(line, PlaybackObjectKind.segment);
+        final iv = pendingIv!;
+        final object = _resolve(name, line);
+        if (_ivs.containsKey(iv) || ivs.containsKey(iv)) {
+          throw const PlaybackFailure(PlaybackProblem.invalidMedia);
+        }
+        ivs[iv] = object;
+        pendingIv = null;
         segment = false;
         encrypted = false;
       } else {
@@ -164,10 +203,16 @@ final class HlsRelay {
         encrypted ||
         (media && !ended) ||
         additions.isEmpty ||
-        _objects.length + additions.length > 100000) {
+        _objects.length + additions.length > 100000 ||
+        _manifests.length >= 16 ||
+        _manifests.values.fold<int>(0, (sum, data) => sum + data.length) +
+                bytes.length >
+            8 * 1024 * 1024) {
       throw const PlaybackFailure(PlaybackProblem.invalidMedia);
     }
     _objects.addAll(additions);
+    _ivs.addAll(ivs);
+    _manifests[name] = Uint8List.fromList(bytes);
   }
 
   Future<void> _serve(HttpRequest request) async {
@@ -175,7 +220,7 @@ final class HlsRelay {
     response.headers.set(HttpHeaders.cacheControlHeader, 'no-store');
     response.headers.set('X-Content-Type-Options', 'nosniff');
     var admitted = false;
-    var failed = false;
+    PlaybackProblem? failure;
     try {
       final parts = request.uri.pathSegments;
       if (!isOpen ||
@@ -220,19 +265,25 @@ final class HlsRelay {
       });
       response.contentLength = bytes.length;
       response.add(bytes);
+    } on PlaybackFailure catch (error) {
+      failure = error.problem;
+      response.statusCode = HttpStatus.serviceUnavailable;
     } catch (_) {
-      // A failed or timed-out upstream operation terminates this transport.
-      // The authorized source must cancel outstanding reads on close.
-      failed = true;
+      failure = PlaybackProblem.unavailable;
       response.statusCode = HttpStatus.serviceUnavailable;
     } finally {
+      if (failure != null && !_closed) {
+        // Revoke the visible session before waiting on a native socket.
+        _closed = true;
+        _failures.add(failure);
+      }
       try {
         await response.close();
       } catch (_) {
         // A cancelled native request has no user-visible diagnostic body.
       } finally {
         if (admitted) _active--;
-        if (failed) unawaited(close());
+        if (failure != null) unawaited(close());
       }
     }
   }
@@ -242,9 +293,15 @@ final class HlsRelay {
   Future<void> _close() async {
     _closed = true;
     _objects.clear();
+    _manifests.clear();
+    _ivs.clear();
     await _invalidations.cancel();
     await _requests.cancel();
     await _server.close(force: true);
-    await _source.close();
+    try {
+      await _source.close();
+    } finally {
+      unawaited(_failures.close());
+    }
   }
 }

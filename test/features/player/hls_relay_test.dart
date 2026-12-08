@@ -81,9 +81,38 @@ void main() {
     final client = HttpClient();
     addTearDown(relay.close);
     addTearDown(() => client.close(force: true));
+    final failed = relay.failures.first;
     final response = await (await client.getUrl(relay.entry)).close();
     expect(response.statusCode, 503);
     await response.drain<void>();
     expect(source.requests.length, 1);
+    expect(await failed, PlaybackProblem.invalidMedia);
+    expect(relay.isOpen, isFalse);
+  });
+  test('duplicate segment IV is rejected before admitting media', () async {
+    final source = _Source();
+    source.objects['low/index.m3u8'] = Uint8List.fromList(
+      utf8.encode(
+        '#EXTM3U\n'
+        '#EXT-X-KEY:METHOD=AES-128,URI="../keys/first",IV=0x00000000000000000000000000000001\n'
+        '#EXTINF:6.0,\npart.ts\n'
+        '#EXT-X-KEY:METHOD=AES-128,URI="../keys/first",IV=0x00000000000000000000000000000001\n'
+        '#EXTINF:6.0,\nother.ts\n#EXT-X-ENDLIST\n',
+      ),
+    );
+    final relay = await HlsRelay.start(source);
+    final client = HttpClient();
+    addTearDown(relay.close);
+    addTearDown(() => client.close(force: true));
+    final master = await (await client.getUrl(relay.entry)).close();
+    await master.drain<void>();
+    final failed = relay.failures.first;
+    final response = await (await client.getUrl(
+      relay.entry.resolve('low/index.m3u8'),
+    )).close();
+    await response.drain<void>();
+    expect(response.statusCode, 503);
+    expect(await failed, PlaybackProblem.invalidMedia);
+    expect(relay.isOpen, isFalse);
   });
 }

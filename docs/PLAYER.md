@@ -84,6 +84,21 @@ of rendered Flutter screenshots is still required. Prior exact CI
 headless AES-128/rotating-key seek probe on Linux. No change to encryption,
 authorization, SDK contract or deployment in this visual iteration.
 
+## P05 hardening candidate
+
+The initial UI and engine candidate was merged in PR #13 at 528d45f,
+with Client CI 48011412581, native build 48011412629 attempt 2 and
+post-merge Main CI 48016121665 successful. The owner deferred final font
+and visual polish. Linux headless encrypted playback and seek passed;
+native compilation is not installed playback proof.
+
+The next candidate closes the relay on upstream or manifest failure and
+signals the route controller before waiting on native socket shutdown.
+It rejects altered immutable manifests and reused segment IVs, bounds
+manifest memory, and times out native commands. Controls fade without
+changing the video rectangle and remain visible during buffering.
+The authorized adapter still owns bounded streaming reads and cancellation.
+
 ## Remaining work / acceptance
 
 1. Reconcile secure transport with approved native projection; verify no

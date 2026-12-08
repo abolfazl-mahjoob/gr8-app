@@ -54,6 +54,7 @@ final class PlaybackBloc extends Cubit<PlaybackState> {
   StreamSubscription<PlaybackProblem>? _invalidations;
   StreamSubscription<PlaybackFrame>? _frames;
   StreamSubscription<void>? _failures;
+  StreamSubscription<PlaybackProblem>? _relayFailures;
   Timer? _timer;
   Future<void>? _releaseFuture;
   bool _started = false;
@@ -130,6 +131,9 @@ final class PlaybackBloc extends Cubit<PlaybackState> {
         return;
       }
       _relay = relay;
+      _relayFailures = relay.failures.listen(
+        (problem) => unawaited(block(problem)),
+      );
       final engine = _createDriver();
       _driver = engine;
       _frames = engine.frames.listen((frame) {
@@ -217,7 +221,7 @@ final class PlaybackBloc extends Cubit<PlaybackState> {
     }
     _command = true;
     try {
-      await action(_driver!);
+      await action(_driver!).timeout(const Duration(seconds: 20));
     } catch (_) {
       await block(PlaybackProblem.unavailable);
     } finally {
@@ -280,6 +284,7 @@ final class PlaybackBloc extends Cubit<PlaybackState> {
     await Future.wait([
       if (_frames != null) _quiet(_frames!.cancel),
       if (_failures != null) _quiet(_failures!.cancel),
+      if (_relayFailures != null) _quiet(_relayFailures!.cancel),
       if (_invalidations != null) _quiet(_invalidations!.cancel),
       if (_relay != null)
         _quiet(_relay!.close)

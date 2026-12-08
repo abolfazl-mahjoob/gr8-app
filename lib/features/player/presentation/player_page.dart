@@ -138,8 +138,11 @@ class _PlayerExperienceState extends State<PlayerExperience> {
   void didUpdateWidget(covariant PlayerExperience oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.state.frame.playing != oldWidget.state.frame.playing ||
+        widget.state.frame.buffering != oldWidget.state.frame.buffering ||
         widget.state.stage != oldWidget.state.stage) {
-      if (!widget.state.frame.playing) _controls = true;
+      if (!widget.state.frame.playing || widget.state.frame.buffering) {
+        _controls = true;
+      }
       if (widget.state.stage != PlaybackStage.ready) {
         _interacting = false;
         _deckFocused = false;
@@ -150,7 +153,11 @@ class _PlayerExperienceState extends State<PlayerExperience> {
 
   void _schedule() {
     _hide?.cancel();
-    if (widget.state.frame.playing && !_deckFocused && !_interacting) {
+    if (widget.state.stage == PlaybackStage.ready &&
+        widget.state.frame.playing &&
+        !widget.state.frame.buffering &&
+        !_deckFocused &&
+        !_interacting) {
       _hide = Timer(const Duration(seconds: 4), () {
         if (mounted && !_deckFocused && !_interacting) {
           setState(() => _controls = false);
@@ -199,6 +206,10 @@ class _PlayerExperienceState extends State<PlayerExperience> {
           child: CallbackShortcuts(
             bindings: ready
                 ? {
+                    const SingleActivator(LogicalKeyboardKey.keyK): () {
+                      _reveal();
+                      widget.onToggle();
+                    },
                     const SingleActivator(LogicalKeyboardKey.keyJ): () =>
                         _skip(-10),
                     const SingleActivator(LogicalKeyboardKey.keyL): () =>
@@ -319,8 +330,23 @@ class _PlayerExperienceState extends State<PlayerExperience> {
                       ),
                     ),
                   ),
-                if (_controls)
-                  Align(alignment: Alignment.bottomCenter, child: _deck(state)),
+                Align(
+                  alignment: Alignment.bottomCenter,
+                  child: IgnorePointer(
+                    ignoring: !_controls,
+                    child: ExcludeSemantics(
+                      excluding: !_controls,
+                      child: ExcludeFocus(
+                        excluding: !_controls,
+                        child: AnimatedOpacity(
+                          opacity: _controls ? 1 : 0,
+                          duration: const Duration(milliseconds: 180),
+                          child: _deck(state),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               ],
             ),
           );
