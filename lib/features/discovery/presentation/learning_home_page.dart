@@ -134,7 +134,7 @@ class _LibraryHome extends StatelessWidget {
               course.access == LibraryAccess.allowed &&
               course.progressPercent != 100,
         );
-        final course = active.firstOrNull;
+        final course = active.isEmpty ? null : active.first;
         if (state.stage != LibraryStage.ready || course == null) {
           return _Dashboard(
             rewards: rewards,
@@ -193,16 +193,14 @@ class _Dashboard extends StatelessWidget {
     final courses = state?.courses ?? const <LibraryCourse>[];
     final current = detail?.course.access == LibraryAccess.allowed ? detail : null;
     final next = current?.resume;
-    final lesson = next == null
-        ? null
-        : current?.sections
-              .expand((section) => section.lessons)
-              .where((lesson) => lesson.ref == next)
-              .firstOrNull;
+    final matches = current?.sections
+        .expand((section) => section.lessons)
+        .where((lesson) => lesson.ref == next);
+    final lesson = matches == null || matches.isEmpty ? null : matches.first;
     final libraryReady = state?.stage == LibraryStage.ready;
     final completePage = libraryReady && state?.nextCursor == null;
     final allProgress = courses.every((course) => course.progressPercent != null);
-    final count = completePage
+    final count = completePage && allProgress
         ? courses.where((course) => course.access == LibraryAccess.allowed &&
             course.progressPercent != null &&
             course.progressPercent! < 100).length
@@ -381,11 +379,17 @@ class _RewardHud extends StatelessWidget {
                 Expanded(
                   child: Semantics(
                     label: metric.$3 + ' ' + _fa(metric.$2),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
+                    child: Wrap(
+                      alignment: WrapAlignment.center,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 4,
+                      runSpacing: 4,
                       children: [
-                        Gr8Icon(metric.$1, size: 20, color: metric.$4),
-                        Text(_fa(metric.$2), style: Theme.of(context).textTheme.titleMedium),
+                        Gr8Icon(metric.$1, size: 18, color: metric.$4),
+                        Text(
+                          _fa(metric.$2),
+                          style: Theme.of(context).textTheme.labelLarge,
+                        ),
                         Text(metric.$3, style: _muted(context)),
                       ],
                     ),
@@ -396,15 +400,21 @@ class _RewardHud extends StatelessWidget {
         ),
       ),
       const SizedBox(width: 7),
-      _Card(
-        padding: 8,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+      ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 100),
+        child: _Card(
+          padding: 8,
+          child: Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Gr8Icon(Gr8Glyph.gem, color: Theme.of(context).colorScheme.primary),
+            Gr8Icon(
+              Gr8Glyph.gem,
+              color: Theme.of(context).colorScheme.primary,
+            ),
+            const SizedBox(width: 4),
             Text(_fa(rewards?.gemBalance)),
-            Text('جواهر', style: _muted(context)),
           ],
+        ),
         ),
       ),
     ],
@@ -589,7 +599,8 @@ class _MissionCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 10),
-                    Gr8Icon(quest.progress == quest.target ? Gr8Glyph.check : Gr8Glyph.chevronLeft, color: colors.onSurfaceVariant),
+                    if (quest.progress == quest.target)
+                      Gr8Icon(Gr8Glyph.check, color: colors.onSurfaceVariant),
                   ],
                 ),
               ),

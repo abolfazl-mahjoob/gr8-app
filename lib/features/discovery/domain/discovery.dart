@@ -27,6 +27,46 @@ final class DiscoveryQuery {
       (mode == DiscoveryMode.search && kind != DiscoveryKind.course);
 }
 
+/// Ordered server-reported path metadata. The catalog adapter may omit it
+/// until the canonical path-membership projection is approved.
+final class DiscoveryPathOutline {
+  DiscoveryPathOutline({
+    required Iterable<DiscoveryPathStage> stages,
+    this.progressPercent,
+    this.completedStages,
+    this.nextStageId,
+  }) : stages = List.unmodifiable(stages);
+
+  final List<DiscoveryPathStage> stages;
+  final int? progressPercent;
+  final int? completedStages;
+  final String? nextStageId;
+}
+
+final class DiscoveryPathStage {
+  const DiscoveryPathStage({
+    required this.id,
+    required this.title,
+    required this.label,
+    required this.courseId,
+    this.courseReference,
+    this.progressPercent,
+    this.lessonCount,
+    this.hasFinancialAccess,
+    this.prerequisitesMet,
+  });
+
+  final String id;
+  final String title;
+  final String label;
+  final String courseId;
+  final String? courseReference;
+  final int? progressPercent;
+  final int? lessonCount;
+  final bool? hasFinancialAccess;
+  final bool? prerequisitesMet;
+}
+
 final class DiscoveryEntry {
   const DiscoveryEntry({
     required this.id,
@@ -38,6 +78,7 @@ final class DiscoveryEntry {
     this.instructor,
     this.durationMinutes,
     this.lessonCount,
+    this.path,
   });
 
   final String id;
@@ -51,6 +92,7 @@ final class DiscoveryEntry {
   final String? instructor;
   final int? durationMinutes;
   final int? lessonCount;
+  final DiscoveryPathOutline? path;
 }
 
 final class DiscoveryPageData {

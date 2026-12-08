@@ -150,6 +150,37 @@ void main() {
     expect(bloc.state.stage, DiscoveryStage.prompt);
   });
 
+  test('invalid ordered path metadata fails closed', () async {
+    final source = ControlledSource();
+    const query = DiscoveryQuery(
+      mode: DiscoveryMode.paths,
+      kind: DiscoveryKind.path,
+      term: 'design',
+    );
+    final bloc = DiscoveryBloc(source, query);
+    addTearDown(bloc.close);
+    final pending = bloc.load(query);
+    source.requests.single.result.complete(
+      DiscoveryPageData(
+        entries: [
+          DiscoveryEntry(
+            id: 'path',
+            kind: DiscoveryKind.path,
+            title: 'Path',
+            summary: '',
+            path: DiscoveryPathOutline(
+              stages: const [],
+              nextStageId: 'nonexistent',
+            ),
+          ),
+        ],
+      ),
+    );
+    await pending;
+    expect(bloc.state.stage, DiscoveryStage.failed);
+    expect(bloc.state.error, DiscoveryError.invalidResponse);
+  });
+
   test('disposed route ignores in-flight results', () async {
     final source = ControlledSource();
     final bloc = DiscoveryBloc(source, first);

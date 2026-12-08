@@ -80,7 +80,7 @@ List<Gr8Destination> learnerDestinations(
       enabled: features.activity,
     ),
     entry('/activity', 'دستاوردها', Gr8Glyph.star, enabled: features.activity),
-    entry('/settings', 'یادآوری یادگیری', Gr8Glyph.bell),
+    entry('/reminders', 'یادآوری یادگیری', Gr8Glyph.bell, enabled: false),
     entry('/rewards', 'فروشگاه پاداش', Gr8Glyph.gem, enabled: false),
     entry('/league', 'لیگ هفتگی', Gr8Glyph.trophy, enabled: false),
     entry('/friends', 'چالش دوستانه', Gr8Glyph.users, enabled: false),

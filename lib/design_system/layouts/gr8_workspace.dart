@@ -345,7 +345,9 @@ class _BottomNavigation extends StatelessWidget {
                               const SizedBox(height: 3),
                               Gr8Icon(
                                 item.glyph,
-                                color: item.selected
+                                color: item.onTap == null
+                                    ? colors.onSurfaceVariant.withValues(alpha: .55)
+                                    : item.selected
                                     ? colors.primary
                                     : colors.onSurfaceVariant,
                               ),
@@ -356,7 +358,9 @@ class _BottomNavigation extends StatelessWidget {
                                 style: theme.textTheme.bodySmall?.copyWith(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w600,
-                                  color: item.selected
+                                  color: item.onTap == null
+                                      ? colors.onSurfaceVariant.withValues(alpha: .55)
+                                      : item.selected
                                       ? colors.primary
                                       : colors.onSurfaceVariant,
                                 ),
