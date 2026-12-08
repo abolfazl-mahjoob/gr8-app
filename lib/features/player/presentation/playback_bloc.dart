@@ -114,7 +114,15 @@ final class PlaybackBloc extends Cubit<PlaybackState> {
     final value = source.watermark.trim();
     if (value.isEmpty ||
         value.runes.length > 100 ||
-        value.runes.any((rune) => rune < 32 || rune == 127)) {
+        value.runes.any(
+          (rune) =>
+              rune < 32 ||
+              (rune >= 127 && rune <= 159) ||
+              rune == 0x2028 ||
+              rune == 0x2029 ||
+              (rune >= 0x202A && rune <= 0x202E) ||
+              (rune >= 0x2066 && rune <= 0x2069),
+        )) {
       throw const PlaybackFailure(PlaybackProblem.invalidMedia);
     }
     return value;
@@ -204,15 +212,19 @@ final class PlaybackBloc extends Cubit<PlaybackState> {
       );
       final engine = _createDriver();
       _driver = engine;
-      _frames = engine.frames.listen((frame) {
-        if (state.stage == PlaybackStage.ready && !_switching) {
-          try {
-            _publish(frame);
-          } on PlaybackFailure catch (failure) {
-            unawaited(block(failure.problem));
+      _frames = engine.frames.listen(
+        (frame) {
+          if (state.stage == PlaybackStage.ready && !_switching) {
+            try {
+              _publish(frame);
+            } on PlaybackFailure catch (failure) {
+              unawaited(block(failure.problem));
+            }
           }
-        }
-      });
+        },
+        onError: (Object _) => unawaited(block(PlaybackProblem.unavailable)),
+        onDone: () => unawaited(block(PlaybackProblem.unavailable)),
+      );
       _failures = engine.failures.listen(
         (_) => unawaited(block(PlaybackProblem.unavailable)),
         onError: (Object _) => unawaited(block(PlaybackProblem.unavailable)),
@@ -337,6 +349,9 @@ final class PlaybackBloc extends Cubit<PlaybackState> {
         }
       }
       await action(_driver!).timeout(const Duration(seconds: 20));
+      if (!_terminal && !_valid) {
+        throw const PlaybackFailure(PlaybackProblem.expired);
+      }
     } on PlaybackFailure catch (failure) {
       await block(failure.problem);
     } catch (_) {
@@ -425,6 +440,7 @@ final class PlaybackBloc extends Cubit<PlaybackState> {
       await (driver as PlaybackQualityDriver).selectRendition(_relay!, id);
       if (!_terminal && _valid) {
         _selectedRendition = id;
+        _relay!.resetBandwidthEstimate();
         _qualityClock.reset();
         _switching = false;
         _publish(driver.frame);
