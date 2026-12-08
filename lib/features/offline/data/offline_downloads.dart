@@ -25,6 +25,8 @@ final class OfflineDownloads {
   final _paused = <OfflineBinding>{};
   final _cancellations = <OfflineBinding, DownloadCancellation>{};
   final _removing = <OfflineBinding, Future<void>>{};
+  final _settled = <OfflineBinding, Completer<void>>{};
+  Future<void> _cleanupTail = Future<void>.value();
   Future<void>? _restoring;
   bool _restored = false;
   late final StreamSubscription<OfflineBinding> _invalidations;
@@ -211,7 +213,7 @@ final class OfflineDownloads {
     }
     // A previous paused stream must be fully cancelled before rescheduling.
     final revision = _revision;
-    await waitForIdle();
+    await _settled[binding]?.future;
     _ensureCurrent(revision);
     if (_removing.containsKey(binding)) {
       return;
@@ -227,6 +229,11 @@ final class OfflineDownloads {
   }
 
   void _start() {
+    if (!available ||
+        _removing.isNotEmpty ||
+        !_states.values.any((state) => state.stage == DownloadStage.queued)) {
+      return;
+    }
     _worker ??= _run().whenComplete(() {
       _worker = null;
       if (available &&
@@ -243,7 +250,7 @@ final class OfflineDownloads {
   }
 
   Future<void> _run() async {
-    while (available) {
+    while (available && _removing.isEmpty) {
       final pending = _states.values.where(
         (state) => state.stage == DownloadStage.queued,
       );
@@ -254,6 +261,8 @@ final class OfflineDownloads {
       var received = 0;
       final cancellation = DownloadCancellation();
       _cancellations[binding] = cancellation;
+      final settled = Completer<void>();
+      _settled[binding] = settled;
       bool cancelled() =>
           !available || _paused.contains(binding) || cancellation.cancelled;
       try {
@@ -273,6 +282,14 @@ final class OfflineDownloads {
         for (final object in package.objects) {
           if (verified.contains(object.name)) continue;
           if (cancelled()) throw const OfflineFailure(OfflineProblem.cancelled);
+          // Let maintenance run between objects, never during an atomic
+          // commit. A different package retains its verified progress.
+          if (_removing.isNotEmpty) {
+            _publish(
+              DownloadState(package, DownloadStage.queued, received: received),
+            );
+            return;
+          }
           final fresh = await _verified(binding);
           if (!_sameInventory(package, fresh)) {
             throw const OfflineFailure(OfflineProblem.corrupt);
@@ -325,6 +342,8 @@ final class OfflineDownloads {
         );
       } finally {
         _cancellations.remove(binding);
+        _settled.remove(binding);
+        settled.complete();
       }
     }
   }
@@ -358,6 +377,8 @@ final class OfflineDownloads {
       return;
     }
     final revision = _revision;
+    await _settled[binding]?.future;
+    _ensureCurrent(revision);
     await authority.renew(binding);
     _ensureCurrent(revision);
     final package = await _verified(binding);
@@ -402,6 +423,7 @@ final class OfflineDownloads {
       } finally {
         _removing.remove(binding);
         _paused.remove(binding);
+        _start();
       }
     }());
     return completion.future;
@@ -420,9 +442,15 @@ final class OfflineDownloads {
       // Even if revocation fails, hide and remove the ciphertext; report the
       // authority error rather than claiming the signed grant was revoked.
       await waitForIdle();
-      await store.remove(binding);
-      await store.usage(refresh: true);
-      if (available) _changes.add(states);
+      // No new worker starts until every admitted removal has settled.
+      // Serialize disk scans/deletes so quota accounting cannot race.
+      final cleanup = _cleanupTail.then((_) async {
+        await store.remove(binding);
+        await store.usage(refresh: true);
+        if (available) _changes.add(states);
+      });
+      _cleanupTail = cleanup.catchError((Object _) {});
+      await cleanup;
     }
   }
 
@@ -471,6 +499,11 @@ final class OfflineDownloads {
       await _locking;
     } catch (_) {
       // A locked instance is never reused even when cleanup failed.
+    }
+    try {
+      await _restoring;
+    } catch (_) {
+      // Do not race an admitted initial catalog scan on shutdown.
     }
     await waitForIdle();
     for (final removal in _removing.values.toList()) {
