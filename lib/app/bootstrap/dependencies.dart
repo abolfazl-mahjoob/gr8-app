@@ -56,7 +56,19 @@ void configureDependencies({
   if (offline != null) {
     services.registerSingleton<OfflineDownloads>(offline, dispose: (value) => value.close());
   }
-  final bloc = IdentityBloc(identity)..add(const IdentityStarted());
+  final bloc = IdentityBloc(
+    identity,
+    onLogout: offline == null
+        ? null
+        : () async {
+            try {
+              await offline.lockSession();
+            } catch (_) {
+              // The local instance is terminal even if disk cleanup failed.
+              // Do not prevent identity logout.
+            }
+          },
+  )..add(const IdentityStarted());
   services.registerSingleton<IdentityBloc>(
     bloc,
     dispose: (bloc) => bloc.close(),

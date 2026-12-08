@@ -86,8 +86,11 @@ final class LogoutRequested extends IdentityEvent {
 /// UI state never carries access/refresh tokens, OTP or contact addresses.
 /// All event types share one sequential handler to avoid stale transitions.
 final class IdentityBloc extends Bloc<IdentityEvent, IdentityState> {
-  IdentityBloc(IdentityRepository? repository)
-    : _repository = repository,
+  IdentityBloc(
+    IdentityRepository? repository, {
+    Future<void> Function()? onLogout,
+  }) : _repository = repository,
+       _onLogout = onLogout,
       super(
         IdentityState(
           repository == null
@@ -102,6 +105,7 @@ final class IdentityBloc extends Bloc<IdentityEvent, IdentityState> {
   }
 
   final IdentityRepository? _repository;
+  final Future<void> Function()? _onLogout;
   ChallengeTicket? _ticket;
   DateTime? _resendAt;
 
@@ -232,6 +236,7 @@ final class IdentityBloc extends Bloc<IdentityEvent, IdentityState> {
           _ticket = null;
           _resendAt = null;
           emit(const IdentityState(IdentityStage.loading));
+          await _onLogout?.call();
           final confirmed = await repository.logout(all: event.all);
           emit(
             IdentityState(

@@ -133,5 +133,11 @@ class FixtureAuthority implements OfflineAuthority {
     changes.add(requested);
   }
 
+  @override
+  Future<void> lockLocalSession() async {
+    authorized = false;
+    changes.add(binding);
+  }
+
   Future<void> close() => changes.close();
 }

@@ -33,8 +33,10 @@ Do not enable default production routes until these gates pass.
   account/device. Signed license renewal is explicit and online.
 - Quality selection, progress, storage quota, pause/resume, renew, delete and
   playback management use the existing GR8 workspace and gated learner routes.
-  Routes currently require signed-in identity. Offline cold start, logout
-  invalidation and native private-root provisioning need the approved authority.
+  Routes currently require signed-in identity. Explicit identity logout locks
+  the bound authority, cancels downloads and removes ciphertext; the instance
+  is terminal. Offline cold start, remote identity loss and native private-root
+  provisioning still need the approved authority and lifecycle integration.
 - Test fixtures are strictly test-only. Native Linux probe downloads encrypted
   synthetic HLS, reads the stored rendition through the same relay, seeks
   across rotating keys and confirms no re-fetch and no persisted raw keys.

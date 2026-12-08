@@ -181,4 +181,15 @@ void main() {
     expect(downloads.states, isEmpty);
     expect(await store.usage(refresh: true), 0);
   });
+  test('explicit logout locks the authority and removes local ciphertext', () async {
+    await download();
+    await downloads.lockSession();
+    expect(downloads.available, isFalse);
+    expect(downloads.states, isEmpty);
+    expect(await store.usage(refresh: true), 0);
+    await expectLater(
+      StoredPlaybackAccess(authority, store, offlineBinding).authorizeOffline(offlineLesson),
+      throwsA(isA<PlaybackFailure>()),
+    );
+  });
 }

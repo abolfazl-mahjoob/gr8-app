@@ -51,7 +51,7 @@ GoRouter createRouter(
       final path = state.uri.path;
       if (bloc.state.stage == IdentityStage.signedIn) {
         if (path == '/account' || path == '/devices') return null;
-        if (features.offline && offline != null) {
+        if (features.offline && offline != null && offline.available) {
           if (path == '/downloads') return null;
           if (path == '/download-lesson') {
             final lesson = state.extra;

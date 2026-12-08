@@ -154,6 +154,10 @@ abstract interface class OfflineAuthority {
   /// Must verify exact package/key scope; no raw key persistence.
   Future<List<int>> unsealKey(OfflineBinding binding, String object);
   Future<void> revoke(OfflineBinding binding);
+
+  /// Explicit logout or loss of the bound identity must durably lock all
+  /// local grants and invalidate active playback. No network is required.
+  Future<void> lockLocalSession();
 }
 
 enum DownloadStage { queued, downloading, paused, complete, failed }
