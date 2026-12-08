@@ -4,6 +4,11 @@ import 'package:flutter/material.dart';
 
 enum Gr8Glyph {
   user,
+  mic,
+  micOff,
+  video,
+  videoOff,
+  hand,
   house,
   search,
   compass,
@@ -100,6 +105,71 @@ class _LucidePainter extends CustomPainter {
       ..strokeJoin = StrokeJoin.round;
     final fill = Paint()..color = color;
     switch (glyph) {
+      case Gr8Glyph.mic:
+      case Gr8Glyph.micOff:
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            const Rect.fromLTWH(9, 2, 6, 12),
+            const Radius.circular(3),
+          ),
+          paint,
+        );
+        canvas.drawPath(
+          Path()
+            ..moveTo(5, 10)
+            ..lineTo(5, 12)
+            ..arcTo(const Rect.fromLTWH(5, 5, 14, 14), 3.14159265, -3.14159265, false)
+            ..lineTo(19, 10),
+          paint,
+        );
+        canvas.drawLine(const Offset(12, 19), const Offset(12, 22), paint);
+        if (glyph == Gr8Glyph.micOff) {
+          canvas.drawLine(const Offset(2, 2), const Offset(22, 22), paint);
+        }
+      case Gr8Glyph.video:
+      case Gr8Glyph.videoOff:
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            const Rect.fromLTWH(2, 5, 14, 14),
+            const Radius.circular(2),
+          ),
+          paint,
+        );
+        canvas.drawPath(
+          Path()
+            ..moveTo(16, 10)
+            ..lineTo(22, 6)
+            ..lineTo(22, 18)
+            ..lineTo(16, 14),
+          paint,
+        );
+        if (glyph == Gr8Glyph.videoOff) {
+          canvas.drawLine(const Offset(2, 2), const Offset(22, 22), paint);
+        }
+      case Gr8Glyph.hand:
+        canvas.drawPath(
+          Path()
+            ..moveTo(18, 11)
+            ..lineTo(18, 7)
+            ..quadraticBezierTo(18, 4, 16, 4)
+            ..quadraticBezierTo(14, 4, 14, 7)
+            ..lineTo(14, 10)
+            ..lineTo(14, 4)
+            ..quadraticBezierTo(14, 2, 12, 2)
+            ..quadraticBezierTo(10, 2, 10, 4)
+            ..lineTo(10, 10)
+            ..lineTo(10, 5)
+            ..quadraticBezierTo(8, 2, 7, 5)
+            ..lineTo(7, 13)
+            ..lineTo(5, 11)
+            ..quadraticBezierTo(2, 10, 3, 14)
+            ..lineTo(7, 20)
+            ..quadraticBezierTo(9, 22, 13, 22)
+            ..quadraticBezierTo(20, 22, 20, 15)
+            ..lineTo(20, 10)
+            ..quadraticBezierTo(19, 8, 18, 11),
+          paint,
+        );
       case Gr8Glyph.fileText:
         canvas.drawPath(
           Path()

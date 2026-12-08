@@ -36,6 +36,7 @@ final class LiveSnapshot {
     required this.title,
     required this.instructor,
     this.startedAt,
+    this.scheduledAt,
     this.primaryTrack,
     this.instructorTrack,
     this.canMicrophone = false,
@@ -62,6 +63,7 @@ final class LiveSnapshot {
   final String title;
   final String instructor;
   final DateTime? startedAt;
+  final DateTime? scheduledAt;
 
   /// Opaque admitted track references, never network URLs or bearer tokens.
   final String? primaryTrack;

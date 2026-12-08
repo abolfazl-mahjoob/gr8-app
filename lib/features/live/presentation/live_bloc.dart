@@ -159,13 +159,17 @@ final class LiveBloc extends Cubit<LiveState> {
       return;
     }
     _revision = value.revision;
-    if (value.phase == LivePhase.connected) _joined = true;
+    if (inRoom) _joined = true;
     emit(LiveState(LiveStage.available, snapshot: value, busy: _busy));
   }
 
   Future<void> refresh() async {
     final source = _session;
     if (!_valid || _busy || source == null || _joined) return;
+    if (!DateTime.now().isBefore(source.expiresAt)) {
+      await block();
+      return;
+    }
     await _run(source.read);
   }
 
@@ -175,6 +179,10 @@ final class LiveBloc extends Cubit<LiveState> {
         _busy ||
         source == null ||
         state.snapshot?.phase != LivePhase.ready) {
+      return;
+    }
+    if (!DateTime.now().isBefore(source.expiresAt)) {
+      await block();
       return;
     }
     _joining = true;
@@ -193,6 +201,10 @@ final class LiveBloc extends Cubit<LiveState> {
         source == null ||
         value == null ||
         value.phase != LivePhase.connected) {
+      return;
+    }
+    if (!DateTime.now().isBefore(source.expiresAt)) {
+      await block();
       return;
     }
     final allowed = switch (command.kind) {

@@ -316,7 +316,8 @@ class _WorkspaceState extends State<_Workspace> with WidgetsBindingObserver {
     builder: (context, constraints) {
       final compact = constraints.maxWidth < 850;
       final selected = _selected;
-      final liveSelected = selected?.kind == LessonKind.live && widget.live != null;
+      final liveSelected =
+          selected?.kind == LessonKind.live && widget.live != null;
       final side = !compact && !_focus && !liveSelected;
       final showList = compact && selected == null;
       final colors = Theme.of(context).colorScheme;
@@ -537,6 +538,7 @@ class _WorkspaceState extends State<_Workspace> with WidgetsBindingObserver {
         library: widget.library,
         client: widget.live!,
         lesson: lesson.ref,
+        focused: _focus,
         onFocus: _toggleFocus,
         onLeave: () => setState(() {
           _selected = null;

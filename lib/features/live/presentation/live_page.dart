@@ -26,6 +26,7 @@ class LivePage extends StatefulWidget {
     required this.client,
     required this.lesson,
     required this.onFocus,
+    this.focused = false,
     required this.onLeave,
     super.key,
   });
@@ -34,6 +35,7 @@ class LivePage extends StatefulWidget {
   final LiveClient client;
   final LessonRef lesson;
   final VoidCallback onFocus;
+  final bool focused;
   final VoidCallback onLeave;
 
   @override
@@ -45,7 +47,7 @@ class _LivePageState extends State<LivePage> with WidgetsBindingObserver {
   final _message = TextEditingController();
   final _note = TextEditingController();
   int _tab = 0;
-  bool _focus = false;
+  Timer? _clock;
 
   @override
   void initState() {
@@ -53,6 +55,11 @@ class _LivePageState extends State<LivePage> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     _bloc = LiveBloc(widget.library, widget.client.access, widget.lesson);
     unawaited(_bloc.start());
+    _clock = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted && _bloc.state.snapshot?.startedAt != null) {
+        setState(() {});
+      }
+    });
   }
 
   @override
@@ -67,6 +74,7 @@ class _LivePageState extends State<LivePage> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _clock?.cancel();
     _message.dispose();
     _note.dispose();
     unawaited(_bloc.close());
@@ -82,10 +90,7 @@ class _LivePageState extends State<LivePage> with WidgetsBindingObserver {
     if (mounted) widget.onLeave();
   }
 
-  void _toggleFocus() {
-    setState(() => _focus = !_focus);
-    widget.onFocus();
-  }
+  void _toggleFocus() => widget.onFocus();
 
   @override
   Widget build(BuildContext context) => BlocConsumer<LiveBloc, LiveState>(
@@ -93,6 +98,8 @@ class _LivePageState extends State<LivePage> with WidgetsBindingObserver {
     listener: (context, state) {
       if (state.stage == LiveStage.blocked || state.stage == LiveStage.ended) {
         _message.clear();
+        _note.clear();
+      } else if (state.snapshot?.canNote != true) {
         _note.clear();
       }
     },
@@ -116,10 +123,10 @@ class _LivePageState extends State<LivePage> with WidgetsBindingObserver {
         builder: (context, constraints) {
           final wide = constraints.maxWidth >= 850;
           final landscape = constraints.maxHeight < 420;
-          final panel = !_focus && !landscape;
+          final panel = !widget.focused && !landscape;
           return Column(
             children: [
-              if (!_focus) _header(snapshot),
+              if (!widget.focused) _header(snapshot),
               Expanded(
                 child: wide
                     ? Row(
@@ -203,6 +210,11 @@ class _LivePageState extends State<LivePage> with WidgetsBindingObserver {
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 12),
+            if (value.scheduledAt case final scheduled?)
+              Text(
+                MaterialLocalizations.of(context).formatFullDate(scheduled.toLocal()),
+                textAlign: TextAlign.center,
+              ),
             if (value.phase == LivePhase.waiting)
               OutlinedButton(
                 onPressed: busy ? null : () => unawaited(_bloc.refresh()),
@@ -246,6 +258,11 @@ class _LivePageState extends State<LivePage> with WidgetsBindingObserver {
           value.phase == LivePhase.reconnecting ? 'اتصال مجدد' : '● زنده',
           style: TextStyle(color: Theme.of(context).colorScheme.error),
         ),
+        if (value.startedAt case final started?)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(start: 8),
+            child: Text(_elapsed(started)),
+          ),
         if (value.quality case final quality?)
           Padding(
             padding: const EdgeInsetsDirectional.only(start: 8),
@@ -254,6 +271,15 @@ class _LivePageState extends State<LivePage> with WidgetsBindingObserver {
       ],
     ),
   );
+
+  String _elapsed(DateTime started) {
+    final duration = DateTime.now().difference(started);
+    final seconds = duration.isNegative ? 0 : duration.inSeconds;
+    final hours = (seconds ~/ 3600).toString().padLeft(2, '0');
+    final minutes = (seconds ~/ 60 % 60).toString().padLeft(2, '0');
+    final remainder = (seconds % 60).toString().padLeft(2, '0');
+    return '$hours:$minutes:$remainder';
+  }
 
   Widget _stage(LiveSnapshot value) {
     final source = _bloc.session;
@@ -472,61 +498,100 @@ class _LivePageState extends State<LivePage> with WidgetsBindingObserver {
   Widget _controls(LiveSnapshot value, LiveState state) {
     final active = !state.busy && value.phase == LivePhase.connected;
     return Material(
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
+      child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         child: Row(
           children: [
-            if (value.canMicrophone)
-              TextButton(
-                onPressed: active
-                    ? () => _command(
-                        LiveCommandKind.microphone,
-                        enabled: !value.microphone,
-                      )
-                    : null,
-                child: Text(value.microphone ? 'قطع میکروفون' : 'میکروفون'),
+            Expanded(
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    if (value.canMicrophone)
+                      IconButton(
+                        tooltip: value.microphone
+                            ? 'قطع میکروفون'
+                            : 'روشن کردن میکروفون',
+                        onPressed: active
+                            ? () => _command(
+                                LiveCommandKind.microphone,
+                                enabled: !value.microphone,
+                              )
+                            : null,
+                        icon: Gr8Icon(
+                          value.microphone ? Gr8Glyph.mic : Gr8Glyph.micOff,
+                        ),
+                      ),
+                    if (value.canCamera)
+                      IconButton(
+                        tooltip: value.camera
+                            ? 'خاموش کردن دوربین'
+                            : 'روشن کردن دوربین',
+                        onPressed: active
+                            ? () => _command(
+                                LiveCommandKind.camera,
+                                enabled: !value.camera,
+                              )
+                            : null,
+                        icon: Gr8Icon(
+                          value.camera ? Gr8Glyph.video : Gr8Glyph.videoOff,
+                        ),
+                      ),
+                    if (value.canRaiseHand)
+                      IconButton(
+                        tooltip: value.hand
+                            ? 'پایین آوردن دست'
+                            : 'بالا بردن دست',
+                        onPressed: active
+                            ? () => _command(
+                                LiveCommandKind.hand,
+                                enabled: !value.hand,
+                              )
+                            : null,
+                        icon: Gr8Icon(
+                          Gr8Glyph.hand,
+                          color: value.hand
+                              ? Theme.of(context).colorScheme.primary
+                              : null,
+                        ),
+                      ),
+                    if (value.canAudioOnly)
+                      IconButton(
+                        tooltip: value.audioOnly
+                            ? 'دریافت تصویر'
+                            : 'حالت کم‌مصرف',
+                        onPressed: active
+                            ? () => _command(
+                                LiveCommandKind.audioOnly,
+                                enabled: !value.audioOnly,
+                              )
+                            : null,
+                        icon: Gr8Icon(
+                          Gr8Glyph.headphones,
+                          color: value.audioOnly
+                              ? Theme.of(context).colorScheme.primary
+                              : null,
+                        ),
+                      ),
+                    IconButton(
+                      tooltip: widget.focused
+                          ? 'خروج از تمرکز'
+                          : 'حالت تمرکز',
+                      onPressed: _toggleFocus,
+                      icon: Gr8Icon(
+                        widget.focused ? Gr8Glyph.minimize : Gr8Glyph.maximize,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            if (value.canCamera)
-              TextButton(
-                onPressed: active
-                    ? () => _command(
-                        LiveCommandKind.camera,
-                        enabled: !value.camera,
-                      )
-                    : null,
-                child: Text(value.camera ? 'خاموش کردن دوربین' : 'دوربین'),
-              ),
-            if (value.canRaiseHand)
-              TextButton(
-                onPressed: active
-                    ? () => _command(LiveCommandKind.hand, enabled: !value.hand)
-                    : null,
-                child: Text(value.hand ? 'پایین آوردن دست' : 'بالا بردن دست'),
-              ),
-            if (value.canAudioOnly)
-              IconButton(
-                tooltip: value.audioOnly ? 'دریافت تصویر' : 'حالت کم‌مصرف',
-                onPressed: active
-                    ? () => _command(
-                        LiveCommandKind.audioOnly,
-                        enabled: !value.audioOnly,
-                      )
-                    : null,
-                icon: const Gr8Icon(Gr8Glyph.headphones),
-              ),
-            IconButton(
-              tooltip: _focus ? 'خروج از تمرکز' : 'حالت تمرکز',
-              onPressed: _toggleFocus,
-              icon: Gr8Icon(_focus ? Gr8Glyph.minimize : Gr8Glyph.maximize),
             ),
-            TextButton.icon(
+            IconButton(
+              key: const Key('live-leave'),
+              tooltip: 'خروج از کلاس',
               onPressed: () => unawaited(_leave()),
+              color: Theme.of(context).colorScheme.error,
               icon: const Gr8Icon(Gr8Glyph.logOut),
-              label: const Text('خروج از کلاس'),
-              style: TextButton.styleFrom(
-                foregroundColor: Theme.of(context).colorScheme.error,
-              ),
             ),
           ],
         ),

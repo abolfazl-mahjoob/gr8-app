@@ -239,6 +239,35 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+      - name: Select affected live review
+        id: live-review
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          capture=false
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            git diff --name-only "$BASE" HEAD > "$RUNNER_TEMP/gr8-live-paths"
+            if grep -Eq '^(lib/(app/|features/live/|features/library/|design_system/)|test/features/live/|test/support/|pubspec\.)' "$RUNNER_TEMP/gr8-live-paths"; then
+              capture=true
+            fi
+          fi
+          echo "capture=$capture" >> "$GITHUB_OUTPUT"
+      - name: Capture affected live review
+        if: ${{ !cancelled() && steps.live-review.outputs.capture == 'true' }}
+        run: |
+          export GR8_REVIEW_FONT="$(python3 tools/resolve_review_font.py)"
+          test -f "$GR8_REVIEW_FONT"
+          flutter test --no-pub test/features/live/live_review_test.dart --dart-define=GR8_CAPTURE_LIVE=true
+      - name: Upload live review screenshots
+        if: ${{ !cancelled() && steps.live-review.outputs.capture == 'true' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: gr8-live-review
+          path: build/live-review/*.png
+          if-no-files-found: error
+          retention-days: 7
+
   native-contract:
     runs-on: ubuntu-24.04
     timeout-minutes: 20

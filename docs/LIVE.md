@@ -18,13 +18,14 @@ renewal, moderation, reconnect, secure note/poll operations and disposal.
 It must never grant screen share or recording capabilities to the learner.
 
 Actual device preview and output selection, native LiveKit transport and
-dependency lock, native permissions and track rendering, elapsed timer,
-device-specific accessibility/focus, real chat/poll/notes, SDK integration,
+dependency lock, native permissions and track rendering, device-specific accessibility/focus, real chat/poll/notes, SDK integration,
 recording policy and installed acceptance remain required. Removing recording
 controls does not prevent OS-level capture. Egress is exclusively server-side.
 No server, Docker, deployment, database, private backend code or API activation
 is changed by this candidate.
 
 Test synthetic authorization, muted admission, stale events, command capability
-checks, terminal invalidation, route disposal and responsive UI. Do not equate
+checks, terminal invalidation, route disposal and responsive UI. The UI shows an advisory elapsed timer when the approved
+source supplies a start time. The affected CI captures synthetic learner-room
+screens in both desktop and compact layouts. Do not equate
 synthetic tests with a real LiveKit session or final visual acceptance.
