@@ -10,6 +10,7 @@ import '../../../design_system/tokens/brand_colors.dart';
 import '../../../design_system/tokens/brand_metrics.dart';
 import '../domain/library.dart';
 import '../domain/library_validation.dart';
+import 'course_workspace.dart';
 import 'library_bloc.dart';
 
 String _accessLabel(LibraryAccess access) => switch (access) {
@@ -501,7 +502,7 @@ class _SectionCardState extends State<_SectionCard> {
                     ? Gr8Glyph.lock
                     : lesson.completed == true
                     ? Gr8Glyph.check
-                    : Gr8Glyph.play,
+                    : lessonGlyph(lesson.kind),
                 title: lesson.title,
                 subtitle: [
                   _kindLabel(lesson.kind),

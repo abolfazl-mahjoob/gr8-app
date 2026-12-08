@@ -8,9 +8,11 @@ import '../../features/auth/presentation/identity_bloc.dart';
 import '../../features/auth/presentation/identity_page.dart';
 import '../../features/discovery/domain/discovery.dart';
 import '../../features/discovery/presentation/discovery_page.dart';
+import '../../features/documents/domain/document.dart';
 import '../../features/library/domain/library.dart';
 import '../../features/library/domain/library_validation.dart';
 import '../../features/library/presentation/library_page.dart';
+import '../../features/library/presentation/course_workspace.dart';
 import '../../features/offline/data/offline_downloads.dart';
 import '../../features/offline/data/offline_playback.dart';
 import '../../features/offline/domain/offline.dart';
@@ -43,8 +45,11 @@ GoRouter createRouter(
   LibrarySource library,
   LearnerFeatures features, {
   VideoPlaybackAccess? playback,
+  MediaPlaybackAccess? audio,
+  DocumentAccess? documents,
   OfflineDownloads? offline,
 }) {
+  final workspace = features.library && (playback != null || audio != null || documents != null);
   return GoRouter(
     refreshListenable: refresh,
     redirect: (context, state) {
@@ -162,17 +167,33 @@ GoRouter createRouter(
       ),
       GoRoute(
         path: '/library-course',
-        builder: (_, state) => LibraryCoursePage(
-          source: library,
-          course: state.extra as CourseRef,
-        ),
+        builder: (_, state) => workspace
+            ? CourseWorkspacePage(
+                key: ValueKey(state.extra),
+                library: library,
+                course: state.extra as CourseRef,
+                video: playback,
+                audio: audio,
+                documents: documents,
+              )
+            : LibraryCoursePage(source: library, course: state.extra as CourseRef),
       ),
       GoRoute(
         path: '/library-lesson',
-        builder: (_, state) => LibraryLessonPage(
-          source: library,
-          lesson: state.extra as LessonRef,
-        ),
+        builder: (_, state) {
+          final lesson = state.extra as LessonRef;
+          return workspace
+              ? CourseWorkspacePage(
+                  key: ValueKey(lesson),
+                  library: library,
+                  course: lesson.course,
+                  initialLesson: lesson,
+                  video: playback,
+                  audio: audio,
+                  documents: documents,
+                )
+              : LibraryLessonPage(source: library, lesson: lesson);
+        },
       ),
       if (features.video && playback != null)
         GoRoute(

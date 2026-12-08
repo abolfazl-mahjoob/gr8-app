@@ -19,3 +19,12 @@ account-scoped notes/position operations. No clipboard/export action, raw
 file download, persistent plaintext page cache or fake live entitlement.
 Native PDF text extraction, OCR, cross-device sync and offline document
 licenses require an approved contract and real acceptance.
+
+## Workspace and audio
+
+The existing course and lesson routes select the workspace when a reviewed
+media/document adapter is injected. Otherwise P04 metadata navigation remains
+available. No new public feature route or entitlement fallback. One selected
+lesson owns one reader or player; changing it disposes the old session.
+Audio uses P05 HLS relay, authorization, playback state and MediaKit with no
+video controller. Capability-specific adapters must explicitly authorize kind.

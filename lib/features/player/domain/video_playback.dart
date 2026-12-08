@@ -3,9 +3,13 @@ import 'playback.dart';
 
 /// Application port. Only the canonical authenticated SDK adapter may supply
 /// a live session. It must own the immutable resource and account binding.
-abstract interface class VideoPlaybackAccess {
+abstract interface class MediaPlaybackAccess {
   Future<VideoPlaybackSession> authorize(LessonRef lesson);
 }
+
+/// Compatibility name for P05 adapters. Audio and video share one transport,
+/// with a separately injected capability for each kind.
+typedef VideoPlaybackAccess = MediaPlaybackAccess;
 
 final class VideoPlaybackSession {
   const VideoPlaybackSession({required this.lesson, required this.source});
