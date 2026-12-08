@@ -542,9 +542,7 @@ class _PathResultsState extends State<_PathResults> {
                   LinearProgressIndicator(value: progress / 100),
                 ],
                 if (path != null && path.completedStages != null)
-                  Text(
-                    '${path.completedStages} از ${path.stages.length} دوره',
-                  ),
+                  Text('${path.completedStages} از ${path.stages.length} دوره'),
                 if (nextStage != null) ...[
                   const SizedBox(height: 12),
                   Text('ایستگاه بعدی', style: theme.textTheme.bodySmall),
