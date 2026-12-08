@@ -178,7 +178,37 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libmpv2 ffmpeg openssl
           python3 tools/create_player_probe.py build/player-probe
-          flutter test --no-pub test/features/player/hls_native_probe_test.dart test/features/offline/offline_native_probe_test.dart --dart-define=GR8_HLS_PROBE=true --concurrency=1
+          python3 tools/create_player_probe.py build/audio-probe --audio
+          flutter test --no-pub test/features/player/hls_native_probe_test.dart test/features/offline/offline_native_probe_test.dart test/features/player/audio_native_probe_test.dart --dart-define=GR8_HLS_PROBE=true --concurrency=1
+
+      - name: Select affected reader review
+        id: reader-review
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          capture=false
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            git diff --name-only "$BASE" HEAD > "$RUNNER_TEMP/gr8-reader-paths"
+            if grep -Eq '^(lib/(app/|features/documents/|features/library/|features/player/|design_system/)|test/features/documents/|test/support/|pubspec\.)' "$RUNNER_TEMP/gr8-reader-paths"; then
+              capture=true
+            fi
+          fi
+          echo "capture=$capture" >> "$GITHUB_OUTPUT"
+      - name: Capture affected reader review
+        if: ${{ !cancelled() && steps.reader-review.outputs.capture == 'true' }}
+        run: |
+          export GR8_REVIEW_FONT="$(python3 tools/resolve_review_font.py)"
+          test -f "$GR8_REVIEW_FONT"
+          flutter test --no-pub test/features/documents/workspace_review_test.dart --dart-define=GR8_CAPTURE_READER=true
+      - name: Upload reader review screenshots
+        if: ${{ !cancelled() && steps.reader-review.outputs.capture == 'true' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: gr8-reader-review
+          path: build/reader-review/*.png
+          if-no-files-found: error
+          retention-days: 7
 
   native-contract:
     runs-on: ubuntu-24.04

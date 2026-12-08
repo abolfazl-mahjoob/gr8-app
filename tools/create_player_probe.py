@@ -13,25 +13,34 @@ def run(*args, **kwargs):
     return subprocess.run(args, check=True, **kwargs)
 
 
-def main(root):
+def main(root, audio=False):
     root.mkdir(parents=True, exist_ok=True)
     (root / "keys").mkdir(exist_ok=True)
     master = ["#EXTM3U", "#EXT-X-VERSION:3"]
-    for variant, (width, height, bitrate) in enumerate(
-        [(320, 180, 400000), (480, 270, 800000)]
-    ):
+    variants = [(0, 0, 128000)] if audio else [(320, 180, 400000), (480, 270, 800000)]
+    for variant, (width, height, bitrate) in enumerate(variants):
         folder = root / f"v{variant}"
         folder.mkdir(exist_ok=True)
-        run(
-            "ffmpeg", "-nostdin", "-loglevel", "error", "-y",
-            "-f", "lavfi", "-i", f"testsrc2=size={width}x{height}:rate=24",
-            "-t", "12", "-an", "-c:v", "libx264", "-threads", "1",
-            "-pix_fmt", "yuv420p", "-preset", "ultrafast", "-b:v", str(bitrate),
-            "-g", "48", "-sc_threshold", "0", "-f", "hls", "-hls_time", "2",
-            "-hls_playlist_type", "vod", "-hls_flags", "independent_segments",
-            "-hls_segment_filename", str(folder / "seg-%06d.ts"),
-            str(folder / "index.m3u8"),
-        )
+        if audio:
+            run(
+                "ffmpeg", "-nostdin", "-loglevel", "error", "-y",
+                "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000",
+                "-t", "12", "-vn", "-c:a", "aac", "-b:a", "128k",
+                "-f", "hls", "-hls_time", "2", "-hls_playlist_type", "vod",
+                "-hls_segment_filename", str(folder / "seg-%06d.ts"),
+                str(folder / "index.m3u8"),
+            )
+        else:
+            run(
+                "ffmpeg", "-nostdin", "-loglevel", "error", "-y",
+                "-f", "lavfi", "-i", f"testsrc2=size={width}x{height}:rate=24",
+                "-t", "12", "-an", "-c:v", "libx264", "-threads", "1",
+                "-pix_fmt", "yuv420p", "-preset", "ultrafast", "-b:v", str(bitrate),
+                "-g", "48", "-sc_threshold", "0", "-f", "hls", "-hls_time", "2",
+                "-hls_playlist_type", "vod", "-hls_flags", "independent_segments",
+                "-hls_segment_filename", str(folder / "seg-%06d.ts"),
+                str(folder / "index.m3u8"),
+            )
         lines = (folder / "index.m3u8").read_text().splitlines()
         output = []
         segments = 0
@@ -60,7 +69,7 @@ def main(root):
             raise ValueError("too few fixture segments")
         (folder / "index.m3u8").write_text("\n".join(output) + "\n")
         master.extend([
-            f"#EXT-X-STREAM-INF:BANDWIDTH={bitrate},RESOLUTION={width}x{height}",
+            f"#EXT-X-STREAM-INF:BANDWIDTH={bitrate}" + ("" if audio else f",RESOLUTION={width}x{height}"),
             f"v{variant}/index.m3u8",
         ])
     (root / "master.m3u8").write_text("\n".join(master) + "\n")
@@ -68,4 +77,4 @@ def main(root):
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]).resolve())
+    main(Path(sys.argv[1]).resolve(), audio="--audio" in sys.argv[2:])

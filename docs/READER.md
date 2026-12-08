@@ -28,3 +28,16 @@ available. No new public feature route or entitlement fallback. One selected
 lesson owns one reader or player; changing it disposes the old session.
 Audio uses P05 HLS relay, authorization, playback state and MediaKit with no
 video controller. Capability-specific adapters must explicitly authorize kind.
+
+## Source tests and acceptance
+
+The development candidate includes synthetic raster rendering, normalized word
+geometry, five-color marks, underline, ink, notes/bookmarks, bounded full-text
+search, position restore, denied/mismatched/tampered/invalidated sessions and
+responsive workspace review. A Linux headless probe generates and decodes
+actual encrypted AAC HLS with rotated keys and seeks. Tests are not device
+or real-service acceptance. CI must pass before any handoff. The current backend
+has no published authorized word layer, annotation SDK or offline document
+license. Text reflow, native original-PDF support, scanned-document OCR,
+real page thumbnails, installed accessibility and full visual acceptance are
+not asserted. The original source remains private.

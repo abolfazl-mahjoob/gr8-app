@@ -140,7 +140,7 @@ class _ReaderSurfaceState extends State<_ReaderSurface> {
   @override
   void didUpdateWidget(covariant _ReaderSurface oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (state.page != oldWidget.state.page) {
+    if (state.page != oldWidget.state.page || state.image == null) {
       _first = null;
       _last = null;
       _points = [];
@@ -235,12 +235,14 @@ class _ReaderSurfaceState extends State<_ReaderSurface> {
   }
 
   Future<void> _note() async {
+    final page = state.page;
     final value = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
       builder: (context) => const _NoteEditor(),
     );
-    if (!mounted || value == null || value.trim().isEmpty) return;
+    if (!mounted || bloc.state.stage != ReaderStage.ready ||
+        bloc.state.page != page || value == null || value.trim().isEmpty) return;
     await _mark(MarkKind.note, note: value.trim());
   }
 
@@ -363,6 +365,7 @@ class _ReaderSurfaceState extends State<_ReaderSurface> {
                           });
                           _reveal();
                         }),
+                        _icon(Gr8Glyph.penLine, 'یادداشت صفحه', _note),
                         _icon(Gr8Glyph.note, 'یادداشت‌ها', () {
                           if (MediaQuery.sizeOf(context).width >= 1280) {
                             setState(() => _notesOpen = !_notesOpen);
@@ -472,7 +475,8 @@ class _ReaderSurfaceState extends State<_ReaderSurface> {
       IconButton(tooltip: label, onPressed: action, icon: Gr8Icon(glyph));
 
   Widget _paperView(ui.Image image) {
-    final selected = _first == null || _last == null
+    final selected = _first == null || _last == null ||
+        max(_first!, _last!) >= state.words.length
         ? <PageBox>[]
         : state.words.sublist(min(_first!, _last!), max(_first!, _last!) + 1).map((word) => word.box).toList();
     final marks = state.marks.where((mark) => mark.page == state.page).toList();
