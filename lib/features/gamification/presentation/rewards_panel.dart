@@ -86,7 +86,10 @@ class RewardsPanel extends StatelessWidget {
                                   : colors.onSurfaceVariant,
                             ),
                             const SizedBox(height: 10),
-                            Text(item.title, style: theme.textTheme.titleMedium),
+                            Text(
+                              item.title,
+                              style: theme.textTheme.titleMedium,
+                            ),
                             Text(item.description),
                             const SizedBox(height: 6),
                             Text(item.earned ? 'به‌دست آمده' : 'قفل‌شده'),

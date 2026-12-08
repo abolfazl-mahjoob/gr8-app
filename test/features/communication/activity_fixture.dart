@@ -131,16 +131,13 @@ final class FixtureActivity implements ActivityAccess, ActivitySession {
   @override
   Future<ActivitySnapshot> expand(ActivityPageRequest request) async {
     if (request.window == ActivityWindow.olderMessages) {
-      messages.insert(
-        0,
-        (
-          id: 'm0',
-          author: 'مدرس دوره',
-          text: 'به کلاس خوش آمدید.',
-          sentAt: DateTime.utc(2026, 12, 7),
-          mine: false,
-        ),
-      );
+      messages.insert(0, (
+        id: 'm0',
+        author: 'مدرس دوره',
+        text: 'به کلاس خوش آمدید.',
+        sentAt: DateTime.utc(2026, 12, 7),
+        mine: false,
+      ));
       hasOlder = false;
     }
     return snapshot();

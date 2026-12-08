@@ -26,9 +26,8 @@ class _Gr8AppState extends State<Gr8App> with WidgetsBindingObserver {
   int _themeRevision = 0;
   bool _themeSaved = true;
 
-  void _toggleTheme(Brightness current) => _setTheme(
-    current == Brightness.dark ? ThemeMode.light : ThemeMode.dark,
-  );
+  void _toggleTheme(Brightness current) =>
+      _setTheme(current == Brightness.dark ? ThemeMode.light : ThemeMode.dark);
 
   void _setTheme(ThemeMode mode) {
     final revision = ++_themeRevision;
@@ -53,7 +52,7 @@ class _Gr8AppState extends State<Gr8App> with WidgetsBindingObserver {
 
   Future<void> _restoreTheme() async {
     final revision = _themeRevision;
-    ThemeMode? mode;
+    final ThemeMode? mode;
     try {
       mode = await services<ThemePreferences>().load();
     } catch (_) {

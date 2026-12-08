@@ -287,11 +287,7 @@ class _ActivityPageState extends State<ActivityPage>
     );
   }
 
-  Widget _messages(
-    ActivityBloc bloc,
-    ActivitySnapshot snapshot,
-    bool busy,
-  ) {
+  Widget _messages(ActivityBloc bloc, ActivitySnapshot snapshot, bool busy) {
     final threads = snapshot.conversations!;
     LearnerConversation? selected;
     for (final thread in threads) {
@@ -356,8 +352,7 @@ class _ActivityPageState extends State<ActivityPage>
                       }),
               ),
             ),
-        if (threads.isEmpty)
-          _unavailable('هنوز گفتگویی برای شما وجود ندارد.'),
+        if (threads.isEmpty) _unavailable('هنوز گفتگویی برای شما وجود ندارد.'),
         if (snapshot.moreConversations)
           OutlinedButton(
             onPressed: busy || threads.length >= 200
@@ -585,11 +580,7 @@ class _ActivityPageState extends State<ActivityPage>
         '${localization.formatTimeOfDay(TimeOfDay.fromDateTime(local))}';
   }
 
-  Widget _notices(
-    ActivityBloc bloc,
-    ActivitySnapshot snapshot,
-    bool busy,
-  ) {
+  Widget _notices(ActivityBloc bloc, ActivitySnapshot snapshot, bool busy) {
     final notices = snapshot.notices!;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

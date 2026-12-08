@@ -67,9 +67,7 @@ class SettingsPanel extends StatelessWidget {
                 ),
                 if (control?.saved == false) ...[
                   const SizedBox(height: 8),
-                  const Text(
-                    'ذخیره پوسته روی دستگاه هنوز تأیید نشده است.',
-                  ),
+                  const Text('ذخیره پوسته روی دستگاه هنوز تأیید نشده است.'),
                 ],
                 const Divider(),
                 const ListTile(
