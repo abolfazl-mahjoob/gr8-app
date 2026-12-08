@@ -246,8 +246,10 @@ final class PlaybackBloc extends Cubit<PlaybackState> {
       unawaited(block(PlaybackProblem.expired));
       return;
     }
-    if (!_switching && frame.duration > Duration.zero &&
-        (frame.playing || _positionActive) && _resume == null) {
+    if (!_switching &&
+        frame.duration > Duration.zero &&
+        (frame.playing || _positionActive) &&
+        _resume == null) {
       _positionActive = true;
       try {
         _onPosition?.call(frame.position);

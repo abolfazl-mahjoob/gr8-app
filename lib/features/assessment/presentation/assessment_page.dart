@@ -32,7 +32,8 @@ class AssessmentPage extends StatefulWidget {
   State<AssessmentPage> createState() => _AssessmentPageState();
 }
 
-class _AssessmentPageState extends State<AssessmentPage> with WidgetsBindingObserver {
+class _AssessmentPageState extends State<AssessmentPage>
+    with WidgetsBindingObserver {
   late AssessmentBloc _bloc;
   int _index = 0;
   bool _retrying = false;
@@ -47,7 +48,8 @@ class _AssessmentPageState extends State<AssessmentPage> with WidgetsBindingObse
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.hidden || state == AppLifecycleState.paused ||
+    if (state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.paused ||
         state == AppLifecycleState.detached) {
       unawaited(_bloc.block(LearningProblem.unavailable));
     }
@@ -84,19 +86,27 @@ class _AssessmentPageState extends State<AssessmentPage> with WidgetsBindingObse
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('ارسال نهایی پاسخ‌ها'),
-        content: Text('$answered پاسخ از $count سؤال ثبت شده است. پس از ارسال، امکان ویرایش وجود ندارد.'),
+        content: Text(
+          '$answered پاسخ از $count سؤال ثبت شده است. پس از ارسال، امکان ویرایش وجود ندارد.',
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('ادامه آزمون')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('ارسال نهایی')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('ادامه آزمون'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('ارسال نهایی'),
+          ),
         ],
       ),
     );
     if (mounted && confirmed == true) await _bloc.submit();
   }
 
-  int _answered(AssessmentState state) => state.answers.values.where(
-    (answer) => answer.option != null || answer.text.trim().isNotEmpty,
-  ).length;
+  int _answered(AssessmentState state) => state.answers.values
+      .where((answer) => answer.option != null || answer.text.trim().isNotEmpty)
+      .length;
 
   String _time(Duration value) {
     final seconds = value.inSeconds;
@@ -104,10 +114,14 @@ class _AssessmentPageState extends State<AssessmentPage> with WidgetsBindingObse
   }
 
   @override
-  Widget build(BuildContext context) => BlocConsumer<AssessmentBloc, AssessmentState>(
+  Widget build(
+    BuildContext context,
+  ) => BlocConsumer<AssessmentBloc, AssessmentState>(
     bloc: _bloc,
-    listenWhen: (previous, next) => next.attempt?.stage == AttemptStage.graded &&
-        (previous.attempt?.stage != AttemptStage.graded || previous.attempt?.id != next.attempt?.id),
+    listenWhen: (previous, next) =>
+        next.attempt?.stage == AttemptStage.graded &&
+        (previous.attempt?.stage != AttemptStage.graded ||
+            previous.attempt?.id != next.attempt?.id),
     listener: (_, _) => widget.onResult?.call(),
     builder: (context, state) {
       final theme = Theme.of(context);
@@ -121,7 +135,10 @@ class _AssessmentPageState extends State<AssessmentPage> with WidgetsBindingObse
                 const Gr8Icon(Gr8Glyph.lock, size: 32),
                 const SizedBox(height: 12),
                 Text(learningProblemLabel(state.problem)),
-                OutlinedButton(onPressed: _retry, child: const Text('بررسی دوباره دسترسی')),
+                OutlinedButton(
+                  onPressed: _retry,
+                  child: const Text('بررسی دوباره دسترسی'),
+                ),
               ],
             ),
           ),
@@ -131,16 +148,22 @@ class _AssessmentPageState extends State<AssessmentPage> with WidgetsBindingObse
         return Center(
           child: state.problem == null
               ? const CircularProgressIndicator()
-              : OutlinedButton(onPressed: state.busy ? null : _bloc.refresh, child: const Text('تلاش دوباره')),
+              : OutlinedButton(
+                  onPressed: state.busy ? null : _bloc.refresh,
+                  child: const Text('تلاش دوباره'),
+                ),
         );
       }
       final overview = state.overview!;
       final definition = state.definition;
       final attempt = state.attempt;
-      if (state.stage == AssessmentStage.active && definition != null && attempt != null) {
+      if (state.stage == AssessmentStage.active &&
+          definition != null &&
+          attempt != null) {
         final index = _index.clamp(0, definition.questions.length - 1).toInt();
         final question = definition.questions[index];
-        final expired = state.remaining != null && state.remaining! <= Duration.zero;
+        final expired =
+            state.remaining != null && state.remaining! <= Duration.zero;
         final editable = !state.busy && !state.frozen && !expired;
         return Column(
           children: [
@@ -148,12 +171,24 @@ class _AssessmentPageState extends State<AssessmentPage> with WidgetsBindingObse
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
               child: Wrap(
-                spacing: 12, runSpacing: 8, alignment: WrapAlignment.spaceBetween,
+                spacing: 12,
+                runSpacing: 8,
+                alignment: WrapAlignment.spaceBetween,
                 children: [
-                  Text('سؤال ${index + 1} از ${definition.questions.length}', style: theme.textTheme.titleMedium),
+                  Text(
+                    'سؤال ${index + 1} از ${definition.questions.length}',
+                    style: theme.textTheme.titleMedium,
+                  ),
                   if (state.remaining != null)
-                    Text(_time(state.remaining!), key: const Key('assessment-timer'),
-                      style: theme.textTheme.titleMedium?.copyWith(color: expired ? theme.colorScheme.error : theme.colorScheme.primary)),
+                    Text(
+                      _time(state.remaining!),
+                      key: const Key('assessment-timer'),
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        color: expired
+                            ? theme.colorScheme.error
+                            : theme.colorScheme.primary,
+                      ),
+                    ),
                   Text('${_answered(state)} پاسخ'),
                 ],
               ),
@@ -163,20 +198,25 @@ class _AssessmentPageState extends State<AssessmentPage> with WidgetsBindingObse
                 padding: const EdgeInsets.all(12),
                 children: [
                   Wrap(
-                    spacing: 4, runSpacing: 4,
+                    spacing: 4,
+                    runSpacing: 4,
                     children: [
                       for (var i = 0; i < definition.questions.length; i++)
                         ChoiceChip(
                           label: Text('${i + 1}'),
                           selected: i == index,
                           onSelected: (_) => setState(() => _index = i),
-                          avatar: state.answers[definition.questions[i].id] != null
-                              ? const Gr8Icon(Gr8Glyph.check, size: 13) : null,
+                          avatar:
+                              state.answers[definition.questions[i].id] != null
+                              ? const Gr8Icon(Gr8Glyph.check, size: 13)
+                              : null,
                         ),
                     ],
                   ),
                   const SizedBox(height: 12),
-                  const Text('پاسخ‌های ارسال‌نشده با خروج از درس حفظ نمی‌شوند.'),
+                  const Text(
+                    'پاسخ‌های ارسال‌نشده با خروج از درس حفظ نمی‌شوند.',
+                  ),
                   const SizedBox(height: 12),
                   Card(
                     child: Padding(
@@ -184,16 +224,24 @@ class _AssessmentPageState extends State<AssessmentPage> with WidgetsBindingObse
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Text('${question.points} امتیاز', style: theme.textTheme.labelMedium),
+                          Text(
+                            '${question.points} امتیاز',
+                            style: theme.textTheme.labelMedium,
+                          ),
                           const SizedBox(height: 8),
-                          Text(question.prompt, style: theme.textTheme.titleLarge),
+                          Text(
+                            question.prompt,
+                            style: theme.textTheme.titleLarge,
+                          ),
                           const SizedBox(height: 16),
                           if (question.options.isEmpty)
                             _EssayField(
                               key: ValueKey((attempt.id, question.id)),
                               initial: state.answers[question.id]?.text ?? '',
                               enabled: editable,
-                              onChanged: (value) => _bloc.answer(LearnerAnswer(question.id, text: value)),
+                              onChanged: (value) => _bloc.answer(
+                                LearnerAnswer(question.id, text: value),
+                              ),
                             )
                           else
                             for (final option in question.options)
@@ -201,15 +249,41 @@ class _AssessmentPageState extends State<AssessmentPage> with WidgetsBindingObse
                                 padding: const EdgeInsets.only(bottom: 8),
                                 child: ListTile(
                                   key: ValueKey(option.id),
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10), side: BorderSide(color: theme.colorScheme.outlineVariant)),
-                                  selected: state.answers[question.id]?.option == option.id,
-                                  selectedTileColor: theme.colorScheme.primaryContainer,
-                                  leading: state.answers[question.id]?.option == option.id
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                    side: BorderSide(
+                                      color: theme.colorScheme.outlineVariant,
+                                    ),
+                                  ),
+                                  selected:
+                                      state.answers[question.id]?.option ==
+                                      option.id,
+                                  selectedTileColor:
+                                      theme.colorScheme.primaryContainer,
+                                  leading:
+                                      state.answers[question.id]?.option ==
+                                          option.id
                                       ? const Gr8Icon(Gr8Glyph.check)
-                                      : Container(width: 20, height: 20, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: theme.colorScheme.outline))),
+                                      : Container(
+                                          width: 20,
+                                          height: 20,
+                                          decoration: BoxDecoration(
+                                            shape: BoxShape.circle,
+                                            border: Border.all(
+                                              color: theme.colorScheme.outline,
+                                            ),
+                                          ),
+                                        ),
                                   title: Text(option.label),
                                   enabled: editable,
-                                  onTap: editable ? () => _bloc.answer(LearnerAnswer(question.id, option: option.id)) : null,
+                                  onTap: editable
+                                      ? () => _bloc.answer(
+                                          LearnerAnswer(
+                                            question.id,
+                                            option: option.id,
+                                          ),
+                                        )
+                                      : null,
                                 ),
                               ),
                         ],
@@ -217,25 +291,52 @@ class _AssessmentPageState extends State<AssessmentPage> with WidgetsBindingObse
                     ),
                   ),
                   if (state.problem != null)
-                    Padding(padding: const EdgeInsets.all(12), child: Text(learningProblemLabel(state.problem))),
+                    Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Text(learningProblemLabel(state.problem)),
+                    ),
                   if (state.frozen)
-                    const Padding(padding: EdgeInsets.all(12), child: Text('ارسال قبلی تأیید نشده است. پاسخ‌ها ثابت مانده‌اند؛ ارسال همان پاسخ‌ها را دوباره بررسی کنید.')),
+                    const Padding(
+                      padding: EdgeInsets.all(12),
+                      child: Text(
+                        'ارسال قبلی تأیید نشده است. پاسخ‌ها ثابت مانده‌اند؛ ارسال همان پاسخ‌ها را دوباره بررسی کنید.',
+                      ),
+                    ),
                   if (expired || state.frozen)
-                    OutlinedButton(onPressed: state.busy ? null : _bloc.refresh, child: const Text('بررسی وضعیت آزمون')),
+                    OutlinedButton(
+                      onPressed: state.busy ? null : _bloc.refresh,
+                      child: const Text('بررسی وضعیت آزمون'),
+                    ),
                 ],
               ),
             ),
             Padding(
               padding: const EdgeInsets.all(12),
               child: Wrap(
-                alignment: WrapAlignment.center, spacing: 8, runSpacing: 8,
+                alignment: WrapAlignment.center,
+                spacing: 8,
+                runSpacing: 8,
                 children: [
-                  OutlinedButton(onPressed: index > 0 ? () => setState(() => _index = index - 1) : null, child: const Text('سؤال قبل')),
-                  OutlinedButton(onPressed: index < definition.questions.length - 1 ? () => setState(() => _index = index + 1) : null, child: const Text('سؤال بعد')),
+                  OutlinedButton(
+                    onPressed: index > 0
+                        ? () => setState(() => _index = index - 1)
+                        : null,
+                    child: const Text('سؤال قبل'),
+                  ),
+                  OutlinedButton(
+                    onPressed: index < definition.questions.length - 1
+                        ? () => setState(() => _index = index + 1)
+                        : null,
+                    child: const Text('سؤال بعد'),
+                  ),
                   FilledButton(
                     key: const Key('assessment-submit'),
-                    onPressed: !state.busy && (!expired || state.frozen) ? () => _confirm(state) : null,
-                    child: Text(state.frozen ? 'بررسی ارسال مجدد' : 'ارسال پاسخ‌ها'),
+                    onPressed: !state.busy && (!expired || state.frozen)
+                        ? () => _confirm(state)
+                        : null,
+                    child: Text(
+                      state.frozen ? 'بررسی ارسال مجدد' : 'ارسال پاسخ‌ها',
+                    ),
                   ),
                 ],
               ),
@@ -251,9 +352,21 @@ class _AssessmentPageState extends State<AssessmentPage> with WidgetsBindingObse
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Center(child: Gr8Icon(attempt?.stage == AttemptStage.graded ? Gr8Glyph.check : Gr8Glyph.note, size: 48, color: theme.colorScheme.primary)),
+                Center(
+                  child: Gr8Icon(
+                    attempt?.stage == AttemptStage.graded
+                        ? Gr8Glyph.check
+                        : Gr8Glyph.note,
+                    size: 48,
+                    color: theme.colorScheme.primary,
+                  ),
+                ),
                 const SizedBox(height: 12),
-                Text(assessmentLabel(overview.mode), textAlign: TextAlign.center, style: theme.textTheme.headlineSmall),
+                Text(
+                  assessmentLabel(overview.mode),
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.headlineSmall,
+                ),
                 const SizedBox(height: 8),
                 if (attempt?.result case final result?)
                   Card(
@@ -261,37 +374,64 @@ class _AssessmentPageState extends State<AssessmentPage> with WidgetsBindingObse
                       padding: const EdgeInsets.all(20),
                       child: Column(
                         children: [
-                          Text(result.passed ? 'قبول شده‌اید' : 'حد نصاب کسب نشده', style: theme.textTheme.titleLarge),
+                          Text(
+                            result.passed ? 'قبول شده‌اید' : 'حد نصاب کسب نشده',
+                            style: theme.textTheme.titleLarge,
+                          ),
                           const SizedBox(height: 8),
-                          Text('${result.earned} / ${result.possible}', style: theme.textTheme.headlineMedium),
+                          Text(
+                            '${result.earned} / ${result.possible}',
+                            style: theme.textTheme.headlineMedium,
+                          ),
                           const Text('نتیجه تأییدشده سرور'),
                         ],
                       ),
                     ),
                   )
                 else if (attempt?.stage == AttemptStage.submitted)
-                  const Text('پاسخ‌ها ثبت شدند؛ در انتظار تصحیح مدرس.', textAlign: TextAlign.center)
+                  const Text(
+                    'پاسخ‌ها ثبت شدند؛ در انتظار تصحیح مدرس.',
+                    textAlign: TextAlign.center,
+                  )
                 else if (attempt?.stage == AttemptStage.invalidated)
-                  const Text('این تلاش پایان یافته است.', textAlign: TextAlign.center)
+                  const Text(
+                    'این تلاش پایان یافته است.',
+                    textAlign: TextAlign.center,
+                  )
                 else
-                  const Text('پیش از شروع، زمان و تعداد تلاش‌ها را بررسی کنید.', textAlign: TextAlign.center),
+                  const Text(
+                    'پیش از شروع، زمان و تعداد تلاش‌ها را بررسی کنید.',
+                    textAlign: TextAlign.center,
+                  ),
                 const SizedBox(height: 16),
-                Text('تلاش‌ها: ${overview.allocated} از ${overview.maxAttempts}'),
-                Text(overview.duration == Duration.zero ? 'بدون محدودیت زمانی' : 'زمان: ${_time(overview.duration)}'),
-                if (state.problem != null) Text(learningProblemLabel(state.problem)),
+                Text(
+                  'تلاش‌ها: ${overview.allocated} از ${overview.maxAttempts}',
+                ),
+                Text(
+                  overview.duration == Duration.zero
+                      ? 'بدون محدودیت زمانی'
+                      : 'زمان: ${_time(overview.duration)}',
+                ),
+                if (state.problem != null)
+                  Text(learningProblemLabel(state.problem)),
                 const SizedBox(height: 16),
                 if (state.busy) const LinearProgressIndicator(),
                 if (attempt?.stage != AttemptStage.submitted &&
                     overview.allocated < overview.maxAttempts)
                   FilledButton(
                     key: const Key('assessment-start'),
-                    onPressed: state.busy ? null : () {
-                      setState(() => _index = 0);
-                      unawaited(_bloc.begin());
-                    },
+                    onPressed: state.busy
+                        ? null
+                        : () {
+                            setState(() => _index = 0);
+                            unawaited(_bloc.begin());
+                          },
                     child: Text(attempt == null ? 'شروع آزمون' : 'تلاش جدید'),
                   ),
-                OutlinedButton(onPressed: state.busy ? null : _bloc.refresh, child: const Text('به‌روزرسانی وضعیت')),
+                OutlinedButton(
+                  onPressed: state.busy ? null : _bloc.refresh,
+                  child: const Text('به‌روزرسانی وضعیت'),
+                ),
               ],
             ),
           ),
@@ -302,7 +442,12 @@ class _AssessmentPageState extends State<AssessmentPage> with WidgetsBindingObse
 }
 
 class _EssayField extends StatefulWidget {
-  const _EssayField({required this.initial, required this.enabled, required this.onChanged, super.key});
+  const _EssayField({
+    required this.initial,
+    required this.enabled,
+    required this.onChanged,
+    super.key,
+  });
   final String initial;
   final bool enabled;
   final ValueChanged<String> onChanged;
@@ -323,8 +468,11 @@ class _EssayFieldState extends State<_EssayField> {
   @override
   Widget build(BuildContext context) => TextField(
     key: const Key('assessment-essay'),
-    controller: _controller, enabled: widget.enabled,
-    minLines: 5, maxLines: 12, maxLength: 10000,
+    controller: _controller,
+    enabled: widget.enabled,
+    minLines: 5,
+    maxLines: 12,
+    maxLength: 10000,
     decoration: const InputDecoration(hintText: 'پاسخ تشریحی خود را بنویسید'),
     onChanged: widget.onChanged,
   );

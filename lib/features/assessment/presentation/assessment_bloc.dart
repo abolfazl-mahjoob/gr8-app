@@ -11,7 +11,8 @@ import '../domain/assessment.dart';
 enum AssessmentStage { loading, overview, active, finished, blocked }
 
 final class AssessmentState {
-  const AssessmentState(this.stage, {
+  const AssessmentState(
+    this.stage, {
     this.overview,
     this.definition,
     this.attempt,
@@ -60,7 +61,9 @@ final class AssessmentBloc extends Cubit<AssessmentState> {
   final _clock = Stopwatch();
   Duration? _timeBudget;
 
-  bool get _valid => !_terminal && _source != null &&
+  bool get _valid =>
+      !_terminal &&
+      _source != null &&
       DateTime.now().isBefore(_source!.expiresAt);
 
   Duration? get _remaining {
@@ -70,7 +73,10 @@ final class AssessmentBloc extends Cubit<AssessmentState> {
     return value.isNegative ? Duration.zero : value;
   }
 
-  bool get _editable => _valid && !_busy && _frozen == null &&
+  bool get _editable =>
+      _valid &&
+      !_busy &&
+      _frozen == null &&
       _attempt?.stage == AttemptStage.started &&
       (_remaining == null || _remaining! > Duration.zero);
 
@@ -79,13 +85,17 @@ final class AssessmentBloc extends Cubit<AssessmentState> {
     _started = true;
     try {
       final detail = LibraryValidation.lessonDetail(
-        _lesson, await _library.readLesson(_lesson),
+        _lesson,
+        await _library.readLesson(_lesson),
       );
       if (_terminal) return;
       if (detail.access != LibraryAccess.allowed ||
           detail.lesson?.kind != LessonKind.assessment) {
-        throw LearningFailure(detail.access == LibraryAccess.expired
-            ? LearningProblem.expired : LearningProblem.denied);
+        throw LearningFailure(
+          detail.access == LibraryAccess.expired
+              ? LearningProblem.expired
+              : LearningProblem.denied,
+        );
       }
       final source = await _access.authorize(_lesson);
       if (_terminal) {
@@ -101,7 +111,10 @@ final class AssessmentBloc extends Cubit<AssessmentState> {
         onError: (Object _) => unawaited(block(LearningProblem.unavailable)),
         onDone: () => unawaited(block(LearningProblem.unavailable)),
       );
-      _timer = Timer.periodic(const Duration(seconds: 1), (_) => unawaited(_tick()));
+      _timer = Timer.periodic(
+        const Duration(seconds: 1),
+        (_) => unawaited(_tick()),
+      );
       await refresh();
     } on LearningFailure catch (failure) {
       await block(failure.problem);
@@ -119,17 +132,25 @@ final class AssessmentBloc extends Cubit<AssessmentState> {
   void _publish({LearningProblem? problem}) {
     if (!_valid || isClosed) return;
     final attempt = _attempt;
-    emit(AssessmentState(
-      _overview == null ? AssessmentStage.loading :
-        attempt == null ? AssessmentStage.overview :
-        attempt.stage == AttemptStage.started && _definition != null
-            ? AssessmentStage.active : AssessmentStage.finished,
-      overview: _overview,
-      definition: attempt?.stage == AttemptStage.started ? _definition : null,
-      attempt: attempt, answers: Map.unmodifiable(_answers),
-      remaining: _remaining, busy: _busy, frozen: _frozen != null,
-      problem: problem,
-    ));
+    emit(
+      AssessmentState(
+        _overview == null
+            ? AssessmentStage.loading
+            : attempt == null
+            ? AssessmentStage.overview
+            : attempt.stage == AttemptStage.started && _definition != null
+            ? AssessmentStage.active
+            : AssessmentStage.finished,
+        overview: _overview,
+        definition: attempt?.stage == AttemptStage.started ? _definition : null,
+        attempt: attempt,
+        answers: Map.unmodifiable(_answers),
+        remaining: _remaining,
+        busy: _busy,
+        frozen: _frozen != null,
+        problem: problem,
+      ),
+    );
   }
 
   Future<void> _tick() async {
@@ -142,13 +163,18 @@ final class AssessmentBloc extends Cubit<AssessmentState> {
       _publish(problem: state.problem);
     }
     final source = _source!;
-    if (_renewing || source.expiresAt.difference(DateTime.now()) > const Duration(seconds: 60)) return;
+    if (_renewing ||
+        source.expiresAt.difference(DateTime.now()) >
+            const Duration(seconds: 60))
+      return;
     _renewing = true;
     final previous = source.expiresAt;
     try {
       await source.renew().timeout(const Duration(seconds: 15));
       if (!_terminal &&
-          (!_valid || !source.expiresAt.isAfter(previous) || source.lesson != _lesson)) {
+          (!_valid ||
+              !source.expiresAt.isAfter(previous) ||
+              source.lesson != _lesson)) {
         await block(LearningProblem.expired);
       }
     } catch (_) {
@@ -158,7 +184,9 @@ final class AssessmentBloc extends Cubit<AssessmentState> {
     }
   }
 
-  Future<void> _operation(Future<void> Function(AuthorizedAssessment) action) async {
+  Future<void> _operation(
+    Future<void> Function(AuthorizedAssessment) action,
+  ) async {
     if (!_valid || _busy) return;
     _busy = true;
     _publish();
@@ -166,7 +194,8 @@ final class AssessmentBloc extends Cubit<AssessmentState> {
     try {
       await action(_source!);
     } on LearningFailure catch (failure) {
-      if (failure.problem == LearningProblem.denied || failure.problem == LearningProblem.invalid) {
+      if (failure.problem == LearningProblem.denied ||
+          failure.problem == LearningProblem.invalid) {
         await block(failure.problem);
       } else {
         if (failure.problem == LearningProblem.limit) _requestId = null;
@@ -187,7 +216,9 @@ final class AssessmentBloc extends Cubit<AssessmentState> {
       await _begin(source);
       return;
     }
-    final overview = await source.overview().timeout(const Duration(seconds: 15));
+    final overview = await source.overview().timeout(
+      const Duration(seconds: 15),
+    );
     if (!_valid) return;
     if (overview.lesson != _lesson) invalidLearning();
     final current = overview.current;
@@ -196,13 +227,16 @@ final class AssessmentBloc extends Cubit<AssessmentState> {
       if (_attempt != null) invalidLearning();
       return;
     }
-    if (_attempt != null && current.id != _attempt!.id &&
+    if (_attempt != null &&
+        current.id != _attempt!.id &&
         _attempt!.stage == AttemptStage.started) {
       throw const LearningFailure(LearningProblem.conflict);
     }
     if (current.stage == AttemptStage.started) {
       final roundTrip = Stopwatch()..start();
-      final session = await source.readAttempt(current.id).timeout(const Duration(seconds: 15));
+      final session = await source
+          .readAttempt(current.id)
+          .timeout(const Duration(seconds: 15));
       if (!_valid) return;
       if (session.attempt.id != current.id) invalidLearning();
       _admit(session, roundTrip.elapsed);
@@ -213,13 +247,18 @@ final class AssessmentBloc extends Cubit<AssessmentState> {
 
   String _id() {
     final random = Random.secure();
-    return List.generate(16, (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0')).join();
+    return List.generate(
+      16,
+      (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0'),
+    ).join();
   }
 
   Future<void> begin() => _operation((source) async {
     final overview = _overview;
-    if (overview == null || _attempt?.stage == AttemptStage.started ||
-        (_requestId == null && overview.allocated >= overview.maxAttempts)) return;
+    if (overview == null ||
+        _attempt?.stage == AttemptStage.started ||
+        (_requestId == null && overview.allocated >= overview.maxAttempts))
+      return;
     _requestId ??= _id();
     await _begin(source);
   });
@@ -227,9 +266,13 @@ final class AssessmentBloc extends Cubit<AssessmentState> {
   Future<void> _begin(AuthorizedAssessment source) async {
     final request = _requestId!;
     final roundTrip = Stopwatch()..start();
-    final session = await source.start(request).timeout(const Duration(seconds: 15));
+    final session = await source
+        .start(request)
+        .timeout(const Duration(seconds: 15));
     if (!_valid) return;
-    if (_attempt?.id != session.attempt.id && _attempt?.stage == AttemptStage.started) invalidLearning();
+    if (_attempt?.id != session.attempt.id &&
+        _attempt?.stage == AttemptStage.started)
+      invalidLearning();
     _admit(session, roundTrip.elapsed);
     _requestId = null;
   }
@@ -238,27 +281,36 @@ final class AssessmentBloc extends Cubit<AssessmentState> {
     if (answer.question != question.id) return false;
     if (question.options.isEmpty) return answer.option == null;
     return answer.text.isEmpty &&
-        (answer.option == null || question.options.any((option) => option.id == answer.option));
+        (answer.option == null ||
+            question.options.any((option) => option.id == answer.option));
   }
 
   void _admit(AssessmentSession session, Duration roundTrip) {
     final definition = session.definition;
     final attempt = session.attempt;
     final overview = _overview;
-    if (overview == null || definition.lesson != _lesson ||
-        attempt.lesson != _lesson || definition.mode != overview.mode ||
+    if (overview == null ||
+        definition.lesson != _lesson ||
+        attempt.lesson != _lesson ||
+        definition.mode != overview.mode ||
         definition.duration != overview.duration ||
         definition.maxAttempts != overview.maxAttempts ||
         attempt.number > definition.maxAttempts ||
-        (definition.duration == Duration.zero) != (attempt.deadline == null)) invalidLearning();
-    final byId = {for (final question in definition.questions) question.id: question};
+        (definition.duration == Duration.zero) != (attempt.deadline == null))
+      invalidLearning();
+    final byId = {
+      for (final question in definition.questions) question.id: question,
+    };
     if (attempt.answers.any((answer) {
       final question = byId[answer.question];
       return question == null || !_validAnswer(question, answer);
-    })) invalidLearning();
+    }))
+      invalidLearning();
     final same = _attempt?.id == attempt.id;
-    if (same && _attempt!.stage != AttemptStage.started &&
-        attempt.stage == AttemptStage.started) invalidLearning();
+    if (same &&
+        _attempt!.stage != AttemptStage.started &&
+        attempt.stage == AttemptStage.started)
+      invalidLearning();
     if (same && _attempt!.deadline != attempt.deadline) invalidLearning();
     if (attempt.stage != AttemptStage.started) {
       _admitResult(attempt);
@@ -277,41 +329,55 @@ final class AssessmentBloc extends Cubit<AssessmentState> {
     if (!same) {
       _answers
         ..clear()
-        ..addEntries(attempt.answers.map((answer) => MapEntry(answer.question, answer)));
+        ..addEntries(
+          attempt.answers.map((answer) => MapEntry(answer.question, answer)),
+        );
       _frozen = null;
     } else if (_definition != null) {
       final old = _definition!;
-      if (old.questions.length != definition.questions.length) invalidLearning();
+      if (old.questions.length != definition.questions.length)
+        invalidLearning();
       for (var i = 0; i < old.questions.length; i++) {
         final a = old.questions[i];
         final b = definition.questions[i];
-        if (a.id != b.id || a.prompt != b.prompt || a.points != b.points ||
-            a.options.length != b.options.length) invalidLearning();
+        if (a.id != b.id ||
+            a.prompt != b.prompt ||
+            a.points != b.points ||
+            a.options.length != b.options.length)
+          invalidLearning();
         for (var j = 0; j < a.options.length; j++) {
           if (a.options[j].id != b.options[j].id ||
-              a.options[j].label != b.options[j].label) invalidLearning();
+              a.options[j].label != b.options[j].label)
+            invalidLearning();
         }
       }
     }
     _definition = definition;
     _attempt = attempt;
     _timeBudget = nextBudget;
-    _clock..reset()..start();
+    _clock
+      ..reset()
+      ..start();
     _overview = AssessmentOverview(
-      lesson: _lesson, mode: overview.mode,
+      lesson: _lesson,
+      mode: overview.mode,
       allocated: max(overview.allocated, attempt.number),
-      maxAttempts: overview.maxAttempts, duration: overview.duration,
+      maxAttempts: overview.maxAttempts,
+      duration: overview.duration,
       current: attempt,
     );
   }
 
   void _admitResult(AttemptView result) {
     final overview = _overview;
-    if (overview == null || result.lesson != _lesson ||
+    if (overview == null ||
+        result.lesson != _lesson ||
         result.stage == AttemptStage.started ||
         result.number > overview.maxAttempts ||
-        (_attempt?.id == result.id && _attempt!.stage == AttemptStage.graded &&
-            result.stage == AttemptStage.submitted)) invalidLearning();
+        (_attempt?.id == result.id &&
+            _attempt!.stage == AttemptStage.graded &&
+            result.stage == AttemptStage.submitted))
+      invalidLearning();
     _attempt = result;
     _definition = null;
     _answers.clear();
@@ -319,16 +385,20 @@ final class AssessmentBloc extends Cubit<AssessmentState> {
     _timeBudget = null;
     _clock.stop();
     _overview = AssessmentOverview(
-      lesson: _lesson, mode: overview.mode,
+      lesson: _lesson,
+      mode: overview.mode,
       allocated: max(overview.allocated, result.number),
-      maxAttempts: overview.maxAttempts, duration: overview.duration,
+      maxAttempts: overview.maxAttempts,
+      duration: overview.duration,
       current: result,
     );
   }
 
   void answer(LearnerAnswer value) {
     if (!_editable || _definition == null) return;
-    final found = _definition!.questions.where((question) => question.id == value.question);
+    final found = _definition!.questions.where(
+      (question) => question.id == value.question,
+    );
     if (found.isEmpty || !_validAnswer(found.single, value)) return;
     _answers[value.question] = value;
     _publish();
@@ -337,7 +407,10 @@ final class AssessmentBloc extends Cubit<AssessmentState> {
   Future<void> submit() => _operation((source) async {
     final attempt = _attempt;
     final definition = _definition;
-    if (attempt == null || definition == null || attempt.stage != AttemptStage.started) return;
+    if (attempt == null ||
+        definition == null ||
+        attempt.stage != AttemptStage.started)
+      return;
     if (_frozen == null && _remaining != null && _remaining! <= Duration.zero) {
       throw const LearningFailure(LearningProblem.expired);
     }
@@ -347,13 +420,23 @@ final class AssessmentBloc extends Cubit<AssessmentState> {
       for (final question in definition.questions)
         if (_answers[question.id] case final answer?) answer,
     ]);
-    final result = await source.submit(attempt.id, _frozen!).timeout(const Duration(seconds: 15));
+    final result = await source
+        .submit(attempt.id, _frozen!)
+        .timeout(const Duration(seconds: 15));
     if (!_valid) return;
-    if (result.id != attempt.id || result.number != attempt.number ||
+    if (result.id != attempt.id ||
+        result.number != attempt.number ||
         result.deadline != attempt.deadline ||
-        result.stage == AttemptStage.started) invalidLearning();
+        result.stage == AttemptStage.started)
+      invalidLearning();
     final grade = result.result;
-    if (grade != null && grade.possible != definition.questions.fold<int>(0, (total, question) => total + question.points)) invalidLearning();
+    if (grade != null &&
+        grade.possible !=
+            definition.questions.fold<int>(
+              0,
+              (total, question) => total + question.points,
+            ))
+      invalidLearning();
     _admitResult(result);
   });
 
@@ -369,7 +452,8 @@ final class AssessmentBloc extends Cubit<AssessmentState> {
       _attempt = null;
       _timeBudget = null;
       _clock.stop();
-      if (!isClosed) emit(AssessmentState(AssessmentStage.blocked, problem: problem));
+      if (!isClosed)
+        emit(AssessmentState(AssessmentStage.blocked, problem: problem));
     }
     return _release ??= _disposeSource();
   }

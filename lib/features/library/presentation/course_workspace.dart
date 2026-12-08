@@ -201,7 +201,8 @@ class _WorkspaceState extends State<_Workspace> with WidgetsBindingObserver {
 
   Future<void> _retryLearning() async {
     final previous = _learning;
-    if (previous == null || previous.state.stage != LearningStage.blocked) return;
+    if (previous == null || previous.state.stage != LearningStage.blocked)
+      return;
     _learning = null;
     await _learningStates?.cancel();
     await previous.close();
@@ -411,8 +412,8 @@ class _WorkspaceState extends State<_Workspace> with WidgetsBindingObserver {
                               selected: null,
                               onSelect: _select,
                               collapsed: _collapsed,
-                                learning: _learning,
-                                onRetryLearning: _retryLearning,
+                              learning: _learning,
+                              onRetryLearning: _retryLearning,
                             )
                           : selected == null
                           ? _welcome()
@@ -484,7 +485,9 @@ class _WorkspaceState extends State<_Workspace> with WidgetsBindingObserver {
     LibraryLesson? next;
     for (final lesson in _lessons) {
       if (lesson.access == LibraryAccess.allowed &&
-          (next == null || lesson.ref == (_learning?.state.snapshot?.next ?? widget.data.resume))) {
+          (next == null ||
+              lesson.ref ==
+                  (_learning?.state.snapshot?.next ?? widget.data.resume))) {
         next = lesson;
       }
     }
@@ -520,7 +523,8 @@ class _WorkspaceState extends State<_Workspace> with WidgetsBindingObserver {
   Widget _content(LibraryLesson lesson) {
     if (lesson.kind == LessonKind.assessment && widget.assessment != null) {
       return AssessmentPage(
-        createBloc: () => AssessmentBloc(widget.library, widget.assessment!, lesson.ref),
+        createBloc: () =>
+            AssessmentBloc(widget.library, widget.assessment!, lesson.ref),
         onResult: _sync,
       );
     }
@@ -614,7 +618,9 @@ class _SyllabusState extends State<_Syllabus> {
   Widget _build(BuildContext context, LearningState? learning) {
     final theme = Theme.of(context);
     final snapshot = learning?.snapshot;
-    final progress = learning == null ? widget.data.course.progressPercent : snapshot?.percent;
+    final progress = learning == null
+        ? widget.data.course.progressPercent
+        : snapshot?.percent;
     return ListView(
       key: const Key('course-syllabus'),
       padding: const EdgeInsets.all(12),
@@ -629,7 +635,11 @@ class _SyllabusState extends State<_Syllabus> {
           LinearProgressIndicator(value: progress / 100),
         ],
         if (learning != null)
-          _LearningSummary(state: learning, bloc: widget.learning!, onRetry: widget.onRetryLearning),
+          _LearningSummary(
+            state: learning,
+            bloc: widget.learning!,
+            onRetry: widget.onRetryLearning,
+          ),
         const SizedBox(height: 18),
         Text('سرفصل‌ها', style: theme.textTheme.titleMedium),
         const SizedBox(height: 8),
@@ -707,7 +717,9 @@ class _LessonTile extends StatelessWidget {
             if (!allowed) 'دسترسی محدود',
           ].join(' · '),
         ),
-        trailing: (authoritativeProgress ? progress?.completed : lesson.completed) == true
+        trailing:
+            (authoritativeProgress ? progress?.completed : lesson.completed) ==
+                true
             ? Gr8Icon(Gr8Glyph.check, color: colors.primary)
             : selected
             ? Gr8Icon(Gr8Glyph.chevronLeft, color: colors.primary)
@@ -720,7 +732,11 @@ class _LessonTile extends StatelessWidget {
 }
 
 class _LearningSummary extends StatelessWidget {
-  const _LearningSummary({required this.state, required this.bloc, this.onRetry});
+  const _LearningSummary({
+    required this.state,
+    required this.bloc,
+    this.onRetry,
+  });
   final LearningState state;
   final LearningBloc bloc;
   final VoidCallback? onRetry;
@@ -732,7 +748,10 @@ class _LearningSummary extends StatelessWidget {
       return Padding(
         padding: const EdgeInsets.only(top: 12),
         child: state.stage == LearningStage.blocked
-            ? OutlinedButton(onPressed: onRetry, child: const Text('بررسی دوباره پیشرفت'))
+            ? OutlinedButton(
+                onPressed: onRetry,
+                child: const Text('بررسی دوباره پیشرفت'),
+              )
             : const LinearProgressIndicator(),
       );
     }
@@ -745,13 +764,22 @@ class _LearningSummary extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('${snapshot.completedCount} از ${snapshot.requiredCount} درس الزامی'),
+              Text(
+                '${snapshot.completedCount} از ${snapshot.requiredCount} درس الزامی',
+              ),
               if (state.syncing) const LinearProgressIndicator(),
-              if (state.pending) const Text('موقعیت مطالعه در انتظار همگام‌سازی است.'),
-              if (state.problem != null) Text(learningProblemLabel(state.problem)),
+              if (state.pending)
+                const Text('موقعیت مطالعه در انتظار همگام‌سازی است.'),
+              if (state.problem != null)
+                Text(learningProblemLabel(state.problem)),
               for (final lesson in state.conflicts) ...[
                 const Text('موقعیت جدیدتری در سرور ثبت شده است.'),
-                TextButton(onPressed: state.syncing || state.problem != null ? null : () => bloc.acknowledgeConflict(lesson), child: const Text('پذیرش موقعیت سرور')),
+                TextButton(
+                  onPressed: state.syncing || state.problem != null
+                      ? null
+                      : () => bloc.acknowledgeConflict(lesson),
+                  child: const Text('پذیرش موقعیت سرور'),
+                ),
               ],
               OutlinedButton.icon(
                 onPressed: state.syncing ? null : bloc.sync,
@@ -759,20 +787,30 @@ class _LearningSummary extends StatelessWidget {
                 label: const Text('همگام‌سازی پیشرفت'),
               ),
               const Divider(),
-              Row(children: [
-                const Gr8Icon(Gr8Glyph.shieldCheck),
-                const SizedBox(width: 8),
-                Expanded(child: Text(switch (certificate.stage) {
-                  CertificateStage.issued => 'گواهینامه صادر شده',
-                  CertificateStage.eligible => 'واجد شرایط دریافت گواهینامه',
-                  CertificateStage.revoked => 'گواهینامه لغو شده',
-                  CertificateStage.unavailable => 'شرایط گواهینامه هنوز تکمیل نشده',
-                })),
-              ]),
+              Row(
+                children: [
+                  const Gr8Icon(Gr8Glyph.shieldCheck),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(switch (certificate.stage) {
+                      CertificateStage.issued => 'گواهینامه صادر شده',
+                      CertificateStage.eligible =>
+                        'واجد شرایط دریافت گواهینامه',
+                      CertificateStage.revoked => 'گواهینامه لغو شده',
+                      CertificateStage.unavailable =>
+                        'شرایط گواهینامه هنوز تکمیل نشده',
+                    }),
+                  ),
+                ],
+              ),
               if (certificate.stage == CertificateStage.issued) ...[
                 const SizedBox(height: 8),
                 Text(certificate.title!),
-                Text(MaterialLocalizations.of(context).formatCompactDate(certificate.issuedAt!.toLocal())),
+                Text(
+                  MaterialLocalizations.of(
+                    context,
+                  ).formatCompactDate(certificate.issuedAt!.toLocal()),
+                ),
                 SelectableText(certificate.reference!),
               ],
             ],

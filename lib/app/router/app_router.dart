@@ -55,7 +55,11 @@ GoRouter createRouter(
 }) {
   final workspace =
       features.library &&
-      (playback != null || audio != null || documents != null || learning != null || assessment != null);
+      (playback != null ||
+          audio != null ||
+          documents != null ||
+          learning != null ||
+          assessment != null);
   return GoRouter(
     refreshListenable: refresh,
     redirect: (context, state) {
@@ -202,8 +206,8 @@ GoRouter createRouter(
                   video: playback,
                   audio: audio,
                   documents: documents,
-                learning: learning,
-                assessment: assessment,
+                  learning: learning,
+                  assessment: assessment,
                 )
               : LibraryLessonPage(source: library, lesson: lesson);
         },

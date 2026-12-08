@@ -15,18 +15,18 @@ final class NativeResumeJournal implements ResumeJournal {
     ApiOrigin origin,
     this._binding, {
     FlutterSecureStorage? storage,
-  }) : _storage = storage ??
+  }) : _storage =
+           storage ??
            const FlutterSecureStorage(
              iOptions: IOSOptions(
                accessibility: KeychainAccessibility.unlocked_this_device,
              ),
              mOptions: MacOsOptions(usesDataProtectionKeychain: false),
            ),
-       _key = 'gr8.learning.resume.v1.${sha256.convert(utf8.encode(jsonEncode([
-         origin.apiBaseUri.toString(), _binding.account, _binding.device,
-         _binding.course.courseId, _binding.course.versionId,
-       ])))}' {
-    if (!learningId(_binding.account) || !learningId(_binding.device)) invalidLearning();
+       _key =
+           'gr8.learning.resume.v1.${sha256.convert(utf8.encode(jsonEncode([origin.apiBaseUri.toString(), _binding.account, _binding.device, _binding.course.courseId, _binding.course.versionId])))}' {
+    if (!learningId(_binding.account) || !learningId(_binding.device))
+      invalidLearning();
   }
 
   final LearningBinding _binding;
@@ -63,8 +63,11 @@ final class NativeResumeJournal implements ResumeJournal {
     for (final Object? item in data) {
       if (item is! Map<String, dynamic> ||
           item.length != 4 ||
-          item['id'] is! String || item['lesson'] is! String ||
-          item['revision'] is! int || item['ms'] is! int) invalidLearning();
+          item['id'] is! String ||
+          item['lesson'] is! String ||
+          item['revision'] is! int ||
+          item['ms'] is! int)
+        invalidLearning();
       final event = ResumeIntent(
         id: item['id'] as String,
         lesson: (course: _binding.course, lessonId: item['lesson'] as String),
@@ -86,10 +89,13 @@ final class NativeResumeJournal implements ResumeJournal {
       return;
     }
     final raw = jsonEncode([
-      for (final event in events) {
-        'id': event.id, 'lesson': event.lesson.lessonId,
-        'revision': event.expectedRevision, 'ms': event.position.inMilliseconds,
-      },
+      for (final event in events)
+        {
+          'id': event.id,
+          'lesson': event.lesson.lessonId,
+          'revision': event.expectedRevision,
+          'ms': event.position.inMilliseconds,
+        },
     ]);
     if (raw.length > 65536 || events.length > 100) {
       throw const LearningFailure(LearningProblem.limit);
@@ -109,23 +115,26 @@ final class NativeResumeJournal implements ResumeJournal {
   });
 
   @override
-  Future<void> put(LearningBinding binding, ResumeIntent event) => _run(() async {
-    _check(binding);
-    if (event.lesson.course != _binding.course) invalidLearning();
-    final events = await _read();
-    _check(binding);
-    final existing = events.where((value) => value.id == event.id);
-    if (existing.isNotEmpty) {
-      final old = existing.single;
-      if (old.lesson != event.lesson || old.expectedRevision != event.expectedRevision ||
-          old.position != event.position) {
-        throw const LearningFailure(LearningProblem.conflict);
-      }
-      return;
-    }
-    if (events.length >= 100) throw const LearningFailure(LearningProblem.limit);
-    await _write([...events, event]);
-  });
+  Future<void> put(LearningBinding binding, ResumeIntent event) =>
+      _run(() async {
+        _check(binding);
+        if (event.lesson.course != _binding.course) invalidLearning();
+        final events = await _read();
+        _check(binding);
+        final existing = events.where((value) => value.id == event.id);
+        if (existing.isNotEmpty) {
+          final old = existing.single;
+          if (old.lesson != event.lesson ||
+              old.expectedRevision != event.expectedRevision ||
+              old.position != event.position) {
+            throw const LearningFailure(LearningProblem.conflict);
+          }
+          return;
+        }
+        if (events.length >= 100)
+          throw const LearningFailure(LearningProblem.limit);
+        await _write([...events, event]);
+      });
 
   @override
   Future<void> remove(LearningBinding binding, String id) => _run(() async {

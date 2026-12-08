@@ -3,11 +3,13 @@ import '../../library/domain/library.dart';
 import '../../library/domain/library_validation.dart';
 
 enum AssessmentMode { exercise, quiz, exam }
+
 enum AttemptStage { started, submitted, graded, invalidated }
 
 final class AnswerOption {
   AnswerOption(this.id, this.label) {
-    if (!learningId(id) || label.trim().isEmpty || label.runes.length > 1000) invalidLearning();
+    if (!learningId(id) || label.trim().isEmpty || label.runes.length > 1000)
+      invalidLearning();
   }
   final String id;
   final String label;
@@ -20,10 +22,15 @@ final class LearnerQuestion {
     required this.points,
     Iterable<AnswerOption> options = const [],
   }) : options = List.unmodifiable(options) {
-    if (!learningId(id) || prompt.trim().isEmpty || prompt.runes.length > 10000 ||
-        points < 1 || points > 1000 || this.options.length == 1 ||
+    if (!learningId(id) ||
+        prompt.trim().isEmpty ||
+        prompt.runes.length > 10000 ||
+        points < 1 ||
+        points > 1000 ||
+        this.options.length == 1 ||
         this.options.length > 10 ||
-        this.options.map((option) => option.id).toSet().length != this.options.length) {
+        this.options.map((option) => option.id).toSet().length !=
+            this.options.length) {
       invalidLearning();
     }
   }
@@ -43,10 +50,15 @@ final class AssessmentDefinition {
     required this.maxAttempts,
     required Iterable<LearnerQuestion> questions,
   }) : questions = List.unmodifiable(questions) {
-    if (!LibraryValidation.validLessonRef(lesson) || duration.isNegative ||
-        duration > const Duration(days: 1) || maxAttempts < 1 || maxAttempts > 100 ||
-        this.questions.isEmpty || this.questions.length > 100 ||
-        this.questions.map((question) => question.id).toSet().length != this.questions.length) {
+    if (!LibraryValidation.validLessonRef(lesson) ||
+        duration.isNegative ||
+        duration > const Duration(days: 1) ||
+        maxAttempts < 1 ||
+        maxAttempts > 100 ||
+        this.questions.isEmpty ||
+        this.questions.length > 100 ||
+        this.questions.map((question) => question.id).toSet().length !=
+            this.questions.length) {
       invalidLearning();
     }
   }
@@ -59,8 +71,10 @@ final class AssessmentDefinition {
 
 final class LearnerAnswer {
   LearnerAnswer(this.question, {this.option, this.text = ''}) {
-    if (!learningId(question) || (option != null && !learningId(option!)) ||
-        text.runes.length > 10000 || (option != null && text.isNotEmpty)) {
+    if (!learningId(question) ||
+        (option != null && !learningId(option!)) ||
+        text.runes.length > 10000 ||
+        (option != null && text.isNotEmpty)) {
       invalidLearning();
     }
   }
@@ -70,8 +84,13 @@ final class LearnerAnswer {
 }
 
 final class AssessmentResult {
-  AssessmentResult({required this.earned, required this.possible, required this.passed}) {
-    if (possible < 1 || possible > 100000 || earned < 0 || earned > possible) invalidLearning();
+  AssessmentResult({
+    required this.earned,
+    required this.possible,
+    required this.passed,
+  }) {
+    if (possible < 1 || possible > 100000 || earned < 0 || earned > possible)
+      invalidLearning();
   }
   final int earned;
   final int possible;
@@ -89,11 +108,15 @@ final class AttemptView {
     this.result,
     Iterable<LearnerAnswer> answers = const [],
   }) : answers = List.unmodifiable(answers) {
-    if (!LibraryValidation.validLessonRef(lesson) || !learningId(id) ||
-        number < 1 || number > 100 ||
+    if (!LibraryValidation.validLessonRef(lesson) ||
+        !learningId(id) ||
+        number < 1 ||
+        number > 100 ||
         (stage == AttemptStage.graded) != (result != null) ||
         this.answers.length > 100 ||
-        this.answers.map((answer) => answer.question).toSet().length != this.answers.length) invalidLearning();
+        this.answers.map((answer) => answer.question).toSet().length !=
+            this.answers.length)
+      invalidLearning();
   }
 
   final LessonRef lesson;
@@ -116,9 +139,14 @@ final class AssessmentOverview {
     this.current,
   }) {
     if (!LibraryValidation.validLessonRef(lesson) ||
-        maxAttempts < 1 || maxAttempts > 100 || allocated < 0 || allocated > maxAttempts ||
-        duration.isNegative || duration > const Duration(days: 1) ||
-        (current != null && (current!.lesson != lesson || current!.number > allocated))) {
+        maxAttempts < 1 ||
+        maxAttempts > 100 ||
+        allocated < 0 ||
+        allocated > maxAttempts ||
+        duration.isNegative ||
+        duration > const Duration(days: 1) ||
+        (current != null &&
+            (current!.lesson != lesson || current!.number > allocated))) {
       invalidLearning();
     }
   }

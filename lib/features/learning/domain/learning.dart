@@ -9,7 +9,9 @@ final class LearningFailure implements Exception {
 }
 
 bool learningId(String value) =>
-    value.isNotEmpty && value.length <= 128 && value.trim() == value &&
+    value.isNotEmpty &&
+    value.length <= 128 &&
+    value.trim() == value &&
     !value.runes.any((rune) => rune < 32 || rune == 127);
 
 Never invalidLearning() => throw const LearningFailure(LearningProblem.invalid);
@@ -25,8 +27,10 @@ final class LessonProgress {
     required this.resume,
     required this.completed,
   }) {
-    if (!LibraryValidation.validLessonRef(lesson) || revision < 0 ||
-        resume.isNegative || resume > const Duration(days: 7)) {
+    if (!LibraryValidation.validLessonRef(lesson) ||
+        revision < 0 ||
+        resume.isNegative ||
+        resume > const Duration(days: 7)) {
       invalidLearning();
     }
   }
@@ -49,8 +53,12 @@ final class CertificateView {
   }) {
     if (!LibraryValidation.validCourseRef(course) ||
         (stage == CertificateStage.issued &&
-            (title == null || title!.trim().isEmpty || title!.length > 300 ||
-             issuedAt == null || reference == null || !learningId(reference!))) ||
+            (title == null ||
+                title!.trim().isEmpty ||
+                title!.length > 300 ||
+                issuedAt == null ||
+                reference == null ||
+                !learningId(reference!))) ||
         (stage != CertificateStage.issued &&
             (title != null || issuedAt != null || reference != null))) {
       invalidLearning();
@@ -75,10 +83,15 @@ final class LearningSnapshot {
     this.next,
   }) : lessons = List.unmodifiable(lessons) {
     if (!LibraryValidation.validCourseRef(course) ||
-        percent < 0 || percent > 100 || requiredCount < 0 ||
-        requiredCount > 1000 || completedCount < 0 ||
-        completedCount > requiredCount || this.lessons.length > 1000 ||
-        this.lessons.map((item) => item.lesson).toSet().length != this.lessons.length ||
+        percent < 0 ||
+        percent > 100 ||
+        requiredCount < 0 ||
+        requiredCount > 1000 ||
+        completedCount < 0 ||
+        completedCount > requiredCount ||
+        this.lessons.length > 1000 ||
+        this.lessons.map((item) => item.lesson).toSet().length !=
+            this.lessons.length ||
         this.lessons.any((item) => item.lesson.course != course) ||
         certificate.course != course ||
         (next != null && next!.course != course)) {
@@ -110,8 +123,10 @@ final class ResumeIntent {
     required this.expectedRevision,
     required Duration position,
   }) : position = Duration(milliseconds: position.inMilliseconds) {
-    if (!learningId(id) || !LibraryValidation.validLessonRef(lesson) ||
-        expectedRevision < 0 || position.isNegative ||
+    if (!learningId(id) ||
+        !LibraryValidation.validLessonRef(lesson) ||
+        expectedRevision < 0 ||
+        position.isNegative ||
         position > const Duration(days: 7)) {
       invalidLearning();
     }
