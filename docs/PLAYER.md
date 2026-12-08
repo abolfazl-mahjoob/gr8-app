@@ -66,8 +66,12 @@ palette; no yellow emphasis. Touch targets stay 48 logical pixels. Settings
 use anchored submenus, not an expanding panel. Expose actual buffer position,
 local scrub preview and one seek per drag; hover previews time only until
 an authorized thumbnail contract exists. Focus stays on the same video
-surface and watermark. Portrait starts with video below the existing header;
-landscape, desktop and TV fit the video to the available viewport.
+surface and watermark. Portrait, landscape, desktop and TV center the video in the available
+viewport below the header. The timeline and menu use the shared brand
+font rules with Latin fallback; public CI still uses an approved fallback
+font, not the private Dana/Nunito assets. Owner visual acceptance requires
+an authorized branded build. Player glyphs use the shared Lucide geometry,
+with filled play/pause and vector ten-second skip labels.
 
 Quality/ABR, subtitle tracks, chapter markers and thumbnail images remain
 capability-gated; never simulate these in the shipped player. Visual acceptance

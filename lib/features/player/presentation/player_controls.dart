@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../design_system/components/gr8_icon.dart';
+import '../../../design_system/tokens/brand_assets.dart';
 import '../../../design_system/tokens/brand_colors.dart';
 
 /// Thin, content-first transport. The slider previews locally and only
@@ -125,6 +126,10 @@ class _PlayerControlsState extends State<PlayerControls> {
                           valueIndicatorTextStyle: const TextStyle(
                             color: Colors.white,
                             fontSize: 12,
+                            fontFamily: BrandAssets.enabled
+                                ? BrandAssets.numberFamily
+                                : null,
+                            fontFamilyFallback: BrandAssets.latinFallback,
                           ),
                         ),
                         child: Slider(
@@ -166,8 +171,7 @@ class _PlayerControlsState extends State<PlayerControls> {
                         if (!tiny)
                           _PlayerButton(
                             tooltip: '۱۰ ثانیه عقب',
-                            glyph: Gr8Glyph.rotateCcw,
-                            skip: true,
+                            glyph: Gr8Glyph.skipBack10,
                             onPressed: enabled
                                 ? () => _seek(current - 10000, end)
                                 : null,
@@ -183,8 +187,7 @@ class _PlayerControlsState extends State<PlayerControls> {
                         if (!tiny)
                           _PlayerButton(
                             tooltip: '۱۰ ثانیه جلو',
-                            glyph: Gr8Glyph.rotateCw,
-                            skip: true,
+                            glyph: Gr8Glyph.skipForward10,
                             onPressed: enabled
                                 ? () => _seek(current + 10000, end)
                                 : null,
@@ -200,7 +203,14 @@ class _PlayerControlsState extends State<PlayerControls> {
                                     '${_time(widget.duration.inMilliseconds.toDouble())}',
                                     style: const TextStyle(
                                       color: Colors.white,
-                                      fontSize: 11,
+                                      fontSize: 13,
+                                      fontFamily: BrandAssets.enabled
+                                          ? BrandAssets.numberFamily
+                                          : null,
+                                      fontFamilyFallback:
+                                          BrandAssets.latinFallback,
+                                      fontWeight: FontWeight.w500,
+                                      height: 1.2,
                                     ),
                                   ),
                                 ),
@@ -238,81 +248,84 @@ class _PlayerControlsState extends State<PlayerControls> {
     );
   }
 
-  Widget _settings() => MenuAnchor(
-    controller: _menu,
-    style: const MenuStyle(
-      backgroundColor: WidgetStatePropertyAll(BrandColors.ink),
-      surfaceTintColor: WidgetStatePropertyAll(Colors.transparent),
-    ),
-    onOpen: () {
-      _menuOpen = true;
-      _hold();
-    },
-    onClose: () {
-      _menuOpen = false;
-      _hold();
-    },
-    menuChildren: [
-      SubmenuButton(
-        leadingIcon: const Gr8Icon(Gr8Glyph.play),
-        menuChildren: [
-          for (final rate in [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0])
-            MenuItemButton(
-              leadingIcon: SizedBox(
-                width: 20,
-                child: rate == widget.rate
-                    ? const Gr8Icon(
-                        Gr8Glyph.check,
-                        color: BrandColors.darkAccent,
-                      )
-                    : null,
-              ),
-              onPressed: () => widget.onRate(rate),
-              child: Text('${rate}x'),
-            ),
-        ],
-        child: Text('سرعت پخش · ${widget.rate}x'),
+  Widget _settings() => Directionality(
+    textDirection: TextDirection.rtl,
+    child: MenuAnchor(
+      controller: _menu,
+      style: const MenuStyle(
+        backgroundColor: WidgetStatePropertyAll(BrandColors.ink),
+        surfaceTintColor: WidgetStatePropertyAll(Colors.transparent),
       ),
-      if (widget.onVolume != null)
+      onOpen: () {
+        _menuOpen = true;
+        _hold();
+      },
+      onClose: () {
+        _menuOpen = false;
+        _hold();
+      },
+      menuChildren: [
         SubmenuButton(
-          leadingIcon: const Gr8Icon(Gr8Glyph.volume2),
+          leadingIcon: const Gr8Icon(Gr8Glyph.play),
           menuChildren: [
-            for (final volume in [0.0, 25.0, 50.0, 75.0, 100.0])
+            for (final rate in [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0])
               MenuItemButton(
                 leadingIcon: SizedBox(
                   width: 20,
-                  child: volume == widget.volume
+                  child: rate == widget.rate
                       ? const Gr8Icon(
                           Gr8Glyph.check,
                           color: BrandColors.darkAccent,
                         )
                       : null,
                 ),
-                onPressed: () => widget.onVolume!(volume),
-                child: Text('${volume.round()}%'),
+                onPressed: () => widget.onRate(rate),
+                child: Text('${rate}x'),
               ),
           ],
-          child: Text('صدا · ${widget.volume.round()}٪'),
+          child: Text('سرعت پخش · ${widget.rate}x'),
         ),
-      if (widget.resume != null &&
-          widget.onResume != null &&
-          widget.duration > Duration.zero)
-        MenuItemButton(
-          leadingIcon: const Gr8Icon(Gr8Glyph.refreshCw),
-          onPressed: widget.onResume,
-          child: const Text('ادامه از آخرین موقعیت'),
-        ),
-    ],
-    builder: (context, controller, child) => _PlayerButton(
-      tooltip: 'تنظیمات پخش',
-      glyph: Gr8Glyph.settings2,
-      onPressed: () {
-        if (controller.isOpen) {
-          controller.close();
-        } else {
-          controller.open();
-        }
-      },
+        if (widget.onVolume != null)
+          SubmenuButton(
+            leadingIcon: const Gr8Icon(Gr8Glyph.volume2),
+            menuChildren: [
+              for (final volume in [0.0, 25.0, 50.0, 75.0, 100.0])
+                MenuItemButton(
+                  leadingIcon: SizedBox(
+                    width: 20,
+                    child: volume == widget.volume
+                        ? const Gr8Icon(
+                            Gr8Glyph.check,
+                            color: BrandColors.darkAccent,
+                          )
+                        : null,
+                  ),
+                  onPressed: () => widget.onVolume!(volume),
+                  child: Text('${volume.round()}%'),
+                ),
+            ],
+            child: Text('صدا · ${widget.volume.round()}٪'),
+          ),
+        if (widget.resume != null &&
+            widget.onResume != null &&
+            widget.duration > Duration.zero)
+          MenuItemButton(
+            leadingIcon: const Gr8Icon(Gr8Glyph.refreshCw),
+            onPressed: widget.onResume,
+            child: const Text('ادامه از آخرین موقعیت'),
+          ),
+      ],
+      builder: (context, controller, child) => _PlayerButton(
+        tooltip: 'تنظیمات پخش',
+        glyph: Gr8Glyph.settings2,
+        onPressed: () {
+          if (controller.isOpen) {
+            controller.close();
+          } else {
+            controller.open();
+          }
+        },
+      ),
     ),
   );
 }
@@ -323,14 +336,12 @@ class _PlayerButton extends StatelessWidget {
     required this.glyph,
     required this.onPressed,
     this.primary = false,
-    this.skip = false,
   });
 
   final String tooltip;
   final Gr8Glyph glyph;
   final VoidCallback? onPressed;
   final bool primary;
-  final bool skip;
 
   @override
   Widget build(BuildContext context) => IconButton(
@@ -345,20 +356,11 @@ class _PlayerButton extends StatelessWidget {
     ),
     icon: Opacity(
       opacity: onPressed == null ? 0.35 : 1,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Gr8Icon(glyph, size: primary ? 25 : 20, color: Colors.white),
-          if (skip)
-            const Text(
-              '10',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 8,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-        ],
+      child: Gr8Icon(
+        glyph,
+        size: primary ? 25 : 23,
+        color: Colors.white,
+        filled: primary,
       ),
     ),
   );

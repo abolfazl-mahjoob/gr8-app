@@ -215,33 +215,22 @@ class _PlayerExperienceState extends State<PlayerExperience> {
                 if (ready && event is KeyDownEvent) _reveal();
                 return KeyEventResult.ignored;
               },
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final portrait =
-                      constraints.maxWidth < 600 &&
-                      constraints.maxHeight > constraints.maxWidth;
-                  return Column(
-                    children: [
-                      if (!_focusMode || !ready)
-                        _PlayerHeader(title: ready ? state.title : 'پلیر GR8'),
-                      Expanded(
-                        child: !ready
-                            ? Center(
-                                child: _PlaybackNotice(
-                                  state: state,
-                                  onRetry: widget.onRetry,
-                                ),
-                              )
-                            : Align(
-                                alignment: portrait && !_focusMode
-                                    ? Alignment.topCenter
-                                    : Alignment.center,
-                                child: _stage(state),
-                              ),
-                      ),
-                    ],
-                  );
-                },
+              child: Column(
+                children: [
+                  if (!_focusMode || !ready)
+                    _PlayerHeader(title: ready ? state.title : 'پلیر GR8'),
+                  Expanded(
+                    child: Center(
+                      key: const Key('player-content-viewport'),
+                      child: ready
+                          ? _stage(state)
+                          : _PlaybackNotice(
+                              state: state,
+                              onRetry: widget.onRetry,
+                            ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -256,6 +245,7 @@ class _PlayerExperienceState extends State<PlayerExperience> {
         ? frame.aspectRatio.clamp(0.25, 4).toDouble()
         : 16 / 9;
     return AspectRatio(
+      key: const Key('player-video-stage'),
       aspectRatio: aspect,
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -324,6 +314,7 @@ class _PlayerExperienceState extends State<PlayerExperience> {
                         Gr8Glyph.play,
                         color: Colors.white,
                         size: 26,
+                        filled: true,
                       ),
                     ),
                   ),
@@ -392,7 +383,9 @@ class _PlayerHeader extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
               color: Colors.white,
-              fontWeight: FontWeight.w700,
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+              height: 1.5,
             ),
           ),
         ),

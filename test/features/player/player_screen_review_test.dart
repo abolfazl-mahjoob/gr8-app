@@ -22,6 +22,7 @@ void main() {
         RepaintBoundary(
           key: _surface,
           child: MaterialApp(
+            debugShowCheckedModeBanner: false,
             theme: buildAppTheme(Brightness.dark),
             home: Directionality(
               textDirection: TextDirection.rtl,
@@ -67,6 +68,12 @@ void main() {
     await show(ready);
     expect(find.text(ready.watermark), findsOneWidget);
     expect(find.byTooltip('حالت تمرکز'), findsOneWidget);
+    final stage = find.byKey(const Key('player-video-stage'));
+    final viewport = find.byKey(const Key('player-content-viewport'));
+    expect(
+      tester.getCenter(stage).dy,
+      closeTo(tester.getCenter(viewport).dy, 1),
+    );
     await save('01-mobile');
     await tester.tap(find.byTooltip('حالت تمرکز'));
     await tester.pumpAndSettle();
@@ -112,39 +119,42 @@ class _ReviewFrame extends StatelessWidget {
   @override
   Widget build(BuildContext context) => const ColoredBox(
     color: Color(0xFF1D2D48),
-    child: Center(
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Padding(
-          padding: EdgeInsets.all(28),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'DESIGN SYSTEMS / 04',
-                style: TextStyle(
-                  color: Color(0xFFA9BFFF),
-                  fontSize: 12,
-                  letterSpacing: 2,
+    child: Directionality(
+      textDirection: TextDirection.ltr,
+      child: Center(
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Padding(
+            padding: EdgeInsets.all(28),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'DESIGN SYSTEMS / 04',
+                  style: TextStyle(
+                    color: Color(0xFFA9BFFF),
+                    fontSize: 12,
+                    letterSpacing: 2,
+                  ),
                 ),
-              ),
-              SizedBox(height: 8),
-              Text(
-                'Structure before style.',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 26,
-                  fontWeight: FontWeight.w700,
+                SizedBox(height: 8),
+                Text(
+                  'Structure before style.',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 26,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-              ),
-              SizedBox(height: 8),
-              SizedBox(
-                width: 44,
-                height: 3,
-                child: ColoredBox(color: Color(0xFF0047FF)),
-              ),
-            ],
+                SizedBox(height: 8),
+                SizedBox(
+                  width: 44,
+                  height: 3,
+                  child: ColoredBox(color: Color(0xFF0047FF)),
+                ),
+              ],
+            ),
           ),
         ),
       ),
