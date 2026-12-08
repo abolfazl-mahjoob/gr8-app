@@ -25,9 +25,12 @@ class OfflinePage extends StatelessWidget {
     child: BlocBuilder<OfflineBloc, OfflineViewState>(
       builder: (context, state) {
         final bloc = context.read<OfflineBloc>();
-        final entries = state.downloads.where(
-          (entry) => lesson == null || entry.package.binding.lesson == lesson,
-        ).toList();
+        final entries = state.downloads
+            .where(
+              (entry) =>
+                  lesson == null || entry.package.binding.lesson == lesson,
+            )
+            .toList();
         final visible = entries.where(state.matches);
         final readyCount = entries.where(state.ready).length;
         return Gr8Workspace(
@@ -64,9 +67,13 @@ class OfflinePage extends StatelessWidget {
                 quota: downloads.store.quotaBytes,
                 ready: readyCount,
               ),
-              if (state.available && state.trustedTime == null && !state.busy) ...[
+              if (state.available &&
+                  state.trustedTime == null &&
+                  !state.busy) ...[
                 const SizedBox(height: 8),
-                const Text('زمان معتبر دستگاه در دسترس نیست؛ پخش آفلاین تا بررسی مجدد غیرفعال است.'),
+                const Text(
+                  'زمان معتبر دستگاه در دسترس نیست؛ پخش آفلاین تا بررسی مجدد غیرفعال است.',
+                ),
                 OutlinedButton(
                   onPressed: bloc.refreshTrustedTime,
                   child: const Text('بررسی زمان دستگاه'),
@@ -97,7 +104,10 @@ class OfflinePage extends StatelessWidget {
                         spacing: 12,
                         runSpacing: 8,
                         children: [
-                          Text(option.label, style: Theme.of(context).textTheme.titleMedium),
+                          Text(
+                            option.label,
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
                           Text(_size(option.bytes)),
                           FilledButton.icon(
                             onPressed: state.busy || !state.available
@@ -205,7 +215,11 @@ String _size(int bytes) {
 }
 
 class _StorageCard extends StatelessWidget {
-  const _StorageCard({required this.used, required this.quota, required this.ready});
+  const _StorageCard({
+    required this.used,
+    required this.quota,
+    required this.ready,
+  });
   final int? used;
   final int quota;
   final int ready;
@@ -297,8 +311,12 @@ class _DownloadCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final stage = entry.stage;
     final now = trustedTime;
-    final remaining = now == null ? null : entry.package.expiresAt.difference(now);
-    final percent = (100 * entry.received / entry.package.totalBytes).clamp(0, 100).floor();
+    final remaining = now == null
+        ? null
+        : entry.package.expiresAt.difference(now);
+    final percent = (100 * entry.received / entry.package.totalBytes)
+        .clamp(0, 100)
+        .floor();
     return Padding(
       padding: const EdgeInsets.only(top: 9),
       child: GameCard(
@@ -309,9 +327,7 @@ class _DownloadCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                GameBadge(
-                  leaseValid ? Gr8Glyph.video : Gr8Glyph.lock,
-                ),
+                GameBadge(leaseValid ? Gr8Glyph.video : Gr8Glyph.lock),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -329,7 +345,9 @@ class _DownloadCard extends StatelessWidget {
               children: [
                 Text(entry.package.qualityLabel),
                 Text('${gameNumber(percent)}٪'),
-                Text('${_size(entry.received)} / ${_size(entry.package.totalBytes)}'),
+                Text(
+                  '${_size(entry.received)} / ${_size(entry.package.totalBytes)}',
+                ),
               ],
             ),
             const SizedBox(height: 8),

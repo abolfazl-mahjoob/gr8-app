@@ -79,7 +79,8 @@ class FixtureAuthority implements OfflineAuthority {
   @override
   Stream<OfflineBinding> get invalidations => changes.stream;
   @override
-  Future<DateTime> trustedNow() async => overrideClock == null ? now : await overrideClock!();
+  Future<DateTime> trustedNow() async =>
+      overrideClock == null ? now : await overrideClock!();
   @override
   Future<List<OfflineOption>> options(LessonRef lesson) async {
     if (lesson != binding.lesson || revoked) {

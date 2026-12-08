@@ -22,22 +22,23 @@ typedef OfflineBinding = ({
 
 /// Exact signed identity, including asset as well as immutable generation.
 /// This is an application value; not a new public wire schema.
-bool validOfflineBinding(OfflineBinding binding) => [
-  binding.account,
-  binding.device,
-  binding.lesson.course.courseId,
-  binding.lesson.course.versionId,
-  binding.lesson.lessonId,
-  binding.asset,
-  binding.generation,
-  binding.rendition,
-].every(
-  (id) =>
-      id.isNotEmpty &&
-      id.length <= 200 &&
-      id.trim() == id &&
-      !id.runes.any((rune) => rune < 32 || rune == 127),
-);
+bool validOfflineBinding(OfflineBinding binding) =>
+    [
+      binding.account,
+      binding.device,
+      binding.lesson.course.courseId,
+      binding.lesson.course.versionId,
+      binding.lesson.lessonId,
+      binding.asset,
+      binding.generation,
+      binding.rendition,
+    ].every(
+      (id) =>
+          id.isNotEmpty &&
+          id.length <= 200 &&
+          id.trim() == id &&
+          !id.runes.any((rune) => rune < 32 || rune == 127),
+    );
 
 final class OfflineObject {
   OfflineObject({

@@ -158,8 +158,7 @@ final class OfflineBloc extends Cubit<OfflineViewState> {
 
   Future<void> enqueue(String rendition) => _run(() async {
     final selected = lesson;
-    if (selected == null ||
-        !_options.any((option) => option.id == rendition)) {
+    if (selected == null || !_options.any((option) => option.id == rendition)) {
       throw const OfflineFailure(OfflineProblem.denied);
     }
     await downloads.enqueue(selected, rendition);

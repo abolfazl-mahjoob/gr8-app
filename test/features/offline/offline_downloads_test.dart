@@ -254,22 +254,29 @@ void main() {
     expect(downloads.states, isEmpty);
     expect(await store.usage(refresh: true), 0);
   });
-  test('asset binding isolates equal generations of different assets', () async {
-    final differentAsset = (
-      account: offlineBinding.account,
-      device: offlineBinding.device,
-      lesson: offlineLesson,
-      asset: 'different-asset',
-      generation: offlineBinding.generation,
-      rendition: offlineBinding.rendition,
-    );
-    expect(store.slot(differentAsset), isNot(store.slot(offlineBinding)));
-    await download();
-    await expectLater(
-      StoredPlaybackAccess(authority, store, differentAsset).authorizeOffline(offlineLesson),
-      throwsA(isA<PlaybackFailure>()),
-    );
-  });
+  test(
+    'asset binding isolates equal generations of different assets',
+    () async {
+      final differentAsset = (
+        account: offlineBinding.account,
+        device: offlineBinding.device,
+        lesson: offlineLesson,
+        asset: 'different-asset',
+        generation: offlineBinding.generation,
+        rendition: offlineBinding.rendition,
+      );
+      expect(store.slot(differentAsset), isNot(store.slot(offlineBinding)));
+      await download();
+      await expectLater(
+        StoredPlaybackAccess(
+          authority,
+          store,
+          differentAsset,
+        ).authorizeOffline(offlineLesson),
+        throwsA(isA<PlaybackFailure>()),
+      );
+    },
+  );
 
   test('read after deletion cannot recreate a package directory', () async {
     await download();
@@ -300,38 +307,45 @@ void main() {
     expect(authority.fetched, isEmpty);
   });
 
-  test('authority stream failure locks the queue and purges the root', () async {
-    await download();
-    final hidden = downloads.changes.firstWhere((entries) => entries.isEmpty);
-    authority.changes.addError(StateError('private authority error'));
-    await hidden;
-    await downloads.lockSession();
-    expect(downloads.available, isFalse);
-    expect(authority.authorized, isFalse);
-    expect(await store.usage(refresh: true), 0);
-  });
+  test(
+    'authority stream failure locks the queue and purges the root',
+    () async {
+      await download();
+      final hidden = downloads.changes.firstWhere((entries) => entries.isEmpty);
+      authority.changes.addError(StateError('private authority error'));
+      await hidden;
+      await downloads.lockSession();
+      expect(downloads.available, isFalse);
+      expect(authority.authorized, isFalse);
+      expect(await store.usage(refresh: true), 0);
+    },
+  );
 
-  test('view uses trusted time and clears options after identity loss', () async {
-    await download();
-    final bloc = OfflineBloc(downloads, offlineLesson);
-    addTearDown(bloc.close);
-    await bloc.load();
-    expect(bloc.state.ready(bloc.state.downloads.single), isTrue);
-    expect(bloc.state.used, authority.package.totalBytes);
-    expect(bloc.state.options, isNotEmpty);
-    bloc.selectFilter(DownloadFilter.ready);
-    expect(bloc.state.matches(bloc.state.downloads.single), isTrue);
-    authority.now = authority.expires;
-    await bloc.refreshTrustedTime();
-    expect(bloc.state.ready(bloc.state.downloads.single), isFalse);
-    expect(bloc.state.matches(bloc.state.downloads.single), isFalse);
-    authority.overrideClock = () async => throw const OfflineFailure(OfflineProblem.unavailable);
-    await bloc.refreshTrustedTime();
-    expect(bloc.state.trustedTime, isNull);
-    await downloads.lockSession();
-    await bloc.refreshTrustedTime();
-    expect(bloc.state.available, isFalse);
-    expect(bloc.state.options, isEmpty);
-    expect(bloc.state.downloads, isEmpty);
-  });
+  test(
+    'view uses trusted time and clears options after identity loss',
+    () async {
+      await download();
+      final bloc = OfflineBloc(downloads, offlineLesson);
+      addTearDown(bloc.close);
+      await bloc.load();
+      expect(bloc.state.ready(bloc.state.downloads.single), isTrue);
+      expect(bloc.state.used, authority.package.totalBytes);
+      expect(bloc.state.options, isNotEmpty);
+      bloc.selectFilter(DownloadFilter.ready);
+      expect(bloc.state.matches(bloc.state.downloads.single), isTrue);
+      authority.now = authority.expires;
+      await bloc.refreshTrustedTime();
+      expect(bloc.state.ready(bloc.state.downloads.single), isFalse);
+      expect(bloc.state.matches(bloc.state.downloads.single), isFalse);
+      authority.overrideClock = () async =>
+          throw const OfflineFailure(OfflineProblem.unavailable);
+      await bloc.refreshTrustedTime();
+      expect(bloc.state.trustedTime, isNull);
+      await downloads.lockSession();
+      await bloc.refreshTrustedTime();
+      expect(bloc.state.available, isFalse);
+      expect(bloc.state.options, isEmpty);
+      expect(bloc.state.downloads, isEmpty);
+    },
+  );
 }
