@@ -349,8 +349,9 @@ final class LearningBloc extends Cubit<LearningState> {
       _conflicts.clear();
       _suspended.clear();
       _snapshot = null;
-      if (!isClosed)
+      if (!isClosed) {
         emit(LearningState(LearningStage.blocked, problem: problem));
+      }
     }
     return _release ??= _disposeSource();
   }

@@ -428,8 +428,7 @@ final class AssessmentBloc extends Cubit<AssessmentState> {
     // A timeout may mean the server committed. Keep the exact payload
     // immutable and allow that retry even after the displayed deadline.
     _frozen ??= List.unmodifiable([
-      for (final question in definition.questions)
-        ?_answers[question.id],
+      for (final question in definition.questions) ?_answers[question.id],
     ]);
     final result = await source
         .submit(attempt.id, _frozen!)
@@ -465,8 +464,9 @@ final class AssessmentBloc extends Cubit<AssessmentState> {
       _attempt = null;
       _timeBudget = null;
       _clock.stop();
-      if (!isClosed)
+      if (!isClosed) {
         emit(AssessmentState(AssessmentStage.blocked, problem: problem));
+      }
     }
     return _release ??= _disposeSource();
   }
