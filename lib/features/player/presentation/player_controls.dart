@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../design_system/components/gr8_icon.dart';
 import '../../../design_system/tokens/brand_assets.dart';
 import '../../../design_system/tokens/brand_colors.dart';
+import '../domain/video_playback.dart';
 
 /// Thin, content-first transport. The slider previews locally and only
 /// commits a drag once; protected playback never receives a flood of seeks.
@@ -22,6 +23,9 @@ class PlayerControls extends StatefulWidget {
     this.resume,
     this.onResume,
     this.focusMode = false,
+    this.renditions = const [],
+    this.selectedRendition,
+    this.onQuality,
     this.onInteraction,
     super.key,
   });
@@ -34,6 +38,9 @@ class PlayerControls extends StatefulWidget {
   final double volume;
   final Duration? resume;
   final bool focusMode;
+  final List<PlaybackRendition> renditions;
+  final int? selectedRendition;
+  final ValueChanged<int>? onQuality;
   final VoidCallback onToggle;
   final ValueChanged<Duration> onSeek;
   final ValueChanged<double> onRate;
@@ -265,6 +272,27 @@ class _PlayerControlsState extends State<PlayerControls> {
         _hold();
       },
       menuChildren: [
+        if (widget.onQuality != null && widget.renditions.length > 1)
+          SubmenuButton(
+            leadingIcon: const Gr8Icon(Gr8Glyph.settings2),
+            menuChildren: [
+              for (final rendition in widget.renditions)
+                MenuItemButton(
+                  leadingIcon: SizedBox(
+                    width: 20,
+                    child: rendition.id == widget.selectedRendition
+                        ? const Gr8Icon(Gr8Glyph.check)
+                        : null,
+                  ),
+                  onPressed: () => widget.onQuality!(rendition.id),
+                  child: Text(
+                    rendition.label,
+                    textDirection: TextDirection.ltr,
+                  ),
+                ),
+            ],
+            child: const Text('کیفیت تصویر'),
+          ),
         SubmenuButton(
           leadingIcon: const Gr8Icon(Gr8Glyph.play),
           menuChildren: [

@@ -98,6 +98,11 @@ It rejects altered immutable manifests and reused segment IVs, bounds
 manifest memory, and times out native commands. Controls fade without
 changing the video rectangle and remain visible during buffering.
 The authorized adapter still owns bounded streaming reads and cancellation.
+Manual quality uses only admitted master renditions, with real bandwidth and
+optional resolution labels. Reopening the same relay restores position, rate,
+volume and play/pause state; native CI must prove both fixture resolutions.
+Default mpv selection is not adaptive ABR, and no Auto control is advertised.
+A seamless ABR policy still requires measured native capability.
 
 ## Remaining work / acceptance
 

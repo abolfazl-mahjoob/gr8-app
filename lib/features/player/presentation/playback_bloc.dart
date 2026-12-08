@@ -19,6 +19,8 @@ final class PlaybackState {
     this.watermark = '',
     this.frame = const PlaybackFrame(),
     this.resume,
+    this.renditions = const [],
+    this.selectedRendition,
     this.problem,
   });
 
@@ -27,6 +29,8 @@ final class PlaybackState {
   final String watermark;
   final PlaybackFrame frame;
   final Duration? resume;
+  final List<PlaybackRendition> renditions;
+  final int? selectedRendition;
   final PlaybackProblem? problem;
 }
 
@@ -61,6 +65,8 @@ final class PlaybackBloc extends Cubit<PlaybackState> {
   bool _terminal = false;
   bool _renewing = false;
   bool _command = false;
+  bool _switching = false;
+  int? _selectedRendition;
   String _title = '';
   Duration? _resume;
   final _renewLead = Duration(seconds: 45 + Random.secure().nextInt(31));
@@ -137,7 +143,7 @@ final class PlaybackBloc extends Cubit<PlaybackState> {
       final engine = _createDriver();
       _driver = engine;
       _frames = engine.frames.listen((frame) {
-        if (state.stage == PlaybackStage.ready) {
+        if (state.stage == PlaybackStage.ready && !_switching) {
           try {
             _publish(frame);
           } on PlaybackFailure catch (failure) {
@@ -178,6 +184,10 @@ final class PlaybackBloc extends Cubit<PlaybackState> {
         watermark: _watermark(_source!),
         frame: frame,
         resume: _resume,
+        renditions: _driver is PlaybackQualityDriver
+            ? _relay!.renditions
+            : const [],
+        selectedRendition: _selectedRendition,
       ),
     );
   }
@@ -201,7 +211,9 @@ final class PlaybackBloc extends Cubit<PlaybackState> {
         throw const PlaybackFailure(PlaybackProblem.expired);
       }
       _watermark(source);
-      if (state.stage == PlaybackStage.ready) _publish(_driver!.frame);
+      if (state.stage == PlaybackStage.ready && !_switching) {
+        _publish(_driver!.frame);
+      }
     } on PlaybackFailure catch (failure) {
       await block(failure.problem);
     } catch (_) {
@@ -257,6 +269,25 @@ final class PlaybackBloc extends Cubit<PlaybackState> {
       Duration(milliseconds: position.inMilliseconds.clamp(0, end).toInt()),
     );
     if (!_terminal && _valid) await driver.play();
+  });
+
+  Future<void> selectRendition(int id) => _perform((driver) async {
+    final relay = _relay!;
+    if (driver is! PlaybackQualityDriver ||
+        id == _selectedRendition ||
+        !relay.renditions.any((value) => value.id == id)) {
+      return;
+    }
+    _switching = true;
+    try {
+      await driver.selectRendition(relay, id);
+      if (!_terminal && _valid) {
+        _selectedRendition = id;
+        _publish(driver.frame);
+      }
+    } finally {
+      _switching = false;
+    }
   });
 
   Future<void> setRate(double rate) => _perform((driver) async {

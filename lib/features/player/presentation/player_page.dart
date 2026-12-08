@@ -74,6 +74,7 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
           onSeek: (value) => unawaited(_bloc.seek(value)),
           onRate: (value) => unawaited(_bloc.setRate(value)),
           onVolume: (value) => unawaited(_bloc.setVolume(value)),
+          onQuality: (value) => unawaited(_bloc.selectRendition(value)),
           onResume: () => unawaited(_bloc.resume()),
           onRetry: () => unawaited(_retry()),
         ),
@@ -92,6 +93,7 @@ class PlayerExperience extends StatefulWidget {
     required this.onVolume,
     required this.onResume,
     required this.onRetry,
+    this.onQuality,
     super.key,
   });
 
@@ -103,6 +105,7 @@ class PlayerExperience extends StatefulWidget {
   final ValueChanged<double> onVolume;
   final VoidCallback onResume;
   final VoidCallback onRetry;
+  final ValueChanged<int>? onQuality;
 
   @override
   State<PlayerExperience> createState() => _PlayerExperienceState();
@@ -371,6 +374,9 @@ class _PlayerExperienceState extends State<PlayerExperience> {
       onSeek: widget.onSeek,
       onRate: widget.onRate,
       onVolume: widget.onVolume,
+      renditions: state.renditions,
+      selectedRendition: state.selectedRendition,
+      onQuality: widget.onQuality,
       onFocus: _toggleFocus,
       focusMode: _focusMode,
       resume: state.resume,

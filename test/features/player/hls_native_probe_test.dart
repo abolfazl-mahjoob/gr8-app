@@ -97,8 +97,27 @@ void main() {
       );
       expect(failures.length, 0);
       await player.pause();
+      expect(relay.renditions.length, 2);
+      await switchProtectedRendition(player, relay, 0);
+      await _until(
+        () => player.state.videoParams.h == 180,
+        () => 'low rendition height=${player.state.videoParams.h}',
+      );
+      expect(player.state.playing, isFalse);
+      final saved = player.state.position;
+      await switchProtectedRendition(player, relay, 1);
+      await _until(
+        () => player.state.videoParams.h == 270,
+        () => 'high rendition height=${player.state.videoParams.h}',
+      );
+      expect(
+        (player.state.position - saved).abs(),
+        lessThanOrEqualTo(const Duration(milliseconds: 500)),
+      );
+      expect(player.state.playing, isFalse);
+      expect(failures, isEmpty);
     },
     skip: !enabled,
-    timeout: const Timeout(Duration(seconds: 100)),
+    timeout: const Timeout(Duration(seconds: 150)),
   );
 }

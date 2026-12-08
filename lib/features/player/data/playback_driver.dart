@@ -16,3 +16,9 @@ abstract interface class PlaybackDriver {
   Widget surface();
   Future<void> dispose();
 }
+
+/// Implemented only by engines that can reopen a validated rendition and
+/// restore the previous playback position without changing authorization.
+abstract interface class PlaybackQualityDriver {
+  Future<void> selectRendition(HlsRelay relay, int id);
+}
