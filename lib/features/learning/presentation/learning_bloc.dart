@@ -38,6 +38,7 @@ final class LearningBloc extends Cubit<LearningState> {
   final Map<LessonRef, LibraryLesson> _lessons;
   final _latest = <LessonRef, ({Duration position, int revision})>{};
   final _reserved = <LessonRef>{};
+  final _staged = <LessonRef, ResumeIntent>{};
   final _conflicts = <LessonRef>{};
   AuthorizedLearning? _session;
   LearningBinding? _binding;
@@ -90,7 +91,7 @@ final class LearningBloc extends Cubit<LearningState> {
     if (!_valid || isClosed) return;
     emit(LearningState(
       _snapshot == null ? LearningStage.loading : LearningStage.ready,
-      snapshot: _snapshot, syncing: _busy, pending: _pending || _latest.isNotEmpty,
+      snapshot: _snapshot, syncing: _busy, pending: _pending || _latest.isNotEmpty || _staged.isNotEmpty,
       conflicts: Set.unmodifiable(_conflicts), problem: problem,
     ));
   }
@@ -150,7 +151,7 @@ final class LearningBloc extends Cubit<LearningState> {
       }
     }
     if (_valid && _clock.elapsed - _lastSync >= const Duration(seconds: 20)) {
-      if (_latest.isNotEmpty || _pending) await sync();
+      if (_latest.isNotEmpty || _pending || _staged.isNotEmpty) await sync();
     }
   }
 
@@ -174,6 +175,20 @@ final class LearningBloc extends Cubit<LearningState> {
           pending.any((event) => event.lesson.course != _course)) invalidLearning();
       final events = [...pending];
       _reserved.addAll(pending.map((event) => event.lesson));
+      for (final event in _staged.values.toList()) {
+        if (!_valid) return;
+        final matching = events.where((value) => value.id == event.id);
+        if (matching.isNotEmpty) {
+          final stored = matching.single;
+          if (stored.lesson != event.lesson || stored.expectedRevision != event.expectedRevision || stored.position != event.position) invalidLearning();
+        } else {
+          if (events.length >= 100) break;
+          await source.journal.put(binding, event).timeout(const Duration(seconds: 10));
+          if (!_valid) return;
+          events.add(event);
+        }
+        _staged.remove(event.lesson);
+      }
       for (final entry in _latest.entries.toList()) {
         if (!_valid) return;
         if (events.length >= 100 || _reserved.contains(entry.key) || _conflicts.contains(entry.key)) continue;
@@ -184,8 +199,10 @@ final class LearningBloc extends Cubit<LearningState> {
         );
         _reserved.add(entry.key);
         _latest.remove(entry.key);
+        _staged[entry.key] = event;
         await source.journal.put(binding, event).timeout(const Duration(seconds: 10));
         if (!_valid) return;
+        _staged.remove(entry.key);
         events.add(event);
       }
       _pending = events.isNotEmpty;
@@ -206,7 +223,9 @@ final class LearningBloc extends Cubit<LearningState> {
       }
       _pending = false;
       await _refresh();
-      _reserved.clear();
+      _reserved
+        ..clear()
+        ..addAll(_staged.keys);
     } on LearningFailure catch (failure) {
       if (failure.problem == LearningProblem.denied ||
           failure.problem == LearningProblem.expired ||
@@ -240,6 +259,7 @@ final class LearningBloc extends Cubit<LearningState> {
       _timer?.cancel();
       _latest.clear();
       _reserved.clear();
+      _staged.clear();
       _conflicts.clear();
       _snapshot = null;
       if (!isClosed) emit(LearningState(LearningStage.blocked, problem: problem));

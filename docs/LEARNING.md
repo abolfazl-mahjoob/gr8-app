@@ -11,9 +11,11 @@ production endpoint.
 - Timed playback reports resume intent only after actual interaction. A
   scoped journal persists the immutable event before transmission. Retry
   preserves its ID and expected revision; conflicting positions are not
-  silently overwritten. A reviewed private-storage journal adapter must
-  supply atomic durable operations, isolation and logout cleanup. In-memory
-  position sampling may be lost before the next flush.
+  silently overwritten. The native journal implementation uses the existing OS secure-storage
+  dependency, origin/account/device/course binding, serialized writes and
+  verified read-back. The approved composition adapter must share one instance
+  per binding, wire logout cleanup, and verify installed keychain durability.
+  In-memory position sampling may be lost before the next flush.
 - Assessment entry checks the version-scoped lesson. Questions contain no
   answer keys. The countdown is advisory and monotonic; the server decides
   deadline and attempt allocation. Ambiguous starts retry the same request
@@ -27,5 +29,5 @@ production endpoint.
   requests needs the approved secure draft contract.
 
 New screens extend the approved P07 workspace design; final visual approval,
-real service integration, actual persistent journal implementation and installed
+real service integration, actual journal composition/logout integration and installed
 device acceptance remain open. No server, schema or staging changes.

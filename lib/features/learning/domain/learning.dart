@@ -108,8 +108,8 @@ final class ResumeIntent {
     required this.id,
     required this.lesson,
     required this.expectedRevision,
-    required this.position,
-  }) {
+    required Duration position,
+  }) : position = Duration(milliseconds: position.inMilliseconds) {
     if (!learningId(id) || !LibraryValidation.validLessonRef(lesson) ||
         expectedRevision < 0 || position.isNegative ||
         position > const Duration(days: 7)) {
