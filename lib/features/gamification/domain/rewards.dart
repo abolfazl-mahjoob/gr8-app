@@ -1,3 +1,5 @@
+import 'game_projection.dart';
+
 typedef Achievement = ({
   String id,
   String title,
@@ -27,6 +29,7 @@ final class RewardSummary {
     this.gemBalance,
     this.dailyGoalMinutes,
     this.dailyQuestBonusXp,
+    this.game,
     Iterable<DailyQuest>? dailyQuests,
     Iterable<Achievement> achievements = const [],
   }) : achievements = List.unmodifiable(achievements),
@@ -42,6 +45,7 @@ final class RewardSummary {
   final int? gemBalance;
   final int? dailyGoalMinutes;
   final int? dailyQuestBonusXp;
+  final GameProjection? game;
   final List<DailyQuest>? dailyQuests;
   final List<Achievement> achievements;
 }

@@ -8,6 +8,8 @@ import '../../../app/router/learner_destinations.dart';
 import '../../../design_system/components/gr8_icon.dart';
 import '../../../design_system/layouts/gr8_workspace.dart';
 import '../../auth/domain/identity.dart';
+import '../../gamification/presentation/game_components.dart';
+import '../../gamification/presentation/game_pages.dart';
 import '../../gamification/presentation/rewards_panel.dart';
 import '../../settings/presentation/settings_panel.dart';
 import '../domain/activity.dart';
@@ -20,6 +22,7 @@ class ActivityPage extends StatefulWidget {
     this.identityChanges,
     this.settingsOnly = false,
     this.initialSection = ActivitySection.rewards,
+    this.navigateSection,
     super.key,
   });
 
@@ -28,6 +31,7 @@ class ActivityPage extends StatefulWidget {
   final Stream<void>? identityChanges;
   final bool settingsOnly;
   final ActivitySection initialSection;
+  final ValueChanged<ActivitySection>? navigateSection;
 
   @override
   State<ActivityPage> createState() => _ActivityPageState();
@@ -94,21 +98,56 @@ class _ActivityPageState extends State<ActivityPage>
     super.dispose();
   }
 
+  void _setSection(ActivitySection section) {
+    _section = section;
+    _draft.clear();
+    _thread = null;
+    _recipient = null;
+    _query = '';
+  }
+
+  @override
+  void didUpdateWidget(covariant ActivityPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.initialSection != oldWidget.initialSection) {
+      _setSection(widget.initialSection);
+    }
+  }
+
+  void _selectSection(ActivitySection section) {
+    final navigate = widget.navigateSection;
+    if (navigate != null) {
+      navigate(section);
+    } else {
+      setState(() => _setSection(section));
+    }
+  }
+
+  String get _sectionTitle => switch (_section) {
+    ActivitySection.rewards => 'دستاوردها',
+    ActivitySection.challenges => 'چالش‌ها و استمرار',
+    ActivitySection.shop => 'فروشگاه پاداش',
+    ActivitySection.league => 'لیگ هفتگی',
+    ActivitySection.friends => 'چالش دوستانه',
+    ActivitySection.reminders => 'یادآوری یادگیری',
+    ActivitySection.messages => 'پیام‌ها',
+    ActivitySection.notifications => 'اطلاعیه‌ها',
+    ActivitySection.settings => 'تنظیمات',
+  };
+
   @override
   Widget build(BuildContext context) {
     final bloc = _bloc;
     return Gr8Workspace(
-      title: widget.settingsOnly ? 'تنظیمات' : 'فعالیت‌های من',
+      key: ValueKey(_section),
+      title: widget.settingsOnly ? 'تنظیمات' : _sectionTitle,
       destinations: learnerDestinations(
         context,
         widget.settingsOnly
             ? '/settings'
-            : switch (_section) {
-                ActivitySection.notifications =>
-                  '/activity?section=notifications',
-                ActivitySection.messages => '/activity?section=messages',
-                _ => '/activity',
-              },
+            : _section == ActivitySection.rewards
+            ? '/activity'
+            : '/activity?section=${_section.name}',
       ),
       leading: Gr8IconAction(
         glyph: Gr8Glyph.arrowRight,
@@ -133,8 +172,13 @@ class _ActivityPageState extends State<ActivityPage>
           ? Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _heading('تنظیمات', 'ظاهر، اعلان‌ها و امنیت حساب'),
-                const SettingsPanel(),
+                _heading(
+                  widget.settingsOnly ? 'تنظیمات' : _sectionTitle,
+                  widget.settingsOnly
+                      ? 'ظاهر، اعلان‌ها و امنیت حساب'
+                      : 'اتصال حساب در دسترس نیست.',
+                ),
+                if (widget.settingsOnly) const SettingsPanel(),
               ],
             )
           : BlocConsumer<ActivityBloc, ActivityState>(
@@ -183,13 +227,50 @@ class _ActivityPageState extends State<ActivityPage>
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _heading('فعالیت‌های من', 'مسیر یادگیری و ارتباطات آموزشی'),
+          _heading(_sectionTitle, 'مسیر یادگیری و ارتباطات آموزشی'),
           if (state.stage == ActivityStage.loading)
             const Center(child: CircularProgressIndicator())
           else
             _unavailable(
               'ارتباط با فعالیت‌های حساب برقرار نیست.',
               action: _retry,
+            ),
+        ],
+      );
+    }
+    final features = context.read<LearnerFeatures>();
+    final VoidCallback? onLearn = features.discovery
+        ? () => context.go('/home')
+        : features.library
+        ? () => context.go('/library')
+        : null;
+    if (_section != ActivitySection.messages &&
+        _section != ActivitySection.notifications &&
+        _section != ActivitySection.settings) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          RewardHud(
+            rewards: snapshot.rewards,
+            onChallenges: () => _selectSection(ActivitySection.challenges),
+            onShop: () => _selectSection(ActivitySection.shop),
+          ),
+          const SizedBox(height: 12),
+          _pendingNotice(bloc, state),
+          if (state.busy) const LinearProgressIndicator(),
+          if (_section == ActivitySection.rewards)
+            snapshot.rewards == null
+                ? _unavailable('دستاوردهای حساب هنوز در دسترس نیستند.')
+                : RewardsPanel(summary: snapshot.rewards!, onLearn: onLearn)
+          else
+            GamePages(
+              key: ValueKey(_section),
+              section: _section,
+              snapshot: snapshot,
+              bloc: bloc,
+              busy: busy,
+              onSection: _selectSection,
+              onLearn: onLearn,
             ),
         ],
       );
@@ -201,7 +282,13 @@ class _ActivityPageState extends State<ActivityPage>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _heading('فعالیت‌های من', 'مسیر یادگیری و ارتباطات آموزشی'),
+        RewardHud(
+          rewards: snapshot.rewards,
+          onChallenges: () => _selectSection(ActivitySection.challenges),
+          onShop: () => _selectSection(ActivitySection.shop),
+        ),
+        const SizedBox(height: 12),
+        _heading(_sectionTitle, 'ارتباطات آموزشی'),
         Wrap(
           spacing: 8,
           runSpacing: 8,
@@ -224,13 +311,7 @@ class _ActivityPageState extends State<ActivityPage>
                 avatar: Gr8Icon(glyph),
                 label: Text(label),
                 selected: _section == section,
-                onSelected: (_) => setState(() {
-                  _section = section;
-                  _draft.clear();
-                  _thread = null;
-                  _recipient = null;
-                  _query = '';
-                }),
+                onSelected: (_) => _selectSection(section),
               ),
           ],
         ),
@@ -238,10 +319,12 @@ class _ActivityPageState extends State<ActivityPage>
         _pendingNotice(bloc, state),
         if (state.busy) const LinearProgressIndicator(),
         switch (_section) {
-          ActivitySection.rewards =>
-            snapshot.rewards == null
-                ? _unavailable('دستاوردهای حساب هنوز در دسترس نیستند.')
-                : RewardsPanel(summary: snapshot.rewards!),
+          ActivitySection.rewards ||
+          ActivitySection.challenges ||
+          ActivitySection.shop ||
+          ActivitySection.league ||
+          ActivitySection.friends ||
+          ActivitySection.reminders => const SizedBox.shrink(),
           ActivitySection.messages =>
             threads == null
                 ? _unavailable('پیام‌رسانی هنوز در دسترس نیست.')

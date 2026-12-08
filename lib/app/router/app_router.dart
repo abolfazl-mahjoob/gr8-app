@@ -288,12 +288,22 @@ GoRouter createRouter(
       ),
       GoRoute(
         path: '/activity',
-        builder: (_, state) => features.activity && activity != null
+        builder: (context, state) => features.activity && activity != null
             ? ActivityPage(
-                key: ValueKey(state.uri.toString()),
+                key: const ValueKey('activity'),
+                navigateSection: (section) => context.go(
+                  section == ActivitySection.rewards
+                      ? '/activity'
+                      : '/activity?section=${section.name}',
+                ),
                 initialSection: switch (state.uri.queryParameters['section']) {
                   'notifications' => ActivitySection.notifications,
                   'messages' => ActivitySection.messages,
+                  'challenges' => ActivitySection.challenges,
+                  'shop' => ActivitySection.shop,
+                  'league' => ActivitySection.league,
+                  'friends' => ActivitySection.friends,
+                  'reminders' => ActivitySection.reminders,
                   _ => ActivitySection.rewards,
                 },
                 access: activity,

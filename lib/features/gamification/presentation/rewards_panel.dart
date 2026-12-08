@@ -1,106 +1,141 @@
 import 'package:flutter/material.dart';
 
 import '../../../design_system/components/gr8_icon.dart';
+import '../domain/game_projection.dart';
 import '../domain/rewards.dart';
+import 'game_components.dart';
+import 'game_surfaces.dart';
 
-class RewardsPanel extends StatelessWidget {
-  const RewardsPanel({required this.summary, super.key});
+enum _AchievementFilter { all, earned, next }
+
+class RewardsPanel extends StatefulWidget {
+  const RewardsPanel({required this.summary, this.onLearn, super.key});
 
   final RewardSummary summary;
+  final VoidCallback? onLearn;
+
+  @override
+  State<RewardsPanel> createState() => _RewardsPanelState();
+}
+
+class _RewardsPanelState extends State<RewardsPanel> {
+  _AchievementFilter _filter = _AchievementFilter.all;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final next = summary.nextLevelXp;
+    final summary = widget.summary;
     final earned = summary.achievements.where((a) => a.earned).length;
+    final medals = {
+      for (final medal in summary.game?.medals ?? const <MedalProgress>[])
+        medal.achievementId: medal,
+    };
+    final items = summary.achievements.where(
+      (a) => switch (_filter) {
+        _AchievementFilter.all => true,
+        _AchievementFilter.earned => a.earned,
+        _AchievementFilter.next => !a.earned,
+      },
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        DecoratedBox(
-          decoration: BoxDecoration(
-            color: colors.primaryContainer,
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Gr8Icon(Gr8Glyph.trophy, size: 32, color: colors.primary),
-                const SizedBox(height: 12),
-                Text(
-                  'سطح ${summary.level} · ${summary.levelTitle}',
-                  style: theme.textTheme.titleLarge,
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  '${summary.xp} XP',
-                  textDirection: TextDirection.ltr,
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: colors.primary,
-                  ),
-                ),
-                if (next != null) ...[
-                  const SizedBox(height: 12),
-                  LinearProgressIndicator(value: summary.xp / next),
-                  const SizedBox(height: 8),
-                  Text('امتیاز تا سطح بعد: ${next - summary.xp}'),
-                ],
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 24),
-        Text(
-          'دستاوردها · $earned از ${summary.achievements.length}',
-          style: theme.textTheme.titleLarge,
+        GameHero(
+          kicker: 'هر قدم ارزش داره',
+          title: 'تالار افتخار من',
+          subtitle:
+              '${gameNumber(earned)} از ${gameNumber(summary.achievements.length)} نشان کسب شده',
+          tone: GameHeroTone.achievement,
+          progress: summary.achievements.isEmpty
+              ? 0
+              : earned / summary.achievements.length,
         ),
         const SizedBox(height: 12),
-        if (summary.achievements.isEmpty)
-          const Text('هنوز دستاوردی برای نمایش وجود ندارد.'),
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final width = constraints.maxWidth;
-            final columns = width >= 800 ? 3 : (width >= 490 ? 2 : 1);
-            final itemWidth = (width - (columns - 1) * 12) / columns;
-            return Wrap(
-              spacing: 12,
-              runSpacing: 12,
-              children: [
-                for (final item in summary.achievements)
-                  SizedBox(
-                    width: itemWidth,
-                    child: Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Gr8Icon(
-                              item.earned ? Gr8Glyph.trophy : Gr8Glyph.lock,
-                              size: 28,
-                              color: item.earned
-                                  ? colors.primary
-                                  : colors.onSurfaceVariant,
-                            ),
-                            const SizedBox(height: 10),
-                            Text(
-                              item.title,
-                              style: theme.textTheme.titleMedium,
-                            ),
-                            Text(item.description),
-                            const SizedBox(height: 6),
-                            Text(item.earned ? 'به‌دست آمده' : 'قفل‌شده'),
-                          ],
+        Wrap(
+          spacing: 7,
+          runSpacing: 6,
+          children: [
+            for (final (filter, label) in [
+              (_AchievementFilter.all, 'همه نشان‌ها'),
+              (_AchievementFilter.earned, 'کسب‌شده'),
+              (_AchievementFilter.next, 'در مسیر'),
+            ])
+              ChoiceChip(
+                key: ValueKey(filter),
+                label: Text(label),
+                selected: _filter == filter,
+                onSelected: (_) => setState(() => _filter = filter),
+              ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        if (items.isEmpty)
+          const GameHero(
+            kicker: 'همراه یادگیری GR8',
+            title: 'همه‌چیز سر جاشه',
+            subtitle: 'در این دسته نشانی برای نمایش وجود ندارد.',
+            tone: GameHeroTone.message,
+          )
+        else
+          GameGrid(
+            children: [
+              for (final item in items)
+                GameCard(
+                  radius: 19,
+                  padding: 15,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Center(
+                        child: GameMedal(
+                          tone: medals[item.id]?.tone ?? GameTone.mint,
+                          glyph: Gr8Glyph.trophy,
+                          earned: item.earned,
                         ),
                       ),
-                    ),
+                      const SizedBox(height: 10),
+                      Text(
+                        item.title,
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.labelLarge,
+                      ),
+                      Text(
+                        item.description,
+                        textAlign: TextAlign.center,
+                        style: gameMuted(context),
+                      ),
+                      const SizedBox(height: 8),
+                      if (medals[item.id] case final medal?) ...[
+                        LinearProgressIndicator(
+                          value: medal.progress / medal.target,
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          item.earned
+                              ? 'کسب شده'
+                              : '${gameNumber(medal.progress)} از ${gameNumber(medal.target)}',
+                          textAlign: TextAlign.center,
+                          style: gameMuted(context),
+                        ),
+                      ] else
+                        Text(
+                          item.earned ? 'کسب شده' : 'در مسیر',
+                          textAlign: TextAlign.center,
+                          style: gameMuted(context),
+                        ),
+                    ],
                   ),
-              ],
-            );
-          },
+                ),
+            ],
+          ),
+        const SizedBox(height: 12),
+        FilledButton(
+          onPressed: widget.onLearn,
+          child: const Text('ادامه یادگیری'),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'نشان‌ها از فعالیت تأییدشده حساب دریافت می‌شوند؛ دریافت تکراری پاداش وجود ندارد.',
+          style: gameMuted(context),
         ),
       ],
     );
