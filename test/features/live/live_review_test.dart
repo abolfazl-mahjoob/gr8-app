@@ -101,9 +101,13 @@ void main() {
     expect(room.closes, 1);
     expect(closeGate.isCompleted, isFalse);
     expect(find.text('Synthetic instructor track'), findsNothing);
-    closeGate.complete();
-    await tester.pumpAndSettle();
+    // Exercise the intentionally stalled transport through the entire
+    // bounded cleanup deadline, not just the first settled UI frame.
     await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 5));
+    expect(closeGate.isCompleted, isFalse);
+    expect(room.closes, 1);
+    closeGate.complete();
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });

@@ -272,10 +272,7 @@ class _LivePageState extends State<LivePage> with WidgetsBindingObserver {
                       },
                 child: const Text('ورود به کلاس'),
               ),
-            TextButton(
-              onPressed: _leave,
-              child: const Text('بازگشت به دوره'),
-            ),
+            TextButton(onPressed: _leave, child: const Text('بازگشت به دوره')),
           ],
         ),
       ),

@@ -102,6 +102,7 @@ abstract interface class LiveSession {
     LiveCommand command, {
     required int expectedRevision,
   });
+
   /// Revoke all local media/commands synchronously at entry, even if network
   /// teardown finishes later. The adapter must fence old rooms from new ones.
   Future<void> close();

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gr8_app/features/live/domain/live.dart';
 import 'package:gr8_app/features/live/presentation/live_bloc.dart';
@@ -36,6 +38,25 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     expect(bloc.state.stage, LiveStage.blocked);
     expect(bloc.session, isNull);
+    await bloc.close();
+    expect(room.closes, 1);
+  });
+
+  test('normal release completes and late commands are rejected', () async {
+    final room = FixtureRoom()..closeGate = Completer<void>();
+    final bloc = LiveBloc(LiveLibrary(), room, liveLesson);
+    await bloc.start();
+    await bloc.join();
+    final release = bloc.block();
+    expect(bloc.state.stage, LiveStage.blocked);
+    expect(bloc.session, isNull);
+    expect(room.closes, 1);
+    expect(room.closeFinished, isFalse);
+    await bloc.perform((kind: LiveCommandKind.hand, enabled: true, value: ''));
+    expect(room.commands, isEmpty);
+    room.closeGate!.complete();
+    await release;
+    expect(room.closeFinished, isTrue);
     await bloc.close();
     expect(room.closes, 1);
   });

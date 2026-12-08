@@ -52,6 +52,7 @@ final class FixtureRoom implements LiveAccess, LiveSession {
   int joins = 0;
   int closes = 0;
   Completer<void>? closeGate;
+  bool closeFinished = false;
   int revision = 0;
   bool unsafe = false;
   bool waiting = false;
@@ -120,5 +121,6 @@ final class FixtureRoom implements LiveAccess, LiveSession {
     await closeGate?.future;
     await events.close();
     await revoked.close();
+    closeFinished = true;
   }
 }
