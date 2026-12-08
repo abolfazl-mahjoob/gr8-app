@@ -6,11 +6,17 @@ import '../components/gr8_icon.dart';
 class BrandThemeControl extends InheritedWidget {
   const BrandThemeControl({
     required this.onToggle,
+    this.mode = ThemeMode.system,
+    this.onSelect,
+    this.saved = true,
     required super.child,
     super.key,
   });
 
   final ValueChanged<Brightness> onToggle;
+  final ThemeMode mode;
+  final ValueChanged<ThemeMode>? onSelect;
+  final bool saved;
 
   /// Show the destination theme, not a generic palette or settings icon.
   static Gr8Glyph toggleGlyph(Brightness current) =>
@@ -21,5 +27,8 @@ class BrandThemeControl extends InheritedWidget {
 
   @override
   bool updateShouldNotify(BrandThemeControl oldWidget) =>
-      onToggle != oldWidget.onToggle;
+      onToggle != oldWidget.onToggle ||
+      mode != oldWidget.mode ||
+      onSelect != oldWidget.onSelect ||
+      saved != oldWidget.saved;
 }

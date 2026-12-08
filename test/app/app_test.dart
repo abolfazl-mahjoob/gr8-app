@@ -80,6 +80,9 @@ void main() {
     await tester.tap(find.byKey(const Key('identity-verify')));
     await tester.pumpAndSettle();
     expect(find.text('فضای شخصی من'), findsOneWidget);
+    services<GoRouter>().go('/activity');
+    await tester.pumpAndSettle();
+    expect(find.text('فضای شخصی من'), findsOneWidget);
     // Unpublished Discovery must not replace the working P02 account.
     expect(find.text('پیشنهادها'), findsNothing);
     services<GoRouter>().go('/search');
@@ -92,6 +95,16 @@ void main() {
     expect(find.byKey(const Key('library-query')), findsNothing);
     expect(vault.token, isNotNull);
     expect(gateway.submittedCode, '123456');
+    services<GoRouter>().go('/settings');
+    await tester.pumpAndSettle();
+    expect(find.text('پوسته برنامه'), findsOneWidget);
+    final dark = find.byKey(const ValueKey(ThemeMode.dark));
+    await tester.ensureVisible(dark);
+    await tester.tap(dark);
+    await tester.pumpAndSettle();
+    expect(Theme.of(tester.element(dark)).brightness, Brightness.dark);
+    services<GoRouter>().go('/account');
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('identity-devices')));
     await tester.pumpAndSettle();
     expect(find.text('دستگاه‌ها و نشست‌ها'), findsOneWidget);

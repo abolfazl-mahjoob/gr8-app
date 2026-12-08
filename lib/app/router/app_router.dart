@@ -5,9 +5,12 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/assessment/domain/assessment.dart';
 import '../../features/learning/domain/learning.dart';
+import '../../features/auth/domain/identity.dart';
 import '../../features/auth/presentation/account_page.dart';
 import '../../features/auth/presentation/identity_bloc.dart';
 import '../../features/auth/presentation/identity_page.dart';
+import '../../features/communication/domain/activity.dart';
+import '../../features/communication/presentation/activity_page.dart';
 import '../../features/discovery/domain/discovery.dart';
 import '../../features/discovery/presentation/discovery_page.dart';
 import '../../features/documents/domain/document.dart';
@@ -54,6 +57,8 @@ GoRouter createRouter(
   AssessmentAccess? assessment,
   LiveClient? live,
   OfflineDownloads? offline,
+  ActivityAccess? activity,
+  SessionIdentity? Function()? currentIdentity,
 }) {
   final workspace =
       features.library &&
@@ -68,7 +73,12 @@ GoRouter createRouter(
     redirect: (context, state) {
       final path = state.uri.path;
       if (bloc.state.stage == IdentityStage.signedIn) {
-        if (path == '/account' || path == '/devices') return null;
+        if (path == '/account' || path == '/devices' || path == '/settings') {
+          return null;
+        }
+        if (path == '/activity') {
+          return features.activity && activity != null ? null : '/account';
+        }
         if (features.offline && offline != null && offline.available) {
           if (path == '/downloads') return null;
           if (path == '/download-lesson') {
@@ -262,6 +272,25 @@ GoRouter createRouter(
       GoRoute(
         path: '/subscriptions',
         builder: (_, _) => LibrarySubscriptionsPage(source: library),
+      ),
+      GoRoute(
+        path: '/settings',
+        builder: (_, _) => ActivityPage(
+          settingsOnly: true,
+          access: features.activity ? activity : null,
+          currentIdentity: currentIdentity,
+          identityChanges: bloc.stream.map<void>((_) {}),
+        ),
+      ),
+      GoRoute(
+        path: '/activity',
+        builder: (_, _) => features.activity && activity != null
+            ? ActivityPage(
+                access: activity,
+                currentIdentity: currentIdentity,
+                identityChanges: bloc.stream.map<void>((_) {}),
+              )
+            : const AccountPage(),
       ),
       GoRoute(path: '/account', builder: (_, _) => const AccountPage()),
       GoRoute(path: '/devices', builder: (_, _) => const DevicesPage()),

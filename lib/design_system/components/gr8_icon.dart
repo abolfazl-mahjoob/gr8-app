@@ -4,6 +4,9 @@ import 'package:flutter/material.dart';
 
 enum Gr8Glyph {
   user,
+  trophy,
+  bell,
+  messageSquare,
   mic,
   micOff,
   video,
@@ -105,6 +108,56 @@ class _LucidePainter extends CustomPainter {
       ..strokeJoin = StrokeJoin.round;
     final fill = Paint()..color = color;
     switch (glyph) {
+      case Gr8Glyph.trophy:
+        canvas.drawPath(
+          Path()
+            ..moveTo(8, 21)
+            ..lineTo(16, 21)
+            ..moveTo(12, 17)
+            ..lineTo(12, 21)
+            ..moveTo(7, 4)
+            ..lineTo(17, 4)
+            ..lineTo(17, 10)
+            ..quadraticBezierTo(17, 16, 12, 17)
+            ..quadraticBezierTo(7, 16, 7, 10)
+            ..close()
+            ..moveTo(7, 6)
+            ..lineTo(3, 6)
+            ..lineTo(3, 9)
+            ..quadraticBezierTo(3, 12, 7, 12)
+            ..moveTo(17, 6)
+            ..lineTo(21, 6)
+            ..lineTo(21, 9)
+            ..quadraticBezierTo(21, 12, 17, 12),
+          paint,
+        );
+      case Gr8Glyph.bell:
+        canvas.drawPath(
+          Path()
+            ..moveTo(18, 8)
+            ..quadraticBezierTo(18, 2, 12, 2)
+            ..quadraticBezierTo(6, 2, 6, 8)
+            ..quadraticBezierTo(6, 14, 3, 17)
+            ..lineTo(21, 17)
+            ..quadraticBezierTo(18, 14, 18, 8)
+            ..moveTo(10, 21)
+            ..quadraticBezierTo(12, 23, 14, 21),
+          paint,
+        );
+      case Gr8Glyph.messageSquare:
+        canvas.drawPath(
+          Path()
+            ..moveTo(21, 15)
+            ..quadraticBezierTo(21, 17, 19, 17)
+            ..lineTo(8, 17)
+            ..lineTo(3, 21)
+            ..lineTo(3, 5)
+            ..quadraticBezierTo(3, 3, 5, 3)
+            ..lineTo(19, 3)
+            ..quadraticBezierTo(21, 3, 21, 5)
+            ..close(),
+          paint,
+        );
       case Gr8Glyph.mic:
       case Gr8Glyph.micOff:
         canvas.drawRRect(

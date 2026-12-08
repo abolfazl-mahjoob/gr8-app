@@ -52,6 +52,20 @@ class AccountPage extends StatelessWidget {
         ),
         const SizedBox(height: BrandMetrics.spaceSmall),
         _AccountAction(
+          icon: Gr8Glyph.settings2,
+          label: 'تنظیمات',
+          onPressed: () => context.go('/settings'),
+        ),
+        if (context.read<LearnerFeatures>().activity) ...[
+          const SizedBox(height: BrandMetrics.spaceSmall),
+          _AccountAction(
+            icon: Gr8Glyph.mail,
+            label: 'دستاوردها، پیام‌ها و اعلان‌ها',
+            onPressed: () => context.go('/activity'),
+          ),
+        ],
+        const SizedBox(height: BrandMetrics.spaceSmall),
+        _AccountAction(
           key: const Key('identity-logout'),
           icon: Gr8Glyph.logOut,
           label: 'خروج',
