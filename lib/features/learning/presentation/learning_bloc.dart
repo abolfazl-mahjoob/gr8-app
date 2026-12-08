@@ -36,7 +36,8 @@ final class LearningBloc extends Cubit<LearningState> {
   final LearningAccess _access;
   final CourseRef _course;
   final Map<LessonRef, LibraryLesson> _lessons;
-  final _latest = <LessonRef, Duration>{};
+  final _latest = <LessonRef, ({Duration position, int revision})>{};
+  final _reserved = <LessonRef>{};
   final _conflicts = <LessonRef>{};
   AuthorizedLearning? _session;
   LearningBinding? _binding;
@@ -117,13 +118,13 @@ final class LearningBloc extends Cubit<LearningState> {
 
   void observe(LessonRef lesson, Duration position) {
     if (!_valid || _snapshot == null || !_timed(lesson) ||
-        _conflicts.contains(lesson) || position.isNegative) return;
+        _conflicts.contains(lesson) || _reserved.contains(lesson) || position.isNegative) return;
     final seconds = _lessons[lesson]!.durationSeconds;
     if (seconds == null || seconds <= 0 ||
         position > Duration(seconds: seconds)) return;
-    final previous = _latest[lesson] ?? _snapshot!.progress(lesson)?.resume;
+    final previous = _latest[lesson]?.position ?? _snapshot!.progress(lesson)?.resume;
     if (previous != null && (previous - position).abs() < const Duration(seconds: 2)) return;
-    _latest[lesson] = position;
+    _latest[lesson] = (position: position, revision: _latest[lesson]?.revision ?? _snapshot!.progress(lesson)?.revision ?? 0);
   }
 
   Future<void> _tick() async {
@@ -172,20 +173,20 @@ final class LearningBloc extends Cubit<LearningState> {
       if (pending.length > 100 || pending.map((event) => event.id).toSet().length != pending.length ||
           pending.any((event) => event.lesson.course != _course)) invalidLearning();
       final events = [...pending];
-      final reserved = pending.map((event) => event.lesson).toSet();
+      _reserved.addAll(pending.map((event) => event.lesson));
       for (final entry in _latest.entries.toList()) {
         if (!_valid) return;
-        if (events.length >= 100 || reserved.contains(entry.key) || _conflicts.contains(entry.key)) continue;
+        if (events.length >= 100 || _reserved.contains(entry.key) || _conflicts.contains(entry.key)) continue;
         final event = ResumeIntent(
           id: _id(), lesson: entry.key,
-          expectedRevision: _snapshot!.progress(entry.key)?.revision ?? 0,
-          position: entry.value,
+          expectedRevision: entry.value.revision,
+          position: entry.value.position,
         );
+        _reserved.add(entry.key);
+        _latest.remove(entry.key);
         await source.journal.put(binding, event).timeout(const Duration(seconds: 10));
         if (!_valid) return;
-        if (_latest[entry.key] == entry.value) _latest.remove(entry.key);
         events.add(event);
-        reserved.add(entry.key);
       }
       _pending = events.isNotEmpty;
       for (final event in events) {
@@ -205,6 +206,7 @@ final class LearningBloc extends Cubit<LearningState> {
       }
       _pending = false;
       await _refresh();
+      _reserved.clear();
     } on LearningFailure catch (failure) {
       if (failure.problem == LearningProblem.denied ||
           failure.problem == LearningProblem.expired ||
@@ -226,7 +228,7 @@ final class LearningBloc extends Cubit<LearningState> {
   /// Explicitly accept the server position. Never silently rebase a stale
   /// offline event or overwrite a newer device's resume point.
   void acknowledgeConflict(LessonRef lesson) {
-    if (!_valid || _busy) return;
+    if (!_valid || _busy || state.problem != null) return;
     _conflicts.remove(lesson);
     _latest.remove(lesson);
     _publish();
@@ -237,6 +239,7 @@ final class LearningBloc extends Cubit<LearningState> {
       _terminal = true;
       _timer?.cancel();
       _latest.clear();
+      _reserved.clear();
       _conflicts.clear();
       _snapshot = null;
       if (!isClosed) emit(LearningState(LearningStage.blocked, problem: problem));

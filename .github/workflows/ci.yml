@@ -210,6 +210,35 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+      - name: Select affected assessment review
+        id: assessment-review
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          capture=false
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            git diff --name-only "$BASE" HEAD > "$RUNNER_TEMP/gr8-assessment-paths"
+            if grep -Eq '^(lib/(app/|features/assessment/|features/learning/|features/library/|design_system/)|test/features/(assessment|learning)/|test/support/|pubspec\.)' "$RUNNER_TEMP/gr8-assessment-paths"; then
+              capture=true
+            fi
+          fi
+          echo "capture=$capture" >> "$GITHUB_OUTPUT"
+      - name: Capture affected assessment review
+        if: ${{ !cancelled() && steps.assessment-review.outputs.capture == 'true' }}
+        run: |
+          export GR8_REVIEW_FONT="$(python3 tools/resolve_review_font.py)"
+          test -f "$GR8_REVIEW_FONT"
+          flutter test --no-pub test/features/assessment/assessment_review_test.dart --dart-define=GR8_CAPTURE_ASSESSMENT=true
+      - name: Upload assessment review screenshots
+        if: ${{ !cancelled() && steps.assessment-review.outputs.capture == 'true' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: gr8-assessment-review
+          path: build/assessment-review/*.png
+          if-no-files-found: error
+          retention-days: 7
+
   native-contract:
     runs-on: ubuntu-24.04
     timeout-minutes: 20

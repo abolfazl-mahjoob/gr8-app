@@ -169,6 +169,7 @@ final class AssessmentBloc extends Cubit<AssessmentState> {
       if (failure.problem == LearningProblem.denied || failure.problem == LearningProblem.invalid) {
         await block(failure.problem);
       } else {
+        if (failure.problem == LearningProblem.limit) _requestId = null;
         problem = failure.problem;
       }
     } catch (_) {

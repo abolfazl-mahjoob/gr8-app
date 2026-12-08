@@ -656,6 +656,7 @@ class _SyllabusState extends State<_Syllabus> {
                       key: ValueKey(lesson.ref),
                       lesson: lesson,
                       progress: snapshot?.progress(lesson.ref),
+                      authoritativeProgress: learning != null,
                       selected: widget.selected == lesson.ref,
                       onSelect: () => widget.onSelect(lesson),
                     ),
@@ -676,10 +677,12 @@ class _LessonTile extends StatelessWidget {
     required this.selected,
     required this.onSelect,
     this.progress,
+    this.authoritativeProgress = false,
     super.key,
   });
   final LibraryLesson lesson;
   final LessonProgress? progress;
+  final bool authoritativeProgress;
   final bool selected;
   final VoidCallback onSelect;
 
@@ -704,7 +707,7 @@ class _LessonTile extends StatelessWidget {
             if (!allowed) 'دسترسی محدود',
           ].join(' · '),
         ),
-        trailing: (progress?.completed ?? lesson.completed) == true
+        trailing: (authoritativeProgress ? progress?.completed : lesson.completed) == true
             ? Gr8Icon(Gr8Glyph.check, color: colors.primary)
             : selected
             ? Gr8Icon(Gr8Glyph.chevronLeft, color: colors.primary)
@@ -748,7 +751,7 @@ class _LearningSummary extends StatelessWidget {
               if (state.problem != null) Text(learningProblemLabel(state.problem)),
               for (final lesson in state.conflicts) ...[
                 const Text('موقعیت جدیدتری در سرور ثبت شده است.'),
-                TextButton(onPressed: state.syncing ? null : () => bloc.acknowledgeConflict(lesson), child: const Text('پذیرش موقعیت سرور')),
+                TextButton(onPressed: state.syncing || state.problem != null ? null : () => bloc.acknowledgeConflict(lesson), child: const Text('پذیرش موقعیت سرور')),
               ],
               OutlinedButton.icon(
                 onPressed: state.syncing ? null : bloc.sync,

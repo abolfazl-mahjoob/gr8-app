@@ -175,7 +175,9 @@ class _AssessmentPageState extends State<AssessmentPage> with WidgetsBindingObse
                         ),
                     ],
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 12),
+                  const Text('پاسخ‌های ارسال‌نشده با خروج از درس حفظ نمی‌شوند.'),
+                  const SizedBox(height: 12),
                   Card(
                     child: Padding(
                       padding: const EdgeInsets.all(18),
@@ -202,7 +204,9 @@ class _AssessmentPageState extends State<AssessmentPage> with WidgetsBindingObse
                                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10), side: BorderSide(color: theme.colorScheme.outlineVariant)),
                                   selected: state.answers[question.id]?.option == option.id,
                                   selectedTileColor: theme.colorScheme.primaryContainer,
-                                  leading: Gr8Icon(state.answers[question.id]?.option == option.id ? Gr8Glyph.check : Gr8Glyph.circleAlert),
+                                  leading: state.answers[question.id]?.option == option.id
+                                      ? const Gr8Icon(Gr8Glyph.check)
+                                      : Container(width: 20, height: 20, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: theme.colorScheme.outline))),
                                   title: Text(option.label),
                                   enabled: editable,
                                   onTap: editable ? () => _bloc.answer(LearnerAnswer(question.id, option: option.id)) : null,
@@ -216,7 +220,7 @@ class _AssessmentPageState extends State<AssessmentPage> with WidgetsBindingObse
                     Padding(padding: const EdgeInsets.all(12), child: Text(learningProblemLabel(state.problem))),
                   if (state.frozen)
                     const Padding(padding: EdgeInsets.all(12), child: Text('ارسال قبلی تأیید نشده است. پاسخ‌ها ثابت مانده‌اند؛ ارسال همان پاسخ‌ها را دوباره بررسی کنید.')),
-                  if (expired && !state.frozen)
+                  if (expired || state.frozen)
                     OutlinedButton(onPressed: state.busy ? null : _bloc.refresh, child: const Text('بررسی وضعیت آزمون')),
                 ],
               ),
