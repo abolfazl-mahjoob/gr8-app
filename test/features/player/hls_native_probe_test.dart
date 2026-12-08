@@ -64,8 +64,11 @@ void main() {
         failures.add(message.replaceAll(relay.entry.toString(), '[fixture]'));
       });
       addTearDown(errors.cancel);
+      await relay.prepare();
+      final initial = relay.initialRendition!;
+      expect(initial.id, 0);
       await player
-          .open(Media(relay.entry.toString()), play: true)
+          .open(Media(relay.renditionEntry(initial.id).toString()), play: true)
           .timeout(const Duration(seconds: 25));
       await _until(
         () => player.state.position >= const Duration(seconds: 2),

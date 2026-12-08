@@ -77,7 +77,9 @@ final class MediaKitEngine implements PlaybackDriver, PlaybackQualityDriver {
     if (!relay.isOpen) throw StateError('Playback unavailable');
     await relay.prepare();
     final initial = relay.initialRendition;
-    final uri = initial == null ? relay.entry : relay.renditionEntry(initial.id);
+    final uri = initial == null
+        ? relay.entry
+        : relay.renditionEntry(initial.id);
     await _player.open(Media(uri.toString()), play: false);
     _emit();
   }

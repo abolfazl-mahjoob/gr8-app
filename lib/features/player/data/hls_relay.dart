@@ -44,7 +44,9 @@ final class HlsRelay {
   final _sampledSegments = <String>{};
 
   List<(Duration, int, int)> get _recentSamples => _samples
-      .where((sample) => _clock.elapsed - sample.$1 < const Duration(seconds: 30))
+      .where(
+        (sample) => _clock.elapsed - sample.$1 < const Duration(seconds: 30),
+      )
       .toList();
 
   int get bandwidthSamples => _recentSamples.length;
@@ -60,13 +62,10 @@ final class HlsRelay {
   void _sample(String object, int bytes, Duration elapsed) {
     // Repeated engine requests are not independent bandwidth evidence.
     if (!_sampledSegments.add(object)) return;
-    _samples.add((
-      _clock.elapsed,
-      bytes,
-      max(elapsed.inMicroseconds, 50000),
-    ));
+    _samples.add((_clock.elapsed, bytes, max(elapsed.inMicroseconds, 50000)));
     if (_samples.length > 6) _samples.removeAt(0);
   }
+
   final _failures = StreamController<PlaybackProblem>.broadcast();
 
   Stream<PlaybackProblem> get failures => _failures.stream;
@@ -98,9 +97,9 @@ final class HlsRelay {
 
   PlaybackRendition? get initialRendition {
     if (_renditions.isEmpty) return null;
-    return _renditions.map((value) => value.$1).reduce(
-      (a, b) => a.bitrate <= b.bitrate ? a : b,
-    );
+    return _renditions
+        .map((value) => value.$1)
+        .reduce((a, b) => a.bitrate <= b.bitrate ? a : b);
   }
 
   /// Validate the authorized master before opening the lowest rendition.
@@ -113,7 +112,9 @@ final class HlsRelay {
     final bytes = await _source
         .read(_entry, PlaybackObjectKind.manifest)
         .timeout(const Duration(seconds: 20));
-    if (!isOpen || bytes.isEmpty || bytes.length > _limits[PlaybackObjectKind.manifest]!) {
+    if (!isOpen ||
+        bytes.isEmpty ||
+        bytes.length > _limits[PlaybackObjectKind.manifest]!) {
       throw const PlaybackFailure(PlaybackProblem.invalidMedia);
     }
     _manifest(_entry, bytes);
