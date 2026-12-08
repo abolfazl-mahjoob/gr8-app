@@ -1,0 +1,30 @@
+# P09 — Learner live classroom
+
+Owner-approved direction (2026-12-08): learner only; no learner screen sharing,
+recording, recording access, replay, download or presenter/teacher controls.
+The main stage receives instructor presentation/video; desktop has an RTL
+collapsible interaction panel, compact has stage and interaction tabs, focus
+preserves the single room. Join muted and camera off; capability-gate learner
+microphone, camera, hand, chat, audio-only, poll and personal notes.
+
+The academy Main LiveKit infrastructure is currently a scaffold, not an
+active room service. The public Flutter client has no approved room-grant SDK
+or pinned LiveKit dependency. This candidate implements application ports,
+course workspace integration and responsive presentation only. The optional
+LiveClient is absent by default, so no room UI or media is fabricated in
+production. The adapter owns native media permissions, authorized room/track
+identity, receive-only instructor screen share, signaling, token expiry and
+renewal, moderation, reconnect, secure note/poll operations and disposal.
+It must never grant screen share or recording capabilities to the learner.
+
+Actual device preview and output selection, native LiveKit transport and
+dependency lock, native permissions and track rendering, elapsed timer,
+device-specific accessibility/focus, real chat/poll/notes, SDK integration,
+recording policy and installed acceptance remain required. Removing recording
+controls does not prevent OS-level capture. Egress is exclusively server-side.
+No server, Docker, deployment, database, private backend code or API activation
+is changed by this candidate.
+
+Test synthetic authorization, muted admission, stale events, command capability
+checks, terminal invalidation, route disposal and responsive UI. Do not equate
+synthetic tests with a real LiveKit session or final visual acceptance.
