@@ -218,7 +218,7 @@ final class OfflineDownloads {
         final verified = await store.verifiedObjects(package, repair: true);
         received = package.objects
             .where((object) => verified.contains(object.name))
-            .fold(0, (total, object) => total + object.bytes);
+            .fold<int>(0, (total, object) => total + object.bytes);
         if (cancelled()) throw const OfflineFailure(OfflineProblem.cancelled);
         _publish(
           DownloadState(package, DownloadStage.downloading, received: received),

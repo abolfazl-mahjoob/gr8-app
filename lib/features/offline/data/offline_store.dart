@@ -138,7 +138,7 @@ final class OfflineStore {
     final names = await verifiedObjects(package);
     return package.objects
         .where((object) => names.contains(object.name))
-        .fold(0, (total, object) => total + object.bytes);
+        .fold<int>(0, (total, object) => total + object.bytes);
   }
 
   /// Serialize writes globally at the queue; reject accidental concurrent

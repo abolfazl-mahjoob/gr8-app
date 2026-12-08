@@ -127,7 +127,7 @@ final class OfflinePackage {
   }
 
   int get totalBytes =>
-      objects.fold(0, (total, object) => total + object.bytes);
+      objects.fold<int>(0, (total, object) => total + object.bytes);
 }
 
 /// Trusted adapter boundary. Only an approved, signature-verifying device
