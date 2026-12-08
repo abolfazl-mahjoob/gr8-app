@@ -362,8 +362,16 @@ final class ActivityBloc extends Cubit<ActivityState> {
     final invalidations = _invalidations;
     _invalidations = null;
     emit(ActivityState(ActivityStage.blocked, problem: problem));
-    if (invalidations != null) unawaited(invalidations.cancel());
+    if (invalidations != null) unawaited(_cancel(invalidations));
     if (source != null) unawaited(_release(source));
+  }
+
+  Future<void> _cancel(StreamSubscription<void> subscription) async {
+    try {
+      await subscription.cancel();
+    } catch (_) {
+      // The local state has already been cleared.
+    }
   }
 
   Future<void> _release(ActivitySession source) async {

@@ -268,6 +268,35 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+      - name: Select affected activity review
+        id: activity-review
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          capture=false
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            git diff --name-only "$BASE" HEAD > "$RUNNER_TEMP/gr8-activity-paths"
+            if grep -Eq '^(lib/(app/|features/(communication|gamification|settings|auth)/|design_system/)|test/features/(communication|settings)/|test/support/|pubspec\.)' "$RUNNER_TEMP/gr8-activity-paths"; then
+              capture=true
+            fi
+          fi
+          echo "capture=$capture" >> "$GITHUB_OUTPUT"
+      - name: Capture affected activity review
+        if: ${{ !cancelled() && steps.activity-review.outputs.capture == 'true' }}
+        run: |
+          export GR8_REVIEW_FONT="$(python3 tools/resolve_review_font.py)"
+          test -f "$GR8_REVIEW_FONT"
+          flutter test --no-pub test/features/communication/activity_review_test.dart --dart-define=GR8_CAPTURE_ACTIVITY=true
+      - name: Upload activity review screenshots
+        if: ${{ !cancelled() && steps.activity-review.outputs.capture == 'true' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: gr8-activity-review
+          path: build/activity-review/*.png
+          if-no-files-found: error
+          retention-days: 7
+
   native-contract:
     runs-on: ubuntu-24.04
     timeout-minutes: 20

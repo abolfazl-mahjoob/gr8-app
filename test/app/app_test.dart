@@ -80,6 +80,9 @@ void main() {
     await tester.tap(find.byKey(const Key('identity-verify')));
     await tester.pumpAndSettle();
     expect(find.text('فضای شخصی من'), findsOneWidget);
+    services<GoRouter>().go('/activity');
+    await tester.pumpAndSettle();
+    expect(find.text('فضای شخصی من'), findsOneWidget);
     // Unpublished Discovery must not replace the working P02 account.
     expect(find.text('پیشنهادها'), findsNothing);
     services<GoRouter>().go('/search');

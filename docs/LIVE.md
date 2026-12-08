@@ -38,4 +38,4 @@ synthetic tests with a real LiveKit session or final visual acceptance.
 
 ## Development handoff (2026-12-08)
 
-PR #19 merged as `6177ed6823e94c5d0e2c86c1e55c7bf71fc41b31`, matching the tested merge tree. Client CI 48061234882 passed 131 software tests, static checks, native contract and responsive visual review (artifact 16168396470). Native build 48061234922 passed all five targets. Main CI 48067670903 was in progress at P10 start. Development only: the real transport, room SDK and installed acceptance remain open.
+PR #19 merged as `6177ed6823e94c5d0e2c86c1e55c7bf71fc41b31`, matching the tested merge tree. Client CI 48061234882 passed 131 software tests, static checks, native contract and responsive visual review (artifact 16168396470). Native build 48061234922 passed all five targets. Main CI 48067670903 passed. Development only: the real transport, room SDK and installed acceptance remain open.

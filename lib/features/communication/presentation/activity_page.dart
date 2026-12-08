@@ -9,7 +9,6 @@ import '../../../design_system/components/gr8_icon.dart';
 import '../../../design_system/layouts/gr8_workspace.dart';
 import '../../auth/domain/identity.dart';
 import '../../gamification/presentation/rewards_panel.dart';
-import '../../settings/domain/learner_preferences.dart';
 import '../../settings/presentation/settings_panel.dart';
 import '../domain/activity.dart';
 import 'activity_bloc.dart';
@@ -30,7 +29,7 @@ class ActivityPage extends StatefulWidget {
   State<ActivityPage> createState() => _ActivityPageState();
 }
 
-class _ActivityPageState extends State<ActivityPage> {
+class _ActivityPageState extends State<ActivityPage> with WidgetsBindingObserver {
   ActivityBloc? _bloc;
   ActivitySection _section = ActivitySection.rewards;
   String? _thread;
@@ -40,6 +39,7 @@ class _ActivityPageState extends State<ActivityPage> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _open();
   }
 
@@ -65,7 +65,17 @@ class _ActivityPageState extends State<ActivityPage> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      _bloc?.block(ActivityProblem.unavailable);
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     final bloc = _bloc;
     if (bloc != null) unawaited(bloc.close());
     _draft.dispose();
