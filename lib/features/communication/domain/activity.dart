@@ -2,7 +2,17 @@ import '../../auth/domain/identity.dart';
 import '../../gamification/domain/rewards.dart';
 import '../../settings/domain/learner_preferences.dart';
 
-enum ActivitySection { rewards, messages, notifications, settings }
+enum ActivitySection {
+  rewards,
+  messages,
+  notifications,
+  settings,
+  challenges,
+  shop,
+  league,
+  friends,
+  reminders,
+}
 
 enum ActivityProblem { unavailable, denied, expired, conflict, invalid }
 
@@ -85,6 +95,13 @@ enum ActivityAction {
   readConversation,
   readNotice,
   preference,
+  purchaseFrame,
+  equipFrame,
+  leagueParticipation,
+  joinFriendGoal,
+  leaveFriendGoal,
+  reminderSchedule,
+  dismissReminder,
 }
 
 enum ActivityWindow { conversations, notices, olderMessages }
@@ -104,6 +121,9 @@ typedef ActivityCommand = ({
   String text,
   LearnerPreference? preference,
   bool? enabled,
+  int? expectedCost,
+  int? minuteOfDay,
+  int? weekdayMask,
 });
 
 typedef ActivityReceipt = ({String commandId, ActivitySnapshot snapshot});

@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../auth/domain/identity.dart';
+import '../../gamification/domain/game_validation.dart';
 import '../../settings/domain/learner_preferences.dart';
 import '../domain/activity.dart';
 
@@ -148,7 +149,8 @@ final class ActivityBloc extends Cubit<ActivityState> {
         value.revision >= _revision &&
         value.revision >= 0 &&
         (rewards == null ||
-            (rewards.xp >= 0 &&
+            (GameValidation.valid(rewards) &&
+                rewards.xp >= 0 &&
                 rewards.level >= 0 &&
                 (rewards.streakDays ?? 0) >= 0 &&
                 (rewards.gemBalance ?? 0) >= 0 &&
@@ -351,12 +353,22 @@ final class ActivityBloc extends Cubit<ActivityState> {
     String text = '',
     LearnerPreference? preference,
     bool? enabled,
+    int? expectedCost,
+    int? minuteOfDay,
+    int? weekdayMask,
   }) async {
     final snapshot = state.snapshot;
     if (!_admitted() || _busy || _pending != null || snapshot == null) {
       return false;
     }
     final threads = snapshot.conversations;
+    final rewards = snapshot.rewards;
+    final game = rewards?.game;
+    final shop = game?.shop;
+    final league = game?.league;
+    final friends = game?.friends;
+    final reminder = game?.reminder;
+    final balance = rewards?.gemBalance;
     final allowed = switch (action) {
       ActivityAction.send =>
         _text(text, 4000) &&
@@ -372,6 +384,43 @@ final class ActivityBloc extends Cubit<ActivityState> {
         preference != null &&
             enabled != null &&
             (snapshot.preferences?.values.containsKey(preference) ?? false),
+      ActivityAction.purchaseFrame =>
+        shop != null &&
+            shop.canPurchase &&
+            expectedCost != null &&
+            balance != null &&
+            balance >= expectedCost &&
+            shop.items.any(
+              (i) => i.id == target && !i.owned && i.cost == expectedCost,
+            ),
+      ActivityAction.equipFrame =>
+        shop != null &&
+            shop.canEquip &&
+            (target.isEmpty
+                ? shop.equippedId != null
+                : shop.equippedId != target &&
+                    shop.items.any((i) => i.id == target && i.owned)),
+      ActivityAction.leagueParticipation =>
+        league != null &&
+            league.canChangeParticipation &&
+            enabled != null &&
+            league.joined != enabled,
+      ActivityAction.joinFriendGoal =>
+        friends != null &&
+            friends.canJoin &&
+            friends.activeId == null &&
+            friends.choices.any((g) => g.id == target),
+      ActivityAction.leaveFriendGoal =>
+        friends != null &&
+            friends.canLeave &&
+            friends.activeId != null &&
+            friends.activeId == target,
+      ActivityAction.reminderSchedule =>
+        reminder != null &&
+            reminder.canEdit &&
+            GameValidation.validSchedule(minuteOfDay, weekdayMask),
+      ActivityAction.dismissReminder =>
+        reminder != null && reminder.canDismissToday,
     };
     if (!allowed) return false;
     _pending = (
@@ -382,6 +431,9 @@ final class ActivityBloc extends Cubit<ActivityState> {
       text: text,
       preference: preference,
       enabled: enabled,
+      expectedCost: expectedCost,
+      minuteOfDay: minuteOfDay,
+      weekdayMask: weekdayMask,
     );
     await retry();
     return true;

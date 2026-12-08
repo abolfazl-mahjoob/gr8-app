@@ -201,6 +201,14 @@ final class FixtureActivity implements ActivityAccess, ActivitySession {
         readThread = true;
       case ActivityAction.preference:
         preferences[command.preference!] = command.enabled!;
+      case ActivityAction.purchaseFrame:
+      case ActivityAction.equipFrame:
+      case ActivityAction.leagueParticipation:
+      case ActivityAction.joinFriendGoal:
+      case ActivityAction.leaveFriendGoal:
+      case ActivityAction.reminderSchedule:
+      case ActivityAction.dismissReminder:
+        throw const ActivityFailure(ActivityProblem.denied);
     }
     revision++;
     final receipt = (commandId: command.id, snapshot: snapshot());
