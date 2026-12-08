@@ -294,6 +294,11 @@ GoRouter createRouter(
                 initialSection: switch (state.uri.queryParameters['section']) {
                   'notifications' => ActivitySection.notifications,
                   'messages' => ActivitySection.messages,
+                  'challenges' => ActivitySection.challenges,
+                  'shop' => ActivitySection.shop,
+                  'league' => ActivitySection.league,
+                  'friends' => ActivitySection.friends,
+                  'reminders' => ActivitySection.reminders,
                   _ => ActivitySection.rewards,
                 },
                 access: activity,

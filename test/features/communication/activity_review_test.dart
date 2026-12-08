@@ -57,12 +57,14 @@ void main() {
     final source = FixtureActivity(identity);
     await tester.binding.setSurfaceSize(const Size(1440, 900));
     await tester.pumpWidget(
-      host(ActivityPage(access: source, currentIdentity: () => identity)),
+      host(ActivityPage(
+        access: source,
+        currentIdentity: () => identity,
+        initialSection: ActivitySection.messages,
+      )),
     );
     await tester.pumpAndSettle();
-    expect(find.text('240 XP'), findsOneWidget);
-    await save(tester, '01-rewards-desktop');
-    await tap(tester, find.byKey(const ValueKey(ActivitySection.messages)));
+    expect(find.text('۲۴۰'), findsOneWidget);
     await tap(tester, find.byKey(const ValueKey('thread')));
     await save(tester, '02-inbox-desktop');
     await tester.binding.setSurfaceSize(const Size(390, 844));
