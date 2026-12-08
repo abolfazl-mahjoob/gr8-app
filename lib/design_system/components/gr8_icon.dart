@@ -130,12 +130,7 @@ class _LucidePainter extends CustomPainter {
         canvas.drawPath(
           Path()
             ..moveTo(21, 12)
-            ..arcTo(
-              const Rect.fromLTWH(3, 3, 18, 18),
-              0,
-              4.71238898,
-              false,
-            )
+            ..arcTo(const Rect.fromLTWH(3, 3, 18, 18), 0, 4.71238898, false)
             ..cubicTo(14.52, 3, 16.93, 4, 18.74, 5.74)
             ..lineTo(21, 8),
           paint,
