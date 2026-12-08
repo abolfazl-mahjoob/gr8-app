@@ -12,6 +12,7 @@ import 'reader_bloc.dart';
 
 enum _Paper { light, dark, sepia }
 enum _Tool { read, select, ink }
+enum _Flow { horizontal, vertical }
 
 const _colors = [
   Color(0xFFF9D86D), Color(0xFF80D6A4), Color(0xFFF2A5BD),
@@ -126,6 +127,8 @@ class _ReaderSurfaceState extends State<_ReaderSurface> {
   List<ReaderPoint> _points = [];
   bool _hideTools = false;
   bool _notesOpen = false;
+  _Flow _flow = _Flow.horizontal;
+  double? _pagePreview;
   Timer? _hideTimer;
 
   ReaderState get state => widget.state;
@@ -144,6 +147,7 @@ class _ReaderSurfaceState extends State<_ReaderSurface> {
       _first = null;
       _last = null;
       _points = [];
+      _pagePreview = null;
       _transform.value = Matrix4.identity();
     }
   }
@@ -264,28 +268,72 @@ class _ReaderSurfaceState extends State<_ReaderSurface> {
     }
   }
 
+  Future<void> _editNote(ReaderMark mark) async {
+    final value = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      builder: (context) => _NoteEditor(initial: mark.note),
+    );
+    if (!mounted || bloc.state.stage == ReaderStage.blocked ||
+        value == null || value.trim().isEmpty) return;
+    await bloc.editNote(mark.id, value);
+  }
+
   Future<void> _contents() async {
     final page = await showModalBottomSheet<int>(
       context: context,
       isScrollControlled: true,
       builder: (context) => SafeArea(
         child: SizedBox(
-          height: MediaQuery.sizeOf(context).height * 0.62,
-          child: ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              Text('فهرست سند', style: Theme.of(context).textTheme.titleLarge),
-              for (final chapter in state.info!.chapters)
-                ListTile(title: Text(chapter.title), trailing: Text('${chapter.page}'), onTap: () => Navigator.pop(context, chapter.page)),
-              const Divider(),
-              for (final entry in state.info!.pages)
-                ListTile(
-                  leading: const Gr8Icon(Gr8Glyph.bookOpen),
-                  title: Text('صفحه ${entry.number}'),
-                  selected: entry.number == state.page,
-                  onTap: () => Navigator.pop(context, entry.number),
-                ),
-            ],
+          height: MediaQuery.sizeOf(context).height * 0.72,
+          child: BlocBuilder<ReaderBloc, ReaderState>(
+            bloc: bloc,
+            builder: (context, value) {
+              final info = value.info;
+              if (value.stage == ReaderStage.blocked || info == null) {
+                return const Center(child: Text('دسترسی متوقف شد'));
+              }
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Text('فهرست سند', style: Theme.of(context).textTheme.titleLarge),
+                  ),
+                  if (info.chapters.isNotEmpty)
+                    SizedBox(
+                      height: 48,
+                      child: ListView(
+                        scrollDirection: Axis.horizontal,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        children: [
+                          for (final chapter in info.chapters)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 4),
+                              child: ActionChip(label: Text(chapter.title), onPressed: () => Navigator.pop(context, chapter.page)),
+                            ),
+                        ],
+                      ),
+                    ),
+                  Expanded(
+                    child: ListView.builder(
+                      padding: const EdgeInsets.all(12),
+                      itemCount: info.pages.length,
+                      itemBuilder: (context, index) {
+                        final page = info.pages[index];
+                        return ListTile(
+                          key: ValueKey(page.number),
+                          leading: _PagePreview(bloc: bloc, page: page.number),
+                          title: Text('صفحه ${page.number}'),
+                          selected: page.number == value.page,
+                          onTap: () => Navigator.pop(context, page.number),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
         ),
       ),
@@ -309,6 +357,10 @@ class _ReaderSurfaceState extends State<_ReaderSurface> {
                 saving: value.saving,
                 onPage: (page) => Navigator.pop(context, page),
                 onRemove: (id) => unawaited(bloc.remove(id)),
+                onEdit: (mark) {
+                  Navigator.pop(context);
+                  unawaited(_editNote(mark));
+                },
               );
             },
           ),
@@ -372,6 +424,10 @@ class _ReaderSurfaceState extends State<_ReaderSurface> {
                           } else {
                             unawaited(_showNotes());
                           }
+                        }),
+                        _icon(Gr8Glyph.rotateCw, 'جهت ورق زدن', () {
+                          setState(() => _flow = _flow == _Flow.horizontal ? _Flow.vertical : _Flow.horizontal);
+                          ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(_flow == _Flow.horizontal ? 'ورق زدن افقی' : 'ورق زدن عمودی')));
                         }),
                         _icon(Gr8Glyph.palette, 'رنگ کاغذ', () => setState(() => _paper = _Paper.values[(_paper.index + 1) % _Paper.values.length])),
                         if (widget.onFocus != null) _icon(Gr8Glyph.maximize, 'تمرکز مطالعه', widget.onFocus!),
@@ -438,6 +494,7 @@ class _ReaderSurfaceState extends State<_ReaderSurface> {
                           saving: state.saving,
                           onPage: _page,
                           onRemove: (id) => unawaited(bloc.remove(id)),
+                          onEdit: _editNote,
                         ),
                       ),
                   ],
@@ -453,13 +510,19 @@ class _ReaderSurfaceState extends State<_ReaderSurface> {
                         child: Slider(
                           min: 1,
                           max: max(2, state.info!.pages.length).toDouble(),
-                          value: state.page.toDouble(),
+                          value: _pagePreview ?? state.page.toDouble(),
                           onChanged: state.info!.pages.length <= 1 || state.saving
                               ? null
-                              : (value) => _page(value.round()),
+                              : (value) => setState(() => _pagePreview = value),
+                          onChangeEnd: state.info!.pages.length <= 1 || state.saving
+                              ? null
+                              : (value) {
+                                  setState(() => _pagePreview = null);
+                                  _page(value.round());
+                                },
                         ),
                       ),
-                      Text('${state.page} / ${state.info!.pages.length}'),
+                      Text('${_pagePreview?.round() ?? state.page} / ${state.info!.pages.length}'),
                       _icon(Gr8Glyph.chevronLeft, 'صفحه بعد', state.page < state.info!.pages.length ? () => _page(state.page + 1) : null),
                     ],
                   ),
@@ -503,6 +566,15 @@ class _ReaderSurfaceState extends State<_ReaderSurface> {
           scaleEnabled: _tool == _Tool.read,
           minScale: 1,
           maxScale: 5,
+          onInteractionEnd: (details) {
+            if (_tool != _Tool.read || _transform.value.getMaxScaleOnAxis() > 1.05) return;
+            final velocity = details.velocity.pixelsPerSecond;
+            final component = _flow == _Flow.horizontal ? velocity.dx : -velocity.dy;
+            final other = _flow == _Flow.horizontal ? velocity.dy : velocity.dx;
+            if (component.abs() > 350 && component.abs() > other.abs()) {
+              _page(state.page + (component > 0 ? 1 : -1));
+            }
+          },
           child: Center(
             child: SizedBox(
               key: const Key('reader-page-surface'),
@@ -643,12 +715,55 @@ class _MarksPainter extends CustomPainter {
   bool shouldRepaint(covariant _MarksPainter oldDelegate) => true;
 }
 
+class _PagePreview extends StatefulWidget {
+  const _PagePreview({required this.bloc, required this.page});
+  final ReaderBloc bloc;
+  final int page;
+  @override
+  State<_PagePreview> createState() => _PagePreviewState();
+}
+
+class _PagePreviewState extends State<_PagePreview> {
+  ui.Image? _image;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_load());
+  }
+
+  Future<void> _load() async {
+    final image = await widget.bloc.preview(widget.page, () => mounted);
+    if (!mounted) {
+      image?.dispose();
+      return;
+    }
+    setState(() => _image = image);
+  }
+
+  @override
+  void dispose() {
+    _image?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 40,
+    height: 52,
+    child: _image == null
+        ? const Gr8Icon(Gr8Glyph.fileText)
+        : _OwnedImage(image: _image!),
+  );
+}
+
 class _MarksList extends StatelessWidget {
-  const _MarksList({required this.marks, required this.saving, required this.onPage, required this.onRemove});
+  const _MarksList({required this.marks, required this.saving, required this.onPage, required this.onRemove, required this.onEdit});
   final List<ReaderMark> marks;
   final bool saving;
   final ValueChanged<int> onPage;
   final ValueChanged<String> onRemove;
+  final ValueChanged<ReaderMark> onEdit;
 
   @override
   Widget build(BuildContext context) => ListView(
@@ -669,10 +784,22 @@ class _MarksList extends StatelessWidget {
             }, maxLines: 4, overflow: TextOverflow.ellipsis),
             subtitle: Text('صفحه ${mark.page}'),
             onTap: () => onPage(mark.page),
-            trailing: IconButton(
-              tooltip: 'حذف نشانه',
-              onPressed: saving ? null : () => onRemove(mark.id),
-              icon: const Gr8Icon(Gr8Glyph.x),
+            trailing: PopupMenuButton<String>(
+              enabled: !saving,
+              tooltip: 'گزینه‌های نشانه',
+              onSelected: (action) {
+                if (action == 'edit') {
+                  onEdit(mark);
+                } else if (action == 'delete') {
+                  onRemove(mark.id);
+                }
+              },
+              itemBuilder: (_) => [
+                if (mark.kind == MarkKind.note)
+                  const PopupMenuItem(value: 'edit', child: Text('ویرایش یادداشت')),
+                const PopupMenuItem(value: 'delete', child: Text('حذف نشانه')),
+              ],
+              icon: const Gr8Icon(Gr8Glyph.ellipsis),
             ),
           ),
         ),
@@ -681,13 +808,14 @@ class _MarksList extends StatelessWidget {
 }
 
 class _NoteEditor extends StatefulWidget {
-  const _NoteEditor();
+  const _NoteEditor({this.initial = ''});
+  final String initial;
   @override
   State<_NoteEditor> createState() => _NoteEditorState();
 }
 
 class _NoteEditorState extends State<_NoteEditor> {
-  final _controller = TextEditingController();
+  late final _controller = TextEditingController(text: widget.initial);
   @override
   void dispose() {
     _controller.dispose();

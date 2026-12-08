@@ -167,6 +167,7 @@ final class FixtureDocument implements AuthorizedDocument {
   @override
   Future<void> putMark(ReaderMark mark) async {
     if (owner.failSave) throw const DocumentFailure(DocumentProblem.unavailable);
+    owner.marks.removeWhere((value) => value.id == mark.id);
     owner.marks.add(mark);
   }
   @override

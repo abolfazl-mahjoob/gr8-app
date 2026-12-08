@@ -56,6 +56,8 @@ final class ReaderBloc extends Cubit<ReaderState> {
   StreamSubscription<DocumentProblem>? _invalidations;
   Future<void>? _release;
   Future<void> _writes = Future<void>.value();
+  Future<void> _loads = Future<void>.value();
+  Future<void> _previews = Future<void>.value();
 
   bool get _valid => !_terminal && _source != null &&
       DateTime.now().isBefore(_source!.expiresAt);
@@ -121,7 +123,8 @@ final class ReaderBloc extends Cubit<ReaderState> {
   }
 
   Future<void> goTo(int page) async {
-    if (!_valid || _saving || page < 1 || page > _info!.pages.length) return;
+    if (!_valid || _saving || page < 1 || page > _info!.pages.length ||
+        (page == _page && _image != null)) return;
     final revision = ++_revision;
     _page = page;
     final old = _image;
@@ -129,6 +132,13 @@ final class ReaderBloc extends Cubit<ReaderState> {
     _words = const [];
     _emit();
     old?.dispose();
+    final operation = _loads.then((_) => _load(page, revision));
+    _loads = operation.then<void>((_) {}, onError: (Object _, StackTrace _) {});
+    await operation;
+  }
+
+  Future<void> _load(int page, int revision) async {
+    if (!_valid || revision != _revision) return;
     ui.Image? decoded;
     try {
       final source = _source!;
@@ -222,10 +232,15 @@ final class ReaderBloc extends Cubit<ReaderState> {
     );
   }
 
-  void cancelSearch() => ++_searchRevision;
+  void cancelSearch() {
+    ++_searchRevision;
+  }
+
+  String _normalized(String value) => value.toLowerCase()
+      .replaceAll('ي', 'ی').replaceAll('ك', 'ک').replaceAll('‌', '');
 
   Future<ReaderSearchResult> search(String query) async {
-    final needle = query.trim().toLowerCase();
+    final needle = _normalized(query.trim());
     if (!_valid || needle.isEmpty || needle.length > 100) {
       return ReaderSearchResult(const [], complete: false);
     }
@@ -261,7 +276,7 @@ final class ReaderBloc extends Cubit<ReaderState> {
         var text = '';
         for (var last = first; last < words.length && last < first + 12; last++) {
           text = last == first ? words[last].text : '$text ${words[last].text}';
-          if (text.toLowerCase().contains(needle)) {
+          if (_normalized(text).contains(needle)) {
             hits.add(ReaderHit(page, first, last, text));
             break;
           }
@@ -273,6 +288,55 @@ final class ReaderBloc extends Cubit<ReaderState> {
       }
     }
     return ReaderSearchResult(hits, complete: true);
+  }
+
+  /// Only visible page-list tiles request previews. A single queue avoids
+  /// parallel full-size page downloads; disposed tiles are skipped.
+  Future<ui.Image?> preview(int page, bool Function() active) {
+    final operation = _previews.then<ui.Image?>((_) async {
+      if (!_valid || !active() || page < 1 || page > _info!.pages.length) return null;
+      if (_page == page && _image != null) return _image!.clone();
+      ui.Image? image;
+      try {
+        image = await readDocumentImage(
+          _source!, _info!.pages[page - 1], thumbnailWidth: 112,
+        );
+        if (!_valid || !active()) {
+          image.dispose();
+          return null;
+        }
+        return image;
+      } on DocumentFailure catch (failure) {
+        image?.dispose();
+        if (failure.problem == DocumentProblem.corrupt ||
+            failure.problem == DocumentProblem.denied ||
+            failure.problem == DocumentProblem.expired) {
+          await block(failure.problem);
+        }
+        return null;
+      } catch (_) {
+        image?.dispose();
+        return null;
+      }
+    });
+    _previews = operation.then<void>((_) {}, onError: (Object _, StackTrace _) {});
+    return operation;
+  }
+
+  Future<void> editNote(String id, String note) async {
+    if (note.trim().isEmpty || note.runes.length > 2000) return;
+    final existing = _marks.where((mark) => mark.id == id && mark.kind == MarkKind.note);
+    if (existing.isEmpty) return;
+    final old = existing.single;
+    final updated = ReaderMark(
+      id: old.id, page: old.page, kind: old.kind, color: old.color,
+      firstWord: old.firstWord, lastWord: old.lastWord,
+      boxes: old.boxes, note: note.trim(),
+    );
+    await _mutate(
+      () => _source!.putMark(updated),
+      () => _marks = List.unmodifiable(_marks.map((mark) => mark.id == id ? updated : mark)),
+    );
   }
 
   Future<void> remove(String id) async {

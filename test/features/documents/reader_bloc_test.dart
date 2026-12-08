@@ -30,6 +30,12 @@ void main() {
     await bloc.mark(MarkKind.bookmark);
     await bloc.mark(MarkKind.ink, points: [ReaderPoint(0.1, 0.1), ReaderPoint(0.2, 0.2)]);
     expect(bloc.state.marks.length, 5);
+    final note = bloc.state.marks.singleWhere((mark) => mark.kind == MarkKind.note);
+    await bloc.editNote(note.id, 'یادداشت ویرایش‌شده');
+    expect(bloc.state.marks.singleWhere((mark) => mark.id == note.id).note, 'یادداشت ویرایش‌شده');
+    final preview = await bloc.preview(2, () => true);
+    expect(preview?.width, 112);
+    preview?.dispose();
     access.failSave = true;
     await bloc.mark(MarkKind.note, note: 'not persisted');
     expect(bloc.state.saveFailed, isTrue);

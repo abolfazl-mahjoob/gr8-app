@@ -33,11 +33,11 @@ video controller. Capability-specific adapters must explicitly authorize kind.
 
 The development candidate includes synthetic raster rendering, normalized word
 geometry, five-color marks, underline, ink, notes/bookmarks, bounded full-text
-search, position restore, denied/mismatched/tampered/invalidated sessions and
+search, editable notes, on-demand integrity-checked page thumbnails, position restore, denied/mismatched/tampered/invalidated sessions and
 responsive workspace review. A Linux headless probe generates and decodes
 actual encrypted AAC HLS with rotated keys and seeks. Tests are not device
 or real-service acceptance. CI must pass before any handoff. The current backend
 has no published authorized word layer, annotation SDK or offline document
 license. Text reflow, native original-PDF support, scanned-document OCR,
-real page thumbnails, installed accessibility and full visual acceptance are
+two-page spread, installed accessibility and full visual acceptance are
 not asserted. The original source remains private.

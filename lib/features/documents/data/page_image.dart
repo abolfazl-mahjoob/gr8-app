@@ -10,8 +10,9 @@ import '../domain/document.dart';
 /// or use Flutter's shared ImageCache. Caller owns/disposes the decoded image.
 Future<ui.Image> readDocumentImage(
   AuthorizedDocument source,
-  DocumentPageRef page,
-) async {
+  DocumentPageRef page, {
+  int? thumbnailWidth,
+}) async {
   final reader = StreamIterator(source.readPage(page.number));
   final bytes = BytesBuilder();
   final clock = Stopwatch()..start();
@@ -46,13 +47,22 @@ Future<ui.Image> readDocumentImage(
       header.getUint32(20) != page.height) {
     throw const DocumentFailure(DocumentProblem.corrupt);
   }
-  final codec = await ui.instantiateImageCodec(data);
+  final codec = await ui.instantiateImageCodec(
+    data,
+    targetWidth: thumbnailWidth,
+    allowUpscaling: false,
+  );
   try {
     if (codec.frameCount != 1) {
       throw const DocumentFailure(DocumentProblem.corrupt);
     }
     final frame = await codec.getNextFrame();
-    if (frame.image.width != page.width || frame.image.height != page.height) {
+    final expectedWidth = thumbnailWidth != null && thumbnailWidth < page.width
+        ? thumbnailWidth
+        : page.width;
+    final expectedHeight = (page.height * expectedWidth / page.width).round();
+    if (frame.image.width != expectedWidth ||
+        (frame.image.height - expectedHeight).abs() > 1) {
       frame.image.dispose();
       throw const DocumentFailure(DocumentProblem.corrupt);
     }
