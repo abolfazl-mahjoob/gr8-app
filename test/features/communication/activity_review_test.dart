@@ -77,7 +77,18 @@ void main() {
     expect(source.commands.single.action, ActivityAction.send);
     expect(source.messages.last.text, 'تمرین انجام شد');
     await save(tester, '03-inbox-mobile');
-    await tap(tester, find.byKey(const ValueKey(ActivitySection.notifications)));
+    await tap(tester, find.byTooltip('بازگشت به گفتگوها'));
+    await tap(tester, find.text('گفتگوی جدید'));
+    final newMessage = find.byKey(const Key('activity-new-message'));
+    await tester.ensureVisible(newMessage);
+    await tester.enterText(newMessage, 'سؤال جدید');
+    await tester.pumpAndSettle();
+    await tap(tester, find.text('شروع گفتگو'));
+    expect(source.startedConversation, isTrue);
+    await tap(
+      tester,
+      find.byKey(const ValueKey(ActivitySection.notifications)),
+    );
     await tap(tester, find.byKey(const ValueKey('notice-n1')));
     expect(source.readNotice, isTrue);
     await save(tester, '04-notices-mobile');

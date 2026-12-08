@@ -17,19 +17,22 @@ class ActivityPage extends StatefulWidget {
   const ActivityPage({
     this.access,
     this.currentIdentity,
+    this.identityChanges,
     this.settingsOnly = false,
     super.key,
   });
 
   final ActivityAccess? access;
   final SessionIdentity? Function()? currentIdentity;
+  final Stream<void>? identityChanges;
   final bool settingsOnly;
 
   @override
   State<ActivityPage> createState() => _ActivityPageState();
 }
 
-class _ActivityPageState extends State<ActivityPage> with WidgetsBindingObserver {
+class _ActivityPageState extends State<ActivityPage>
+    with WidgetsBindingObserver {
   ActivityBloc? _bloc;
   ActivitySection _section = ActivitySection.rewards;
   String? _thread;
@@ -48,7 +51,11 @@ class _ActivityPageState extends State<ActivityPage> with WidgetsBindingObserver
     final access = widget.access;
     final identity = widget.currentIdentity;
     if (access != null && identity != null) {
-      final bloc = ActivityBloc(access, identity);
+      final bloc = ActivityBloc(
+        access,
+        identity,
+        identityChanges: widget.identityChanges,
+      );
       _bloc = bloc;
       unawaited(bloc.start());
     }
@@ -113,7 +120,13 @@ class _ActivityPageState extends State<ActivityPage> with WidgetsBindingObserver
           ),
       ],
       child: bloc == null
-          ? const SettingsPanel()
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _heading('تنظیمات', 'ظاهر، اعلان‌ها و امنیت حساب'),
+                const SettingsPanel(),
+              ],
+            )
           : BlocConsumer<ActivityBloc, ActivityState>(
               bloc: bloc,
               listener: (context, state) {

@@ -26,15 +26,17 @@ final class ActivityState {
 }
 
 final class ActivityBloc extends Cubit<ActivityState> {
-  ActivityBloc(this.access, this.currentIdentity)
+  ActivityBloc(this.access, this.currentIdentity, {this.identityChanges})
     : super(const ActivityState(ActivityStage.loading));
 
   final ActivityAccess access;
   final SessionIdentity? Function() currentIdentity;
+  final Stream<void>? identityChanges;
   ActivitySession? _source;
   SessionIdentity? _binding;
   StreamSubscription<void>? _invalidations;
   StreamSubscription<ActivitySnapshot>? _changes;
+  StreamSubscription<void>? _identityChanges;
   ActivitySnapshot? _deferred;
   ActivityCommand? _pending;
   bool _terminal = false;
@@ -42,6 +44,7 @@ final class ActivityBloc extends Cubit<ActivityState> {
   bool _busy = false;
   int _revision = -1;
   Timer? _expiry;
+  DateTime? _expiresAt;
 
   bool get _valid => !_terminal && !isClosed;
 
@@ -75,6 +78,11 @@ final class ActivityBloc extends Cubit<ActivityState> {
       return;
     }
     _binding = identity;
+    _identityChanges = identityChanges?.listen(
+      (_) => _admitted(),
+      onError: (Object _) => block(ActivityProblem.denied),
+      onDone: () => block(ActivityProblem.denied),
+    );
     try {
       final source = await access.authorize(identity);
       if (!_admitted()) {
@@ -89,10 +97,7 @@ final class ActivityBloc extends Cubit<ActivityState> {
       final expiry = source.binding.expiresAt.isBefore(identity.expiresAt)
           ? source.binding.expiresAt
           : identity.expiresAt;
-      _expiry = Timer(
-        expiry.difference(DateTime.now()),
-        () => block(ActivityProblem.expired),
-      );
+      _limitExpiry(expiry);
       _invalidations = source.invalidations.listen(
         (_) => block(ActivityProblem.denied),
         onError: (Object _) => block(ActivityProblem.unavailable),
@@ -109,6 +114,17 @@ final class ActivityBloc extends Cubit<ActivityState> {
     } catch (_) {
       block(ActivityProblem.unavailable);
     }
+  }
+
+  void _limitExpiry(DateTime expiry) {
+    final current = _expiresAt;
+    if (current != null && !expiry.isBefore(current)) return;
+    _expiresAt = expiry;
+    _expiry?.cancel();
+    _expiry = Timer(
+      expiry.difference(DateTime.now()),
+      () => block(ActivityProblem.expired),
+    );
   }
 
   bool _id(String value) =>
@@ -204,6 +220,7 @@ final class ActivityBloc extends Cubit<ActivityState> {
       block(ActivityProblem.invalid);
       return;
     }
+    _limitExpiry(value.binding.expiresAt);
     _revision = value.revision;
     emit(ActivityState(ActivityStage.ready, snapshot: value));
   }
@@ -256,7 +273,8 @@ final class ActivityBloc extends Cubit<ActivityState> {
         expectedRevision: value.revision,
       ));
       if (!_admitted()) return;
-      if (!_validate(result) || !_retainsWindow(value, result, window, target)) {
+      if (!_validate(result) ||
+          !_retainsWindow(value, result, window, target)) {
         block(ActivityProblem.invalid);
         return;
       }
@@ -291,11 +309,14 @@ final class ActivityBloc extends Cubit<ActivityState> {
             (after.length > before.length || !next.moreNotices) &&
             before.every((n) => after.any((a) => a.id == n.id));
       case ActivityWindow.olderMessages:
-        final before = previous.conversations!.firstWhere((t) => t.id == target);
+        final before = previous.conversations!.firstWhere(
+          (t) => t.id == target,
+        );
         final matches = next.conversations?.where((t) => t.id == target);
         if (matches == null || matches.isEmpty) return false;
         final after = matches.single;
-        return (after.recent.length > before.recent.length || !after.hasOlder) &&
+        return (after.recent.length > before.recent.length ||
+                !after.hasOlder) &&
             before.recent.every((m) => after.recent.any((n) => n.id == m.id));
     }
   }
@@ -414,11 +435,14 @@ final class ActivityBloc extends Cubit<ActivityState> {
     _source = null;
     final invalidations = _invalidations;
     final changes = _changes;
+    final identityChanges = _identityChanges;
+    _identityChanges = null;
     _invalidations = null;
     _changes = null;
     emit(ActivityState(ActivityStage.blocked, problem: problem));
     if (invalidations != null) unawaited(_cancel(invalidations));
     if (changes != null) unawaited(_cancel(changes));
+    if (identityChanges != null) unawaited(_cancel(identityChanges));
     if (source != null) unawaited(_release(source));
   }
 

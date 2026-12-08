@@ -18,7 +18,7 @@ The client defines application ports only. The optional ActivityAccess
 adapter is absent by default. Each view binds to the current native
 account/session/device and exact expiry. Validate bounded records and
 unique identities, reject mismatched responses, clear data on invalidation,
-identity replacement, backgrounding and route disposal. No private backend
+identity replacement, identity-state changes, backgrounding and route disposal. No private backend
 contract is copied. Real source must scope each query to the authenticated
 learner and enforce teacher/course messaging rights, notification ownership,
 revision conflicts and idempotent exact command IDs. An ambiguous write

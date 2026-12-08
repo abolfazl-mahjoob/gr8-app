@@ -79,7 +79,13 @@ final class ActivitySnapshot {
   final bool moreNotices;
 }
 
-enum ActivityAction { send, startConversation, readConversation, readNotice, preference }
+enum ActivityAction {
+  send,
+  startConversation,
+  readConversation,
+  readNotice,
+  preference,
+}
 
 enum ActivityWindow { conversations, notices, olderMessages }
 
@@ -110,6 +116,7 @@ abstract interface class ActivitySession {
   Stream<ActivitySnapshot> get changes;
   Future<ActivitySnapshot> read();
 
+  /// The adapter must enforce response byte and row limits before allocation.
   /// Expand the authorized recent window using the server cursor owned by
   /// this session. Existing rows must remain present; the client bounds the
   /// expanded view. A full history cursor contract is still required.

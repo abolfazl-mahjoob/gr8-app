@@ -113,7 +113,9 @@ void configureDependencies({
       live: live,
       offline: offline,
       activity: activity,
-      currentIdentity: () => identity?.identity,
+      currentIdentity: () => bloc.state.stage == IdentityStage.signedIn
+          ? identity?.identity
+          : null,
     ),
     dispose: (router) => router.dispose(),
   );

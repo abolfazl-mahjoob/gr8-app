@@ -47,6 +47,7 @@ final class FixtureActivity implements ActivityAccess, ActivitySession {
   bool wrongBinding = false;
   bool duplicateNotice = false;
   bool startedConversation = false;
+  final newMessages = <LearnerMessage>[];
   Completer<ActivityReceipt>? delayed;
 
   @override
@@ -103,7 +104,7 @@ final class FixtureActivity implements ActivityAccess, ActivitySession {
             title: 'گفتگوی جدید',
             unread: 0,
             canReply: true,
-            recent: const [],
+            recent: newMessages,
           ),
         LearnerConversation(
           id: 'readonly',
@@ -163,6 +164,13 @@ final class FixtureActivity implements ActivityAccess, ActivitySession {
         ));
       case ActivityAction.startConversation:
         startedConversation = true;
+        newMessages.add((
+          id: command.id,
+          author: 'دانش‌پذیر',
+          text: command.text,
+          sentAt: DateTime.utc(2026, 12, 8, 12),
+          mine: true,
+        ));
       case ActivityAction.readNotice:
         readNotice = true;
       case ActivityAction.readConversation:

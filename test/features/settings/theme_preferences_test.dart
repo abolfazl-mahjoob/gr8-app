@@ -21,7 +21,10 @@ void main() {
       store.save(ThemeMode.system),
     ]);
     expect(writes, everyElement(isTrue));
-    expect(await NativeThemePreferences(storage: storage).load(), ThemeMode.system);
+    expect(
+      await NativeThemePreferences(storage: storage).load(),
+      ThemeMode.system,
+    );
     expect(await storage.read(key: 'gr8.identity.refresh.v1'), 'unchanged');
   });
 }

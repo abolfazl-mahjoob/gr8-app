@@ -279,12 +279,17 @@ GoRouter createRouter(
           settingsOnly: true,
           access: features.activity ? activity : null,
           currentIdentity: currentIdentity,
+          identityChanges: bloc.stream.map<void>((_) {}),
         ),
       ),
       GoRoute(
         path: '/activity',
         builder: (_, _) => features.activity && activity != null
-            ? ActivityPage(access: activity, currentIdentity: currentIdentity)
+            ? ActivityPage(
+                access: activity,
+                currentIdentity: currentIdentity,
+                identityChanges: bloc.stream.map<void>((_) {}),
+              )
             : const AccountPage(),
       ),
       GoRoute(path: '/account', builder: (_, _) => const AccountPage()),
