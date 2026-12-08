@@ -328,10 +328,33 @@ final class HlsRelay {
             8 * 1024 * 1024) {
       throw const PlaybackFailure(PlaybackProblem.invalidMedia);
     }
+    final source = _source;
+    if (master && source is OfflineAuthorizedPlaybackSource) {
+      final selected = renditions.where(
+        (value) => value.$2 == source.renditionManifest,
+      );
+      if (selected.length != 1) {
+        throw const PlaybackFailure(PlaybackProblem.invalidMedia);
+      }
+      final choice = selected.single;
+      _renditions.add((
+        PlaybackRendition(
+          id: 0,
+          bitrate: choice.$1.bitrate,
+          height: choice.$1.height,
+        ),
+        choice.$2,
+      ));
+      additions.removeWhere(
+        (object, kind) =>
+            kind == PlaybackObjectKind.manifest && object != choice.$2,
+      );
+    } else if (master) {
+      _renditions.addAll(renditions);
+    }
     _objects.addAll(additions);
     _ivs.addAll(ivs);
     _manifests[name] = Uint8List.fromList(bytes);
-    if (master) _renditions.addAll(renditions);
   }
 
   Future<void> _serve(HttpRequest request) async {

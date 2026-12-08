@@ -11,6 +11,10 @@ import '../../features/discovery/presentation/discovery_page.dart';
 import '../../features/library/domain/library.dart';
 import '../../features/library/domain/library_validation.dart';
 import '../../features/library/presentation/library_page.dart';
+import '../../features/offline/data/offline_downloads.dart';
+import '../../features/offline/data/offline_playback.dart';
+import '../../features/offline/domain/offline.dart';
+import '../../features/offline/presentation/offline_page.dart';
 import '../../features/player/data/media_kit_engine.dart';
 import '../../features/player/domain/video_playback.dart';
 import '../../features/player/presentation/playback_bloc.dart';
@@ -39,6 +43,7 @@ GoRouter createRouter(
   LibrarySource library,
   LearnerFeatures features, {
   VideoPlaybackAccess? playback,
+  OfflineDownloads? offline,
 }) {
   return GoRouter(
     refreshListenable: refresh,
@@ -46,6 +51,23 @@ GoRouter createRouter(
       final path = state.uri.path;
       if (bloc.state.stage == IdentityStage.signedIn) {
         if (path == '/account' || path == '/devices') return null;
+        if (features.offline && offline != null && offline.available) {
+          if (path == '/downloads') return null;
+          if (path == '/download-lesson') {
+            final lesson = state.extra;
+            return lesson is LessonRef &&
+                    LibraryValidation.validLessonRef(lesson)
+                ? null
+                : '/downloads';
+          }
+          if (path == '/offline-player') {
+            final binding = state.extra;
+            return binding is OfflineBinding &&
+                    LibraryValidation.validLessonRef(binding.lesson)
+                ? null
+                : '/downloads';
+          }
+        }
         final fallback = features.discovery
             ? '/home'
             : features.library
@@ -165,6 +187,35 @@ GoRouter createRouter(
             ),
           ),
         ),
+      if (features.offline && offline != null) ...[
+        GoRoute(
+          path: '/downloads',
+          builder: (_, _) => OfflinePage(downloads: offline),
+        ),
+        GoRoute(
+          path: '/download-lesson',
+          builder: (_, state) =>
+              OfflinePage(downloads: offline, lesson: state.extra as LessonRef),
+        ),
+        GoRoute(
+          path: '/offline-player',
+          builder: (_, state) {
+            final binding = state.extra as OfflineBinding;
+            return PlayerPage(
+              key: ValueKey(binding),
+              createBloc: () => PlaybackBloc.offline(
+                access: StoredPlaybackAccess(
+                  offline.authority,
+                  offline.store,
+                  binding,
+                ),
+                lesson: binding.lesson,
+                driver: MediaKitEngine.create,
+              ),
+            );
+          },
+        ),
+      ],
       GoRoute(
         path: '/subscriptions',
         builder: (_, _) => LibrarySubscriptionsPage(source: library),

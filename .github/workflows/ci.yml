@@ -152,7 +152,7 @@ jobs:
           capture=false
           if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
             git diff --name-only "$BASE" HEAD > "$RUNNER_TEMP/gr8-player-paths"
-            if grep -Eq '^(lib/(app/|features/player/|design_system/)|test/features/player/|tools/create_player_probe.py|test/support/|pubspec\.)' "$RUNNER_TEMP/gr8-player-paths"; then
+            if grep -Eq '^(lib/(app/|features/player/|features/offline/|design_system/)|test/features/player/|test/features/offline/|tools/create_player_probe.py|test/support/|pubspec\.)' "$RUNNER_TEMP/gr8-player-paths"; then
               capture=true
             fi
           fi
@@ -178,7 +178,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libmpv2 ffmpeg openssl
           python3 tools/create_player_probe.py build/player-probe
-          flutter test --no-pub test/features/player/hls_native_probe_test.dart --dart-define=GR8_HLS_PROBE=true
+          flutter test --no-pub test/features/player/hls_native_probe_test.dart test/features/offline/offline_native_probe_test.dart --dart-define=GR8_HLS_PROBE=true --concurrency=1
 
   native-contract:
     runs-on: ubuntu-24.04

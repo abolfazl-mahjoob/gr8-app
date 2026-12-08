@@ -17,6 +17,7 @@ dependencies:
   go_router: 16.2.1
   url_launcher: 6.3.2
   dio: 5.11.1
+  crypto: 3.0.8
   flutter_secure_storage: 10.3.2
   media_kit: 1.2.6
   media_kit_video: 2.0.1

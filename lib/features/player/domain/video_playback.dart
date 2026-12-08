@@ -21,6 +21,32 @@ abstract interface class AuthorizedPlaybackSource implements PlaybackSource {
   Future<void> renew();
 }
 
+/// A separately authorized local session, never an online authorization
+/// fallback. The adapter verifies its signed license before returning it.
+abstract interface class OfflineAuthorizedPlaybackSource
+    implements AuthorizedPlaybackSource {
+  String get entryName;
+  String get renditionManifest;
+  Future<void> check();
+}
+
+abstract interface class OfflinePlaybackAccess {
+  Future<OfflineVideoSession> authorizeOffline(LessonRef lesson);
+}
+
+final class OfflineVideoSession {
+  const OfflineVideoSession({
+    required this.lesson,
+    required this.title,
+    required this.source,
+    this.resume,
+  });
+  final LessonRef lesson;
+  final String title;
+  final OfflineAuthorizedPlaybackSource source;
+  final Duration? resume;
+}
+
 /// A manifest-advertised quality. IDs are local to the authorized relay.
 final class PlaybackRendition {
   const PlaybackRendition({

@@ -418,7 +418,13 @@ class _PlayerHeader extends StatelessWidget {
           tooltip: 'بازگشت',
           onPressed: () async {
             if (!await Navigator.of(context).maybePop() && context.mounted) {
-              GoRouter.maybeOf(context)?.go('/library');
+              final router = GoRouter.maybeOf(context);
+              if (router != null) {
+                final path = router.routeInformationProvider.value.uri.path;
+                router.go(
+                  path == '/offline-player' ? '/downloads' : '/library',
+                );
+              }
             }
           },
           icon: const Gr8Icon(Gr8Glyph.arrowRight, color: Colors.white),

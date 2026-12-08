@@ -590,6 +590,17 @@ class LibraryLessonPage extends StatelessWidget {
                       )
                     else
                       const Text('نمایش محتوای درس در این نسخه در دسترس نیست.'),
+                    if (metadata.kind == LessonKind.video &&
+                        context.read<LearnerFeatures>().offline) ...[
+                      const SizedBox(height: 8),
+                      OutlinedButton(
+                        onPressed: () => context.push<void>(
+                          '/download-lesson',
+                          extra: lesson,
+                        ),
+                        child: const Text('دانلود برای پخش آفلاین'),
+                      ),
+                    ],
                   ],
                 ),
               ),

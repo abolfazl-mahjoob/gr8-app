@@ -9,6 +9,7 @@ import '../../features/auth/data/sdk_identity_gateway.dart';
 import '../../features/auth/presentation/identity_bloc.dart';
 import '../../features/discovery/domain/discovery.dart';
 import '../../features/library/domain/library.dart';
+import '../../features/offline/data/offline_downloads.dart';
 import '../../features/player/domain/video_playback.dart';
 import '../router/app_router.dart';
 import '../router/learner_destinations.dart';
@@ -20,6 +21,7 @@ void configureDependencies({
   DiscoverySource discovery = const UnavailableDiscoverySource(),
   LibrarySource library = const UnavailableLibrarySource(),
   VideoPlaybackAccess? playback,
+  OfflineDownloads? offline,
   String apiOrigin = const String.fromEnvironment('GR8_API_ORIGIN'),
 }) {
   if (identity == null && apiOrigin.isNotEmpty) {
@@ -48,9 +50,28 @@ void configureDependencies({
     discovery: discovery is! UnavailableDiscoverySource,
     library: library is! UnavailableLibrarySource,
     video: playback != null && library is! UnavailableLibrarySource,
+    offline: offline != null,
   );
   services.registerSingleton<LearnerFeatures>(features);
-  final bloc = IdentityBloc(identity)..add(const IdentityStarted());
+  if (offline != null) {
+    services.registerSingleton<OfflineDownloads>(
+      offline,
+      dispose: (value) => value.close(),
+    );
+  }
+  final bloc = IdentityBloc(
+    identity,
+    onLogout: offline == null
+        ? null
+        : () async {
+            try {
+              await offline.lockSession();
+            } catch (_) {
+              // The local instance is terminal even if disk cleanup failed.
+              // Do not prevent identity logout.
+            }
+          },
+  )..add(const IdentityStarted());
   services.registerSingleton<IdentityBloc>(
     bloc,
     dispose: (bloc) => bloc.close(),
@@ -68,6 +89,7 @@ void configureDependencies({
       library,
       features,
       playback: playback,
+      offline: offline,
     ),
     dispose: (router) => router.dispose(),
   );
