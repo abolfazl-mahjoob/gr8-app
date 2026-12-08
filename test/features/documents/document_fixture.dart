@@ -198,8 +198,9 @@ final class FixtureDocumentAccess implements DocumentAccess {
 
   @override
   Future<AuthorizedDocument> authorize(LessonRef lesson) async {
-    if (deny || lesson != readerLesson)
+    if (deny || lesson != readerLesson) {
       throw const DocumentFailure(DocumentProblem.denied);
+    }
     final source = FixtureDocument(this, wrongLesson ?? lesson);
     sessions.add(source);
     return source;
@@ -240,8 +241,9 @@ final class FixtureDocument implements AuthorizedDocument {
       ReaderSnapshot(page: owner.page, marks: owner.marks);
   @override
   Future<void> putMark(ReaderMark mark) async {
-    if (owner.failSave)
+    if (owner.failSave) {
       throw const DocumentFailure(DocumentProblem.unavailable);
+    }
     owner.marks.removeWhere((value) => value.id == mark.id);
     owner.marks.add(mark);
   }

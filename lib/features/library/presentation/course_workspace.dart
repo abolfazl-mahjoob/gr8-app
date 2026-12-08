@@ -306,6 +306,7 @@ class _WorkspaceState extends State<_Workspace> {
                 ),
               const Divider(height: 1),
               Expanded(
+                key: const ValueKey('course-content-layout'),
                 child: Row(
                   textDirection: TextDirection.rtl,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -550,8 +551,9 @@ class _SyllabusState extends State<_Syllabus> {
                     child: const Gr8Icon(Gr8Glyph.chevronLeft),
                   ),
                   onTap: () => setState(() {
-                    if (!_collapsed.add(section.id))
+                    if (!_collapsed.add(section.id)) {
                       _collapsed.remove(section.id);
+                    }
                   }),
                 ),
                 if (!_collapsed.contains(section.id))

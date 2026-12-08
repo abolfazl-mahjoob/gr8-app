@@ -757,16 +757,19 @@ class _ReaderSurfaceState extends State<_ReaderSurface> {
                 behavior: HitTestBehavior.opaque,
                 onTapUp: (details) {
                   _reveal();
-                  if (_tool == _Tool.select)
+                  if (_tool == _Tool.select) {
                     _select(details.localPosition, size, start: true);
+                  }
                 },
                 onLongPressStart: (details) {
-                  if (_tool != _Tool.ink)
+                  if (_tool != _Tool.ink) {
                     _select(details.localPosition, size, start: true);
+                  }
                 },
                 onLongPressMoveUpdate: (details) {
-                  if (_tool != _Tool.ink)
+                  if (_tool != _Tool.ink) {
                     _select(details.localPosition, size, start: false);
+                  }
                 },
                 onPanStart: _tool == _Tool.read
                     ? null
@@ -1123,11 +1126,12 @@ class _SearchDialogState extends State<_SearchDialog> {
       _result = null;
     });
     final result = await widget.bloc.search(_controller.text);
-    if (mounted)
+    if (mounted) {
       setState(() {
         _busy = false;
         _result = result;
       });
+    }
   }
 
   @override
