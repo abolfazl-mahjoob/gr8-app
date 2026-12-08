@@ -49,6 +49,7 @@ final class HlsRelay {
     _failures.add(problem);
     unawaited(close());
   }
+
   late final StreamSubscription<PlaybackProblem> _invalidations;
   late final StreamSubscription<HttpRequest> _requests;
   bool _closed = false;

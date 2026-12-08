@@ -147,7 +147,8 @@ Future<void> switchProtectedRendition(
   if (target > Duration.zero) {
     await player.seek(target);
     await waitFor(
-      () => (player.state.position - target).abs() <=
+      () =>
+          (player.state.position - target).abs() <=
           const Duration(milliseconds: 500),
     );
   }

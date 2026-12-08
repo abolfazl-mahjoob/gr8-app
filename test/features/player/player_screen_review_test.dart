@@ -126,10 +126,7 @@ void main() {
           state: const PlaybackState(
             PlaybackStage.ready,
             watermark: 'REVIEW',
-            frame: PlaybackFrame(
-              duration: Duration(minutes: 8),
-              playing: true,
-            ),
+            frame: PlaybackFrame(duration: Duration(minutes: 8), playing: true),
           ),
           surface: const ColoredBox(color: Colors.black),
           onToggle: () {},
