@@ -51,10 +51,11 @@ class _Source implements AuthorizedPlaybackSource {
   bool closed = false;
   int renewals = 0;
   bool qualityFixture = false;
+  String watermarkValue = 'Synthetic viewer';
   @override
   DateTime expiresAt = DateTime.now().add(const Duration(minutes: 5));
   @override
-  String get watermark => 'Synthetic viewer';
+  String get watermark => watermarkValue;
   @override
   Stream<PlaybackProblem> get invalidations => events.stream;
   @override
@@ -320,5 +321,31 @@ void main() {
     expect(bloc.state.problem, PlaybackProblem.expired);
     expect(driver.played, isFalse);
     expect(driver.disposed, isTrue);
+  });
+  test('spoofing control characters in watermark block before engine creation', () async {
+    final access = _Access()..source.watermarkValue = 'viewer\u202Ehidden';
+    final driver = _Driver();
+    final bloc = PlaybackBloc(library: _Library(), access: access, lesson: ref, driver: () => driver);
+    addTearDown(bloc.close);
+    addTearDown(driver.dispose);
+    await bloc.start();
+    expect(bloc.state.problem, PlaybackProblem.invalidMedia);
+    expect(driver.opened, isFalse);
+    expect(access.source.closed, isTrue);
+  });
+
+  test('native frame stream failure hides the surface and disposes session', () async {
+    final access = _Access();
+    final driver = _Driver();
+    final bloc = PlaybackBloc(library: _Library(), access: access, lesson: ref, driver: () => driver);
+    addTearDown(bloc.close);
+    await bloc.start();
+    final blocked = bloc.stream.firstWhere((state) => state.stage == PlaybackStage.blocked);
+    driver.changes.addError(StateError('private native diagnostic'));
+    expect((await blocked).problem, PlaybackProblem.unavailable);
+    expect(bloc.driver, isNull);
+    await bloc.block(PlaybackProblem.unavailable);
+    expect(driver.disposed, isTrue);
+    expect(access.source.closed, isTrue);
   });
 }

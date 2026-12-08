@@ -14,6 +14,14 @@ final class AdaptiveQualityPolicy {
   }) {
     if (!frame.playing ||
         frame.completed ||
+        frame.position < Duration.zero ||
+        frame.duration <= Duration.zero ||
+        frame.position > frame.duration ||
+        !frame.rate.isFinite ||
+        frame.rate < 0.5 ||
+        frame.rate > 2 ||
+        renditions.any((value) => value.bitrate <= 0) ||
+        renditions.map((value) => value.id).toSet().length != renditions.length ||
         frame.duration - frame.position < const Duration(seconds: 12) ||
         bitsPerSecond == null ||
         !bitsPerSecond.isFinite ||
@@ -25,7 +33,7 @@ final class AdaptiveQualityPolicy {
       ..sort((a, b) => a.bitrate.compareTo(b.bitrate));
     final index = sorted.indexWhere((value) => value.id == current);
     if (index < 0) return null;
-    final speed = frame.rate >= 1 && frame.rate <= 2 ? frame.rate : 1.0;
+    final speed = frame.rate < 1 ? 1.0 : frame.rate;
     final budget = bitsPerSecond / speed;
     final buffer = frame.buffer - frame.position;
     if (index > 0 &&

@@ -58,5 +58,8 @@ void main() {
     expect(choose(samples: 2), isNull);
     expect(choose(playing: false), isNull);
     expect(choose(position: 110), isNull);
+    expect(choose(position: -1), isNull);
+    expect(choose(rate: double.nan), isNull);
+    expect(choose(rate: 3), isNull);
   });
 }

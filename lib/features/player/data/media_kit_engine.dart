@@ -145,10 +145,10 @@ Future<void> switchProtectedRendition(
   final previous = player.state;
   await player.pause();
   await player.open(Media(uri.toString()), play: false);
-  final deadline = DateTime.now().add(const Duration(seconds: 12));
+  final clock = Stopwatch()..start();
   Future<void> waitFor(bool Function() predicate) async {
     while (!predicate()) {
-      if (!relay.isOpen || DateTime.now().isAfter(deadline)) {
+      if (!relay.isOpen || clock.elapsed >= const Duration(seconds: 12)) {
         throw const PlaybackFailure(PlaybackProblem.unavailable);
       }
       await Future<void>.delayed(const Duration(milliseconds: 50));

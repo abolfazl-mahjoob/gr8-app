@@ -25,6 +25,7 @@ final class HlsRelay {
   }
 
   static final _part = RegExp(r'^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$');
+  static const _maxBufferedBytes = 64 * 1024 * 1024;
   static const _limits = {
     PlaybackObjectKind.manifest: 2 * 1024 * 1024,
     PlaybackObjectKind.segment: 32 * 1024 * 1024,
@@ -43,6 +44,8 @@ final class HlsRelay {
   final _samples = <(Duration, int, int)>[];
   final _sampledSegments = <String>{};
   final _reads = <StreamIterator<List<int>>>{};
+  int _bufferedBytes = 0;
+  Future<void>? _preparing;
 
   List<(Duration, int, int)> get _recentSamples => _samples
       .where(
@@ -59,6 +62,10 @@ final class HlsRelay {
     final micros = samples.fold<int>(0, (sum, sample) => sum + sample.$3);
     return bytes * 8000000 / micros;
   }
+
+  /// A new quality needs fresh transfer evidence; repeated objects still do
+  /// not count as independent samples. No credentials enter telemetry.
+  void resetBandwidthEstimate() => _samples.clear();
 
   void _sample(String object, int bytes, Duration elapsed) {
     // Repeated engine requests are not independent bandwidth evidence.
@@ -103,14 +110,16 @@ final class HlsRelay {
         .reduce((a, b) => a.bitrate <= b.bitrate ? a : b);
   }
 
-  /// Buffer at most one validated object, with a total deadline. The
-  /// adapter owns streaming network IO and must cancel on subscription close.
-  Future<Uint8List> _read(String object, PlaybackObjectKind kind) async {
+  /// Retain the complete ciphertext until it passes the size/alignment checks.
+  /// The shared budget counts payloads from upstream collection until the local
+  /// response finishes. Allocator/native-engine overhead is measured separately.
+  Future<_BufferedObject> _read(String object, PlaybackObjectKind kind) async {
     final limit = _limits[kind]!;
     final result = BytesBuilder();
     final iterator = StreamIterator(_source.read(object, kind));
     final deadline = _clock.elapsed + const Duration(seconds: 20);
     _reads.add(iterator);
+    var held = 0;
     try {
       while (true) {
         final remaining = deadline - _clock.elapsed;
@@ -121,36 +130,68 @@ final class HlsRelay {
           throw const PlaybackFailure(PlaybackProblem.unavailable);
         }
         if (!await iterator.moveNext().timeout(remaining)) break;
+        if (!isOpen) {
+          throw const PlaybackFailure(PlaybackProblem.expired);
+        }
         final chunk = iterator.current;
-        if (chunk.length > limit - result.length) {
+        if (chunk.length > limit - held) {
           throw const PlaybackFailure(PlaybackProblem.invalidMedia);
         }
+        if (chunk.length > _maxBufferedBytes - _bufferedBytes) {
+          throw const PlaybackFailure(PlaybackProblem.unavailable);
+        }
+        held += chunk.length;
+        _bufferedBytes += chunk.length;
+        // Copy: adapters may reuse or clear their input chunks.
         result.add(chunk);
       }
       if (!isOpen) {
         throw const PlaybackFailure(PlaybackProblem.expired);
       }
-      return result.takeBytes();
+      return _BufferedObject(result.takeBytes(), () {
+        _bufferedBytes -= held;
+      });
+    } catch (_) {
+      _bufferedBytes -= held;
+      rethrow;
     } finally {
       _reads.remove(iterator);
-      await iterator.cancel();
+      try {
+        await iterator.cancel().timeout(const Duration(seconds: 5));
+      } catch (_) {
+        _fail(PlaybackProblem.unavailable);
+      }
     }
   }
 
-  /// Validate the authorized master before opening the lowest rendition.
-  /// No extra grant or unvalidated upstream address is involved.
-  Future<void> prepare() async {
+  /// Concurrent callers share preparation; revalidation still occurs for
+  /// every local object request, including immutable manifests and keys.
+  Future<void> prepare() {
     if (!isOpen) {
-      throw const PlaybackFailure(PlaybackProblem.expired);
+      return Future.error(const PlaybackFailure(PlaybackProblem.expired));
     }
+    return _preparing ??= _prepare();
+  }
+
+  Future<void> _prepare() async {
     if (_manifests.containsKey(_entry)) return;
-    final bytes = await _read(_entry, PlaybackObjectKind.manifest);
-    if (!isOpen ||
-        bytes.isEmpty ||
-        bytes.length > _limits[PlaybackObjectKind.manifest]!) {
-      throw const PlaybackFailure(PlaybackProblem.invalidMedia);
+    _BufferedObject? buffer;
+    try {
+      buffer = await _read(_entry, PlaybackObjectKind.manifest);
+      final bytes = buffer.bytes;
+      if (!isOpen || bytes.isEmpty) {
+        throw const PlaybackFailure(PlaybackProblem.invalidMedia);
+      }
+      _manifest(_entry, bytes);
+    } on PlaybackFailure catch (failure) {
+      _fail(failure.problem);
+      rethrow;
+    } catch (_) {
+      _fail(PlaybackProblem.unavailable);
+      rethrow;
+    } finally {
+      buffer?.release();
     }
-    _manifest(_entry, bytes);
   }
 
   Uri renditionEntry(int id) {
@@ -244,6 +285,7 @@ final class HlsRelay {
     var master = false;
     var media = false;
     var ended = false;
+    final tags = <String>{};
     for (final line in lines.skip(1)) {
       if (line.isEmpty) continue;
       if (ended) throw const PlaybackFailure(PlaybackProblem.invalidMedia);
@@ -275,7 +317,16 @@ final class HlsRelay {
         media = true;
         encrypted = true;
       } else if (line.startsWith('#EXTINF:')) {
-        if (!encrypted || segment || variant) {
+        final match = RegExp(
+          r'^#EXTINF:([0-9]{1,6}(?:\.[0-9]{1,9})?),$',
+        ).firstMatch(line);
+        final seconds = double.tryParse(match?.group(1) ?? '');
+        if (!encrypted ||
+            segment ||
+            variant ||
+            seconds == null ||
+            seconds <= 0 ||
+            seconds > 12) {
           throw const PlaybackFailure(PlaybackProblem.invalidMedia);
         }
         segment = true;
@@ -285,9 +336,19 @@ final class HlsRelay {
         }
         ended = true;
       } else if (line.startsWith('#')) {
-        if (!RegExp(
-          r'^#EXT-X-(VERSION:[0-9]+|TARGETDURATION:[0-9]+|MEDIA-SEQUENCE:[0-9]+|PLAYLIST-TYPE:VOD|INDEPENDENT-SEGMENTS|ENDLIST)$',
-        ).hasMatch(line)) {
+        final tag = line.split(':').first;
+        if (variant ||
+            segment ||
+            encrypted ||
+            !tags.add(tag) ||
+            !RegExp(
+              r'^#EXT-X-(VERSION:[1-9][0-9]?|TARGETDURATION:([1-9]|1[0-2])|MEDIA-SEQUENCE:0|PLAYLIST-TYPE:VOD|INDEPENDENT-SEGMENTS)$',
+            ).hasMatch(line)) {
+          throw const PlaybackFailure(PlaybackProblem.invalidMedia);
+        }
+        if (master &&
+            tag != '#EXT-X-VERSION' &&
+            tag != '#EXT-X-INDEPENDENT-SEGMENTS') {
           throw const PlaybackFailure(PlaybackProblem.invalidMedia);
         }
       } else if (variant && line.endsWith('.m3u8')) {
@@ -363,6 +424,7 @@ final class HlsRelay {
     response.headers.set('X-Content-Type-Options', 'nosniff');
     var admitted = false;
     PlaybackProblem? failure;
+    _BufferedObject? buffer;
     try {
       final parts = request.uri.pathSegments;
       if (!isOpen ||
@@ -390,7 +452,8 @@ final class HlsRelay {
       // The port receives only a validated relative name and object type.
       // No client headers, ranges, redirects or arbitrary target addresses.
       final started = _clock.elapsed;
-      final bytes = await _read(object, kind);
+      buffer = await _read(object, kind);
+      final bytes = buffer.bytes;
       if (!isOpen ||
           bytes.isEmpty ||
           bytes.length > _limits[kind]! ||
@@ -410,11 +473,17 @@ final class HlsRelay {
       response.contentLength = bytes.length;
       response.add(bytes);
     } on PlaybackFailure catch (error) {
-      failure = error.problem;
-      response.statusCode = HttpStatus.serviceUnavailable;
+      if (admitted) failure = error.problem;
+      _reject(
+        response,
+        admitted ? HttpStatus.serviceUnavailable : HttpStatus.forbidden,
+      );
     } catch (_) {
-      failure = PlaybackProblem.unavailable;
-      response.statusCode = HttpStatus.serviceUnavailable;
+      if (admitted) failure = PlaybackProblem.unavailable;
+      _reject(
+        response,
+        admitted ? HttpStatus.serviceUnavailable : HttpStatus.forbidden,
+      );
     } finally {
       if (failure != null && !_closed) {
         // Revoke the visible session before waiting on a native socket.
@@ -422,13 +491,25 @@ final class HlsRelay {
         _failures.add(failure);
       }
       try {
-        await response.close();
+        await response.close().timeout(const Duration(seconds: 10));
+      } on TimeoutException {
+        // A stalled native consumer must not retain buffers indefinitely.
+        if (admitted) _fail(PlaybackProblem.unavailable);
       } catch (_) {
         // A cancelled native request has no user-visible diagnostic body.
       } finally {
+        buffer?.release();
         if (admitted) _active--;
         if (failure != null) unawaited(close());
       }
+    }
+  }
+
+  void _reject(HttpResponse response, int status) {
+    try {
+      response.statusCode = status;
+    } catch (_) {
+      // The response may already have been committed to a cancelled socket.
     }
   }
 
@@ -453,5 +534,19 @@ final class HlsRelay {
     } finally {
       unawaited(_failures.close());
     }
+  }
+}
+
+/// An idempotent accounting lease; never stores data beyond a single read.
+final class _BufferedObject {
+  _BufferedObject(this.bytes, this._onRelease);
+  final Uint8List bytes;
+  final void Function() _onRelease;
+  bool _released = false;
+
+  void release() {
+    if (_released) return;
+    _released = true;
+    _onRelease();
   }
 }

@@ -11,6 +11,7 @@ class _Source implements PlaybackSource {
   final events = StreamController<PlaybackProblem>.broadcast();
   final requests = <(String, PlaybackObjectKind)>[];
   Stream<List<int>> Function()? keyStream;
+  Stream<List<int>> Function()? segmentStream;
   @override
   DateTime expiresAt = DateTime.now().add(const Duration(minutes: 5));
   @override
@@ -35,6 +36,10 @@ class _Source implements PlaybackSource {
     requests.add((object, kind));
     if (kind == PlaybackObjectKind.key && keyStream != null) {
       yield* keyStream!();
+      return;
+    }
+    if (kind == PlaybackObjectKind.segment && segmentStream != null) {
+      yield* segmentStream!();
       return;
     }
     yield objects[object] ??
@@ -152,6 +157,101 @@ void main() {
     expect(response.statusCode, 503);
     expect(await failed, PlaybackProblem.invalidMedia);
     expect(cancelled, isTrue);
+    expect(relay.isOpen, isFalse);
+  });
+  test('concurrent preparation shares one master read', () async {
+    final source = _Source();
+    final relay = await HlsRelay.start(source);
+    addTearDown(relay.close);
+    await Future.wait([relay.prepare(), relay.prepare(), relay.prepare()]);
+    expect(source.requests, [('master.m3u8', PlaybackObjectKind.manifest)]);
+    expect(relay.renditions.length, 1);
+  });
+
+  for (final invalid in ['NaN', '0', '-1', '12.1', 'Infinity', '6,external']) {
+    test('rejects invalid VOD duration $invalid before any key read', () async {
+      final source = _Source();
+      final original = utf8.decode(source.objects['low/index.m3u8']!);
+      source.objects['low/index.m3u8'] = Uint8List.fromList(
+        utf8.encode(original.replaceFirst('6.0', invalid)),
+      );
+      final relay = await HlsRelay.start(source);
+      final client = HttpClient();
+      addTearDown(relay.close);
+      addTearDown(() => client.close(force: true));
+      await relay.prepare();
+      final failed = relay.failures.first;
+      final response = await (await client.getUrl(relay.renditionEntry(0))).close();
+      expect(response.statusCode, 503);
+      await response.drain<void>();
+      expect(await failed, PlaybackProblem.invalidMedia);
+      expect(source.requests.any((item) => item.$2 == PlaybackObjectKind.key), isFalse);
+    });
+  }
+
+  test('no-store does not bypass key authority or count replayed segments', () async {
+    final source = _Source();
+    final relay = await HlsRelay.start(source);
+    final client = HttpClient();
+    addTearDown(relay.close);
+    addTearDown(() => client.close(force: true));
+    await relay.prepare();
+    Future<void> get(Uri uri) async {
+      final response = await (await client.getUrl(uri)).close();
+      expect(response.statusCode, 200);
+      expect(response.headers.value(HttpHeaders.cacheControlHeader), 'no-store');
+      await response.drain<void>();
+    }
+
+    await get(relay.renditionEntry(0));
+    await get(relay.entry.resolve('keys/first'));
+    await get(relay.entry.resolve('keys/first'));
+    expect(source.requests.where((item) => item.$2 == PlaybackObjectKind.key).length, 2);
+    await get(relay.entry.resolve('low/part.ts'));
+    await get(relay.entry.resolve('low/part.ts'));
+    expect(relay.bandwidthSamples, 1);
+    relay.resetBandwidthEstimate();
+    expect(relay.estimatedBitsPerSecond, isNull);
+    await get(relay.entry.resolve('low/part.ts'));
+    expect(relay.bandwidthSamples, 0);
+  });
+
+  test('revocation cancels a partial segment before releasing any bytes', () async {
+    final source = _Source();
+    final started = Completer<void>();
+    final cancelled = Completer<void>();
+    final chunks = StreamController<List<int>>(
+      onListen: () => started.complete(),
+      onCancel: () => cancelled.complete(),
+    );
+    source.segmentStream = () => chunks.stream;
+    final relay = await HlsRelay.start(source);
+    final client = HttpClient();
+    addTearDown(relay.close);
+    addTearDown(() => client.close(force: true));
+    addTearDown(chunks.close);
+    await relay.prepare();
+    final variant = await (await client.getUrl(relay.renditionEntry(0))).close();
+    await variant.drain<void>();
+    final failed = relay.failures.first;
+    var received = 0;
+    final request = () async {
+      try {
+        final response = await (await client.getUrl(relay.entry.resolve('low/part.ts'))).close();
+        await for (final chunk in response) {
+          received += chunk.length;
+        }
+      } catch (_) {
+        // Revocation closes the local socket.
+      }
+    }();
+    await started.future;
+    chunks.add(Uint8List(16));
+    source.events.add(PlaybackProblem.denied);
+    expect(await failed, PlaybackProblem.denied);
+    await cancelled.future.timeout(const Duration(seconds: 5));
+    await request.timeout(const Duration(seconds: 5));
+    expect(received, 0);
     expect(relay.isOpen, isFalse);
   });
 }

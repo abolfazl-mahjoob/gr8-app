@@ -16,6 +16,9 @@ abstract interface class PlaybackSource {
 
   /// Backpressure-aware, bounded chunks; cancelling the stream must abort
   /// its underlying request. Never prebuffer the whole upstream response.
+  /// Online adapters must authorize the exact typed object, validate trusted
+  /// generation metadata and integrity, and separate Edge from key authority.
+  /// An invalidation must prevent any subsequent successful read.
   Stream<List<int>> read(String object, PlaybackObjectKind kind);
   Future<void> close();
 }
