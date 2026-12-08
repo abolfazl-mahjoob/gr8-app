@@ -38,6 +38,8 @@ final class LearnerConversation {
   final List<LearnerMessage> recent;
 }
 
+typedef LearnerRecipient = ({String id, String label});
+
 enum NoticeKind { learning, classReminder, message, security, general }
 
 typedef LearnerNotice = ({
@@ -55,6 +57,7 @@ final class ActivitySnapshot {
     required this.binding,
     this.rewards,
     Iterable<LearnerConversation>? conversations,
+    Iterable<LearnerRecipient>? recipients,
     Iterable<LearnerNotice>? notices,
     this.preferences,
     this.moreConversations = false,
@@ -62,19 +65,21 @@ final class ActivitySnapshot {
   }) : conversations = conversations == null
            ? null
            : List.unmodifiable(conversations),
+       recipients = recipients == null ? null : List.unmodifiable(recipients),
        notices = notices == null ? null : List.unmodifiable(notices);
 
   final int revision;
   final SessionIdentity binding;
   final RewardSummary? rewards;
   final List<LearnerConversation>? conversations;
+  final List<LearnerRecipient>? recipients;
   final List<LearnerNotice>? notices;
   final LearnerPreferences? preferences;
   final bool moreConversations;
   final bool moreNotices;
 }
 
-enum ActivityAction { send, readConversation, readNotice, preference }
+enum ActivityAction { send, startConversation, readConversation, readNotice, preference }
 
 enum ActivityWindow { conversations, notices, olderMessages }
 
@@ -100,6 +105,9 @@ typedef ActivityReceipt = ({String commandId, ActivitySnapshot snapshot});
 abstract interface class ActivitySession {
   SessionIdentity get binding;
   Stream<void> get invalidations;
+
+  /// Ordered, account-scoped updates; never a push token or arbitrary link.
+  Stream<ActivitySnapshot> get changes;
   Future<ActivitySnapshot> read();
 
   /// Expand the authorized recent window using the server cursor owned by

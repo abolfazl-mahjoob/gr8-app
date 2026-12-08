@@ -33,6 +33,7 @@ class _ActivityPageState extends State<ActivityPage> with WidgetsBindingObserver
   ActivityBloc? _bloc;
   ActivitySection _section = ActivitySection.rewards;
   String? _thread;
+  String? _recipient;
   String _query = '';
   final _draft = TextEditingController();
 
@@ -59,6 +60,7 @@ class _ActivityPageState extends State<ActivityPage> with WidgetsBindingObserver
     _draft.clear();
     setState(() {
       _thread = null;
+      _recipient = null;
       _bloc = null;
       _open();
     });
@@ -118,6 +120,7 @@ class _ActivityPageState extends State<ActivityPage> with WidgetsBindingObserver
                 if (state.stage == ActivityStage.blocked) {
                   _draft.clear();
                   _thread = null;
+                  _recipient = null;
                   _query = '';
                 }
               },
@@ -202,6 +205,7 @@ class _ActivityPageState extends State<ActivityPage> with WidgetsBindingObserver
                   _section = section;
                   _draft.clear();
                   _thread = null;
+                  _recipient = null;
                   _query = '';
                 }),
               ),
@@ -282,9 +286,26 @@ class _ActivityPageState extends State<ActivityPage> with WidgetsBindingObserver
     }
     final current = selected;
     final query = _query.trim().toLowerCase();
+    final recipients = snapshot.recipients ?? const <LearnerRecipient>[];
+    final recipient = _recipient;
+    if (recipient != null && recipients.any((r) => r.id == recipient)) {
+      return _newConversation(bloc, recipients, recipient, busy);
+    }
     final list = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (recipients.isNotEmpty)
+          OutlinedButton.icon(
+            onPressed: busy
+                ? null
+                : () => setState(() {
+                    _recipient = recipients.first.id;
+                    _draft.clear();
+                    _thread = null;
+                  }),
+            icon: const Gr8Icon(Gr8Glyph.messageSquare),
+            label: const Text('گفتگوی جدید'),
+          ),
         TextField(
           key: const Key('activity-search'),
           onChanged: (value) => setState(() => _query = value),
@@ -350,6 +371,74 @@ class _ActivityPageState extends State<ActivityPage> with WidgetsBindingObserver
       },
     );
   }
+
+  Widget _newConversation(
+    ActivityBloc bloc,
+    List<LearnerRecipient> recipients,
+    String recipient,
+    bool busy,
+  ) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TextButton.icon(
+            onPressed: busy
+                ? null
+                : () => setState(() {
+                    _recipient = null;
+                    _draft.clear();
+                  }),
+            icon: const Gr8Icon(Gr8Glyph.arrowRight),
+            label: const Text('بازگشت به گفتگوها'),
+          ),
+          Text('گیرنده مجاز', style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final item in recipients)
+                ChoiceChip(
+                  key: ValueKey(item.id),
+                  label: Text(item.label),
+                  selected: recipient == item.id,
+                  onSelected: busy
+                      ? null
+                      : (_) => setState(() => _recipient = item.id),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            key: const Key('activity-new-message'),
+            controller: _draft,
+            maxLength: 4000,
+            maxLines: 3,
+            enabled: !busy,
+            decoration: const InputDecoration(hintText: 'پیام آموزشی'),
+          ),
+          FilledButton(
+            onPressed: busy
+                ? null
+                : () async {
+                    final accepted = await bloc.perform(
+                      ActivityAction.startConversation,
+                      target: recipient,
+                      text: _draft.text.trim(),
+                    );
+                    if (mounted && accepted) {
+                      _draft.clear();
+                      setState(() => _recipient = null);
+                    }
+                  },
+            child: const Text('شروع گفتگو'),
+          ),
+        ],
+      ),
+    ),
+  );
 
   Widget _conversation(
     ActivityBloc bloc,

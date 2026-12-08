@@ -20,6 +20,7 @@ final class FixtureActivity implements ActivityAccess, ActivitySession {
   @override
   final SessionIdentity binding;
   final events = StreamController<void>.broadcast();
+  final updates = StreamController<ActivitySnapshot>.broadcast();
   final commands = <ActivityCommand>[];
   final receipts = <String, ActivityReceipt>{};
   final preferences = <LearnerPreference, bool>{
@@ -45,10 +46,14 @@ final class FixtureActivity implements ActivityAccess, ActivitySession {
   bool hasOlder = true;
   bool wrongBinding = false;
   bool duplicateNotice = false;
+  bool startedConversation = false;
   Completer<ActivityReceipt>? delayed;
 
   @override
   Stream<void> get invalidations => events.stream;
+
+  @override
+  Stream<ActivitySnapshot> get changes => updates.stream;
 
   ActivitySnapshot snapshot() {
     final notice = (
@@ -82,6 +87,7 @@ final class FixtureActivity implements ActivityAccess, ActivitySession {
           ),
         ],
       ),
+      recipients: const [(id: 'teacher', label: 'مدرس دوره')],
       conversations: [
         LearnerConversation(
           id: 'thread',
@@ -91,6 +97,14 @@ final class FixtureActivity implements ActivityAccess, ActivitySession {
           recent: messages,
           hasOlder: hasOlder,
         ),
+        if (startedConversation)
+          LearnerConversation(
+            id: 'new-thread',
+            title: 'گفتگوی جدید',
+            unread: 0,
+            canReply: true,
+            recent: const [],
+          ),
         LearnerConversation(
           id: 'readonly',
           title: 'اطلاع‌رسانی دوره',
@@ -147,6 +161,8 @@ final class FixtureActivity implements ActivityAccess, ActivitySession {
           sentAt: DateTime.utc(2026, 12, 8, 12),
           mine: true,
         ));
+      case ActivityAction.startConversation:
+        startedConversation = true;
       case ActivityAction.readNotice:
         readNotice = true;
       case ActivityAction.readConversation:
@@ -168,5 +184,6 @@ final class FixtureActivity implements ActivityAccess, ActivitySession {
   Future<void> close() async {
     closes++;
     await events.close();
+    await updates.close();
   }
 }

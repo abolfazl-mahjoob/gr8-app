@@ -27,9 +27,12 @@ success. No plaintext message or token cache. Reopening requires a fresh
 authorized read; cross-restart outbox is not included.
 
 The recent window can expand up to 200 conversations, 300 notices and
-200 messages per conversation, with bounded IDs/content and retained row
-validation. Full cursor history, new conversation creation, rich attachments,
-real-time delivery and global unread totals require approved contracts.
+200 messages per conversation, at most 2,000 messages in total, with bounded
+IDs/content and retained row validation. The adapter exposes authorized
+recipients for new conversations and ordered updates; revisions prevent
+stale data replacing newer receipts, including during exact retries.
+Full cursor history, rich attachments, real-time transport integration and
+global unread totals require approved contracts.
 Counts in the UI refer to loaded rows, not unseen server records.
 Preferences are server-confirmed only. Security notices cannot be disabled.
 OS push permission, token registration/rotation/revocation, delivery and

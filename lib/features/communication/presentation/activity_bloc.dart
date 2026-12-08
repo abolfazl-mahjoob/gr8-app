@@ -34,6 +34,8 @@ final class ActivityBloc extends Cubit<ActivityState> {
   ActivitySession? _source;
   SessionIdentity? _binding;
   StreamSubscription<void>? _invalidations;
+  StreamSubscription<ActivitySnapshot>? _changes;
+  ActivitySnapshot? _deferred;
   ActivityCommand? _pending;
   bool _terminal = false;
   bool _started = false;
@@ -54,7 +56,12 @@ final class ActivityBloc extends Cubit<ActivityState> {
   bool _admitted() {
     final binding = _binding;
     if (!_valid) return false;
-    if (binding != null && _same(binding)) return true;
+    final source = _source;
+    if (binding != null &&
+        _same(binding) &&
+        (source == null || _same(source.binding))) {
+      return true;
+    }
     block(ActivityProblem.denied);
     return false;
   }
@@ -91,6 +98,11 @@ final class ActivityBloc extends Cubit<ActivityState> {
         onError: (Object _) => block(ActivityProblem.unavailable),
         onDone: () => block(ActivityProblem.unavailable),
       );
+      _changes = source.changes.listen(
+        _receive,
+        onError: (Object _) => block(ActivityProblem.unavailable),
+        onDone: () => block(ActivityProblem.unavailable),
+      );
       await refresh();
     } on ActivityFailure catch (failure) {
       block(failure.problem);
@@ -114,6 +126,7 @@ final class ActivityBloc extends Cubit<ActivityState> {
     final rewards = value.rewards;
     final threads = value.conversations;
     final notices = value.notices;
+    final recipients = value.recipients;
     return _binding!.sameSession(value.binding) &&
         _same(value.binding) &&
         value.revision >= _revision &&
@@ -129,10 +142,16 @@ final class ActivityBloc extends Cubit<ActivityState> {
                 rewards.achievements.every(
                   (a) => _text(a.title, 160) && _text(a.description, 1000),
                 ))) &&
+        (recipients == null ||
+            (threads != null &&
+                recipients.length <= 100 &&
+                _unique(recipients.map((r) => r.id)) &&
+                recipients.every((r) => _text(r.label, 160)))) &&
         (!value.moreConversations || threads != null) &&
         (!value.moreNotices || notices != null) &&
         (threads == null ||
             (threads.length <= 200 &&
+                threads.fold<int>(0, (n, t) => n + t.recent.length) <= 2000 &&
                 _unique(threads.map((t) => t.id)) &&
                 threads.every(
                   (t) =>
@@ -150,6 +169,33 @@ final class ActivityBloc extends Cubit<ActivityState> {
                 notices.every(
                   (n) => _text(n.title, 160) && _text(n.body, 4000),
                 )));
+  }
+
+  void _receive(ActivitySnapshot value) {
+    if (!_admitted()) return;
+    if (!_binding!.sameSession(value.binding) || !_same(value.binding)) {
+      block(ActivityProblem.invalid);
+      return;
+    }
+    if (value.revision <= _revision) return;
+    if (!_validate(value)) {
+      block(ActivityProblem.invalid);
+      return;
+    }
+    if (_busy || _pending != null) {
+      if (_deferred == null || value.revision > _deferred!.revision) {
+        _deferred = value;
+      }
+      return;
+    }
+    _accept(value);
+  }
+
+  void _drain() {
+    if (!_valid || _busy || _pending != null) return;
+    final value = _deferred;
+    _deferred = null;
+    if (value != null && value.revision > _revision) _accept(value);
   }
 
   void _accept(ActivitySnapshot value) {
@@ -175,6 +221,7 @@ final class ActivityBloc extends Cubit<ActivityState> {
       block(ActivityProblem.unavailable);
     } finally {
       _busy = false;
+      _drain();
     }
   }
 
@@ -220,6 +267,7 @@ final class ActivityBloc extends Cubit<ActivityState> {
       block(ActivityProblem.unavailable);
     } finally {
       _busy = false;
+      _drain();
     }
   }
 
@@ -276,6 +324,9 @@ final class ActivityBloc extends Cubit<ActivityState> {
       ActivityAction.send =>
         _text(text, 4000) &&
             (threads?.any((t) => t.id == target && t.canReply) ?? false),
+      ActivityAction.startConversation =>
+        _text(text, 4000) &&
+            (snapshot.recipients?.any((r) => r.id == target) ?? false),
       ActivityAction.readConversation =>
         threads?.any((t) => t.id == target && t.unread > 0) ?? false,
       ActivityAction.readNotice =>
@@ -340,6 +391,7 @@ final class ActivityBloc extends Cubit<ActivityState> {
       if (_admitted()) _uncertain(snapshot);
     } finally {
       _busy = false;
+      _drain();
     }
   }
 
@@ -357,16 +409,20 @@ final class ActivityBloc extends Cubit<ActivityState> {
     _terminal = true;
     _expiry?.cancel();
     _pending = null;
+    _deferred = null;
     final source = _source;
     _source = null;
     final invalidations = _invalidations;
+    final changes = _changes;
     _invalidations = null;
+    _changes = null;
     emit(ActivityState(ActivityStage.blocked, problem: problem));
     if (invalidations != null) unawaited(_cancel(invalidations));
+    if (changes != null) unawaited(_cancel(changes));
     if (source != null) unawaited(_release(source));
   }
 
-  Future<void> _cancel(StreamSubscription<void> subscription) async {
+  Future<void> _cancel<T>(StreamSubscription<T> subscription) async {
     try {
       await subscription.cancel();
     } catch (_) {

@@ -111,6 +111,37 @@ void main() {
     await bloc.close();
   });
 
+  test('only authorized recipients and ordered remote updates', () async {
+    final identity = fixtureIdentity();
+    final source = FixtureActivity(identity);
+    final bloc = ActivityBloc(source, () => identity);
+    await bloc.start();
+    expect(
+      await bloc.perform(
+        ActivityAction.startConversation,
+        target: 'unknown',
+        text: 'پیام',
+      ),
+      isFalse,
+    );
+    await bloc.perform(
+      ActivityAction.startConversation,
+      target: 'teacher',
+      text: 'پیام',
+    );
+    expect(source.startedConversation, isTrue);
+    final stale = source.snapshot();
+    source.readNotice = true;
+    source.revision++;
+    source.updates.add(source.snapshot());
+    await Future<void>.delayed(Duration.zero);
+    expect(bloc.state.snapshot?.notices?.single.read, isTrue);
+    source.updates.add(stale);
+    await Future<void>.delayed(Duration.zero);
+    expect(bloc.state.snapshot?.notices?.single.read, isTrue);
+    await bloc.close();
+  });
+
   test('mismatched and duplicate records fail closed', () async {
     final identity = fixtureIdentity();
     for (final source in [

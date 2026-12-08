@@ -281,14 +281,12 @@ GoRouter createRouter(
           currentIdentity: currentIdentity,
         ),
       ),
-      if (features.activity && activity != null)
-        GoRoute(
-          path: '/activity',
-          builder: (_, _) => ActivityPage(
-            access: activity,
-            currentIdentity: currentIdentity,
-          ),
-        ),
+      GoRoute(
+        path: '/activity',
+        builder: (_, _) => features.activity && activity != null
+            ? ActivityPage(access: activity, currentIdentity: currentIdentity)
+            : const AccountPage(),
+      ),
       GoRoute(path: '/account', builder: (_, _) => const AccountPage()),
       GoRoute(path: '/devices', builder: (_, _) => const DevicesPage()),
     ],
