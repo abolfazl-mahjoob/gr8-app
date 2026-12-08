@@ -157,7 +157,9 @@ final class OfflineDownloads {
     }
     // A previous paused stream must be fully cancelled before rescheduling.
     await waitForIdle();
-    if (_removing.containsKey(binding)) return;
+    if (_removing.containsKey(binding)) {
+      return;
+    }
     final package = await _verified(binding);
     if (!available || !_states.containsKey(binding)) return;
     _paused.remove(binding);
@@ -201,7 +203,7 @@ final class OfflineDownloads {
             .fold(0, (total, object) => total + object.bytes);
         if (cancelled()) throw const OfflineFailure(OfflineProblem.cancelled);
         _publish(DownloadState(package, DownloadStage.downloading, received: received));
-        if (await store.usage(refresh: true) + package.totalBytes - received > store.quotaBytes) {
+        if ((await store.usage(refresh: true)) + package.totalBytes - received > store.quotaBytes) {
           throw const OfflineFailure(OfflineProblem.quota);
         }
         for (final object in package.objects) {
@@ -248,12 +250,16 @@ final class OfflineDownloads {
 
   bool _sameInventory(OfflinePackage a, OfflinePackage b) {
     if (a.binding != b.binding || a.entry != b.entry ||
-        a.objects.length != b.objects.length) return false;
+        a.objects.length != b.objects.length) {
+      return false;
+    }
     for (var index = 0; index < a.objects.length; index++) {
       final x = a.objects[index];
       final y = b.objects[index];
       if (x.name != y.name || x.bytes != y.bytes ||
-          x.digest != y.digest || x.kind != y.kind) return false;
+          x.digest != y.digest || x.kind != y.kind) {
+        return false;
+      }
     }
     return true;
   }

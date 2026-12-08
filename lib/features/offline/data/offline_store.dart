@@ -82,7 +82,8 @@ final class OfflineStore {
         total += await object.length();
       }
     }
-    return _usedBytes = total;
+    _usedBytes = total;
+    return total;
   }
 
   Future<Uint8List?> read(
@@ -162,7 +163,7 @@ final class OfflineStore {
       if (await read(package.binding, object) != null) return;
       temporary = File('${file.path}.part');
       if (await _regular(temporary)) await temporary.delete();
-      if (await usage() + object.bytes > quotaBytes) {
+      if ((await usage()) + object.bytes > quotaBytes) {
         throw const OfflineFailure(OfflineProblem.quota);
       }
       cancellation.check();

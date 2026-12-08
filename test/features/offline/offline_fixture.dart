@@ -114,7 +114,9 @@ class FixtureAuthority implements OfflineAuthority {
     await verify(requested);
     keys.add(object);
     if (overrideKey != null) return overrideKey!(object);
-    if (object != 'keys/first') throw const OfflineFailure(OfflineProblem.denied);
+    if (object != 'keys/first') {
+      throw const OfflineFailure(OfflineProblem.denied);
+    }
     return Uint8List(16);
   }
 
