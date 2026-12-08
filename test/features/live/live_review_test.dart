@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -92,10 +94,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Synthetic instructor track'), findsNothing);
     await save(tester, '06-live-reconnect');
+    final closeGate = room.closeGate = Completer<void>();
     await tester.tap(find.byKey(const Key('live-leave')));
     await tester.pumpAndSettle();
     expect(left, isTrue);
     expect(room.closes, 1);
+    expect(closeGate.isCompleted, isFalse);
+    expect(find.text('Synthetic instructor track'), findsNothing);
+    closeGate.complete();
+    await tester.pumpAndSettle();
     await tester.pumpWidget(const SizedBox());
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);

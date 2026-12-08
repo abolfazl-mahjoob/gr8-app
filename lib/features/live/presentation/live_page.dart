@@ -90,13 +90,19 @@ class _LivePageState extends State<LivePage> with WidgetsBindingObserver {
     super.dispose();
   }
 
-  void _command(LiveCommandKind kind, {bool enabled = true, String value = ''}) {
+  void _command(
+    LiveCommandKind kind, {
+    bool enabled = true,
+    String value = '',
+  }) {
     unawaited(_bloc.perform((kind: kind, enabled: enabled, value: value)));
   }
 
-  Future<void> _leave() async {
-    await _bloc.block();
-    if (mounted) widget.onLeave();
+  void _leave() {
+    // Block media and commands synchronously; transport cleanup must not
+    // trap a learner on this page if the network is unavailable.
+    unawaited(_bloc.block());
+    widget.onLeave();
   }
 
   void _toggleFocus() => widget.onFocus();
@@ -171,8 +177,7 @@ class _LivePageState extends State<LivePage> with WidgetsBindingObserver {
                         ],
                       ),
               ),
-              if (_devices && _bloc.deviceSession != null)
-                _devicePanel(),
+              if (_devices && _bloc.deviceSession != null) _devicePanel(),
               _controls(snapshot, state),
             ],
           );
@@ -192,7 +197,7 @@ class _LivePageState extends State<LivePage> with WidgetsBindingObserver {
           Text(message, textAlign: TextAlign.center),
           const SizedBox(height: 12),
           OutlinedButton(
-            onPressed: () => unawaited(_leave()),
+            onPressed: _leave,
             child: const Text('بازگشت به دوره'),
           ),
         ],
@@ -216,11 +221,7 @@ class _LivePageState extends State<LivePage> with WidgetsBindingObserver {
                 borderRadius: BorderRadius.circular(14),
               ),
               child: const Center(
-                child: Gr8Icon(
-                  Gr8Glyph.user,
-                  size: 54,
-                  color: Colors.white70,
-                ),
+                child: Gr8Icon(Gr8Glyph.user, size: 54, color: Colors.white70),
               ),
             ),
             const SizedBox(height: 20),
@@ -238,14 +239,18 @@ class _LivePageState extends State<LivePage> with WidgetsBindingObserver {
             const SizedBox(height: 12),
             if (value.scheduledAt case final scheduled?)
               Text(
-                MaterialLocalizations.of(context).formatFullDate(scheduled.toLocal()),
+                MaterialLocalizations.of(
+                  context,
+                ).formatFullDate(scheduled.toLocal()),
                 textAlign: TextAlign.center,
               ),
             if (widget.client.devicePanelBuilder != null &&
                 value.phase == LivePhase.ready &&
                 _bloc.deviceSession != null) ...[
               OutlinedButton.icon(
-                onPressed: busy ? null : () => setState(() => _devices = !_devices),
+                onPressed: busy
+                    ? null
+                    : () => setState(() => _devices = !_devices),
                 icon: const Gr8Icon(Gr8Glyph.settings2),
                 label: const Text('آزمایش دوربین و صدا'),
               ),
@@ -268,7 +273,7 @@ class _LivePageState extends State<LivePage> with WidgetsBindingObserver {
                 child: const Text('ورود به کلاس'),
               ),
             TextButton(
-              onPressed: () => unawaited(_leave()),
+              onPressed: _leave,
               child: const Text('بازگشت به دوره'),
             ),
           ],
@@ -482,7 +487,9 @@ class _LivePageState extends State<LivePage> with WidgetsBindingObserver {
                     controller: _note,
                     maxLength: 2000,
                     maxLines: 4,
-                    decoration: const InputDecoration(labelText: 'یادداشت شخصی'),
+                    decoration: const InputDecoration(
+                      labelText: 'یادداشت شخصی',
+                    ),
                   ),
                   FilledButton(
                     onPressed: state.busy || value.phase != LivePhase.connected
@@ -649,9 +656,7 @@ class _LivePageState extends State<LivePage> with WidgetsBindingObserver {
                         icon: const Gr8Icon(Gr8Glyph.settings2),
                       ),
                     IconButton(
-                      tooltip: widget.focused
-                          ? 'خروج از تمرکز'
-                          : 'حالت تمرکز',
+                      tooltip: widget.focused ? 'خروج از تمرکز' : 'حالت تمرکز',
                       onPressed: _toggleFocus,
                       icon: Gr8Icon(
                         widget.focused ? Gr8Glyph.minimize : Gr8Glyph.maximize,
@@ -664,7 +669,7 @@ class _LivePageState extends State<LivePage> with WidgetsBindingObserver {
             IconButton(
               key: const Key('live-leave'),
               tooltip: 'خروج از کلاس',
-              onPressed: () => unawaited(_leave()),
+              onPressed: _leave,
               color: Theme.of(context).colorScheme.error,
               icon: const Gr8Icon(Gr8Glyph.logOut),
             ),

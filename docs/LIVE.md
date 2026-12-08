@@ -27,7 +27,9 @@ No server, Docker, deployment, database, private backend code or API activation
 is changed by this candidate.
 
 Test synthetic authorization, muted admission, stale events, command capability
-checks, terminal invalidation, route disposal and responsive UI. The UI shows an advisory elapsed timer when the approved
+checks, terminal invalidation, route disposal and responsive UI. Leaving clears
+local access immediately without waiting on transport teardown; the adapter
+must stop publishing/rendering at close entry and fence replacement sessions. The UI shows an advisory elapsed timer when the approved
 source supplies a start time. The affected CI captures synthetic learner-room
 screens in both desktop and compact layouts. Do not equate
 synthetic tests with a real LiveKit session or final visual acceptance.

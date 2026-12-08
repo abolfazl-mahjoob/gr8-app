@@ -153,9 +153,7 @@ final class LiveBloc extends Cubit<LiveState> {
                 poll.options.length > 12 ||
                 poll.options.map((o) => o.id).toSet().length !=
                     poll.options.length ||
-                poll.options.any(
-                  (o) => !_id(o.id) || !_text(o.label, 240),
-                ) ||
+                poll.options.any((o) => !_id(o.id) || !_text(o.label, 240)) ||
                 (poll.selected != null &&
                     !poll.options.any((o) => o.id == poll.selected))))) {
       unawaited(block());
@@ -268,9 +266,10 @@ final class LiveBloc extends Cubit<LiveState> {
         if (changes != null) Future<void>.sync(changes.cancel),
         if (invalidations != null) Future<void>.sync(invalidations.cancel),
         if (source != null) Future<void>.sync(source.close),
-      ]);
+      ]).timeout(const Duration(seconds: 5));
     } catch (_) {
-      // The visible state and all local capabilities are already cleared.
+      // The adapter must synchronously revoke media on close; the visible
+      // state is terminal even if asynchronous transport cleanup fails.
     }
   }
 

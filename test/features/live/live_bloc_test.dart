@@ -24,7 +24,11 @@ void main() {
     expect(room.joins, 1);
     expect(bloc.state.snapshot?.microphone, isFalse);
     expect(bloc.session, same(room));
-    await bloc.perform((kind: LiveCommandKind.camera, enabled: true, value: ''));
+    await bloc.perform((
+      kind: LiveCommandKind.camera,
+      enabled: true,
+      value: '',
+    ));
     expect(room.commands, isEmpty);
     await bloc.perform((kind: LiveCommandKind.hand, enabled: true, value: ''));
     expect(room.commands, hasLength(1));
