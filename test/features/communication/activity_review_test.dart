@@ -48,6 +48,87 @@ Widget host(Widget child) => RepaintBoundary(
 );
 
 void main() {
+  testWidgets('reference game pages and server-confirmed actions', (
+    tester,
+  ) async {
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await prepareReviewFonts(tester, capture: capture);
+    final identity = fixtureIdentity();
+    final source = FixtureActivity(identity);
+    await tester.binding.setSurfaceSize(const Size(1440, 900));
+    await tester.pumpWidget(
+      host(ActivityPage(
+        access: source,
+        currentIdentity: () => identity,
+        initialSection: ActivitySection.challenges,
+      )),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('چالش‌های من'), findsOneWidget);
+    expect(find.text('مأموریت‌های امروز'), findsOneWidget);
+    await save(tester, '06-challenges-desktop');
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    await tester.pumpAndSettle();
+    await save(tester, '07-challenges-mobile');
+    await tap(tester, find.byKey(const Key('game-open-achievements')));
+    expect(find.text('تالار افتخار من'), findsOneWidget);
+    await save(tester, '08-achievements-mobile');
+    await tap(tester, find.text('کسب‌شده'));
+    expect(find.text('مسیر یادگیری'), findsNothing);
+    expect(find.text('اولین گام'), findsOneWidget);
+    await tap(tester, find.text('در مسیر'));
+    expect(find.text('اولین گام'), findsNothing);
+    expect(find.text('مسیر یادگیری'), findsOneWidget);
+    // The shared HUD opens the shop, and purchase requires a second action.
+    await tap(tester, find.text('۵۰'));
+    expect(find.text('گنجینه من'), findsOneWidget);
+    await save(tester, '09-shop-mobile');
+    await tap(tester, find.byKey(const ValueKey('frame-buy-sprout')));
+    expect(source.gems, 50);
+    await tap(tester, find.byKey(const ValueKey('frame-confirm-sprout')));
+    expect(source.gems, 35);
+    await tap(tester, find.text('استفاده از قاب'));
+    expect(source.equippedFrame, 'sprout');
+    await tap(tester, find.text('بازگشت به قاب پیش‌فرض'));
+    expect(source.equippedFrame, isNull);
+    await tap(tester, find.text('۲۴۰'));
+    await tap(tester, find.byKey(const Key('game-open-league')));
+    expect(find.text('رقابت، انتخاب توئه'), findsOneWidget);
+    await save(tester, '10-league-optout-mobile');
+    await tap(tester, find.byKey(const Key('league-participation')));
+    expect(source.leagueJoined, isTrue);
+    expect(find.text('رتبه ۲'), findsOneWidget);
+    await save(tester, '11-league-joined-mobile');
+    await tap(tester, find.byKey(const Key('league-participation')));
+    expect(source.leagueJoined, isFalse);
+    await tap(tester, find.text('۲۴۰'));
+    await tap(tester, find.byKey(const Key('game-open-friends')));
+    await save(tester, '12-friend-goals-mobile');
+    await tap(tester, find.byKey(const ValueKey('goal-join-three-lessons')));
+    expect(source.activeGoal, 'three-lessons');
+    await save(tester, '13-friend-active-mobile');
+    await tap(tester, find.text('خروج از چالش'));
+    expect(source.activeGoal, isNull);
+    await tap(tester, find.text('۲۴۰'));
+    await tap(tester, find.byKey(const Key('game-open-reminders')));
+    await tap(tester, find.byKey(const ValueKey('reminder-day-0')));
+    expect(source.reminderDays, 126);
+    await tap(tester, find.byKey(const Key('reminder-preview')));
+    expect(find.text('یه قدم کوچیک امروز'), findsOneWidget);
+    await save(tester, '14-reminders-mobile');
+    await tap(tester, find.text('امروز نه'));
+    expect(source.reminderDismissed, isTrue);
+    expect(source.gems, 35);
+    expect(source.snapshot().rewards?.xp, 240);
+    source.events.add(null);
+    await tester.pumpAndSettle();
+    expect(find.text('ارتباط با فعالیت‌های حساب برقرار نیست.'), findsOneWidget);
+    expect(find.text('یه قدم کوچیک امروز'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('responsive rewards, inbox, notices and server mutations', (
     tester,
   ) async {

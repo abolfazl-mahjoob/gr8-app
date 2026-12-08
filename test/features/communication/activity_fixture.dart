@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:gr8_app/features/auth/domain/identity.dart';
 import 'package:gr8_app/features/communication/domain/activity.dart';
+import 'package:gr8_app/features/gamification/domain/game_projection.dart';
 import 'package:gr8_app/features/gamification/domain/rewards.dart';
 import 'package:gr8_app/features/settings/domain/learner_preferences.dart';
 
@@ -47,6 +48,104 @@ final class FixtureActivity implements ActivityAccess, ActivitySession {
   bool wrongBinding = false;
   bool duplicateNotice = false;
   bool startedConversation = false;
+  bool gameAvailable = true;
+  bool malformedGame = false;
+  int gems = 50;
+  final ownedFrames = <String>{};
+  String? equippedFrame;
+  bool leagueJoined = false;
+  String? activeGoal;
+  int reminderMinute = 1200;
+  int reminderDays = 127;
+  bool reminderDismissed = false;
+
+  GameProjection _game() => GameProjection(
+    levelProgressPercent: malformedGame ? 101 : 60,
+    medals: const [
+      (achievementId: 'a1', progress: 1, target: 1, tone: GameTone.butter),
+      (achievementId: 'a2', progress: 1, target: 3, tone: GameTone.lilac),
+    ],
+    calendar: RewardCalendar(
+      bestStreak: 6,
+      days: [
+        for (var i = 0; i < 28; i++)
+          (
+            date: DateTime.utc(2026, 12, 8)
+                .subtract(Duration(days: 27 - i))
+                .toIso8601String()
+                .substring(0, 10),
+            active: i >= 21 && i <= 26,
+            today: i == 27,
+          ),
+      ],
+    ),
+    shop: FrameShop(
+      canPurchase: true,
+      canEquip: true,
+      equippedId: equippedFrame,
+      items: [
+        for (final (id, title, description, tone, cost) in [
+          ('sprout', 'قاب جوانه', 'قاب سبز برای پروفایل', GameTone.mint, 15),
+          ('lavender', 'قاب اسطوخودوس', 'قاب بنفش برای پروفایل', GameTone.lilac, 25),
+          ('sun', 'قاب آفتابی', 'قاب طلایی برای پروفایل', GameTone.butter, 40),
+          ('bloom', 'قاب شکوفه', 'قاب هلویی برای پروفایل', GameTone.peach, 30),
+        ])
+          (
+            id: id,
+            title: title,
+            description: description,
+            tone: tone,
+            cost: cost,
+            owned: ownedFrames.contains(id),
+          ),
+      ],
+    ),
+    league: WeeklyLeague(
+      title: 'لیگ جوانه‌ها',
+      periodLabel: 'هفته ۵ تا ۱۱ دسامبر',
+      joined: leagueJoined,
+      canChangeParticipation: true,
+      weekXp: leagueJoined ? 60 : null,
+      entries: leagueJoined
+          ? const [
+              (id: 'demo-peer', label: 'همراه سبز', rank: 1, xp: 90, self: false),
+              (id: 'demo-self', label: 'من', rank: 2, xp: 60, self: true),
+            ]
+          : const [],
+    ),
+    friends: FriendGoals(
+      canJoin: activeGoal == null,
+      canLeave: activeGoal != null,
+      activeId: activeGoal,
+      ownProgress: activeGoal == null ? null : 1,
+      peerProgress: activeGoal == null ? null : 0,
+      periodLabel: 'این هفته',
+      choices: const [
+        (
+          id: 'three-lessons',
+          title: 'سه قدم با هم',
+          description: 'این هفته هرکدام سه درس تازه تکمیل کنیم.',
+          companionLabel: 'همراه سبز',
+          target: 3,
+        ),
+        (
+          id: 'two-days',
+          title: 'دو روز همراه',
+          description: 'این هفته دو روز فعالیت آموزشی داشته باشیم.',
+          companionLabel: 'همراه آبی',
+          target: 2,
+        ),
+      ],
+    ),
+    reminder: ReminderPlan(
+      minuteOfDay: reminderMinute,
+      weekdayMask: reminderDays,
+      canEdit: true,
+      canDismissToday: !reminderDismissed,
+      suggestionTitle: reminderDismissed ? null : 'یه قدم کوچیک امروز',
+      suggestionBody: reminderDismissed ? null : 'برای ادامه یادگیری آماده‌ای؟',
+    ),
+  );
   final newMessages = <LearnerMessage>[];
   Completer<ActivityReceipt>? delayed;
 
@@ -74,7 +173,8 @@ final class FixtureActivity implements ActivityAccess, ActivitySession {
         levelTitle: 'یادگیرنده فعال',
         nextLevelXp: 400,
         streakDays: 6,
-        gemBalance: 50,
+        gemBalance: gems,
+        game: gameAvailable ? _game() : null,
         dailyGoalMinutes: 20,
         dailyQuestBonusXp: 20,
         dailyQuests: const [
@@ -202,13 +302,25 @@ final class FixtureActivity implements ActivityAccess, ActivitySession {
       case ActivityAction.preference:
         preferences[command.preference!] = command.enabled!;
       case ActivityAction.purchaseFrame:
+        final item = _game().shop!.items.singleWhere((i) => i.id == command.target);
+        if (item.owned || item.cost != command.expectedCost || gems < item.cost) {
+          throw const ActivityFailure(ActivityProblem.denied);
+        }
+        gems -= item.cost;
+        ownedFrames.add(item.id);
       case ActivityAction.equipFrame:
+        equippedFrame = command.target.isEmpty ? null : command.target;
       case ActivityAction.leagueParticipation:
+        leagueJoined = command.enabled!;
       case ActivityAction.joinFriendGoal:
+        activeGoal = command.target;
       case ActivityAction.leaveFriendGoal:
+        activeGoal = null;
       case ActivityAction.reminderSchedule:
+        reminderMinute = command.minuteOfDay!;
+        reminderDays = command.weekdayMask!;
       case ActivityAction.dismissReminder:
-        throw const ActivityFailure(ActivityProblem.denied);
+        reminderDismissed = true;
     }
     revision++;
     final receipt = (commandId: command.id, snapshot: snapshot());

@@ -104,7 +104,10 @@ class _Challenges extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const GameBadge(Gr8Glyph.trophy, warm: true),
+        const Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: GameBadge(Gr8Glyph.trophy, warm: true),
+        ),
         Text('چالش‌های من', style: Theme.of(context).textTheme.headlineSmall),
         const Text('رقابت با خودت، نه فشار برای یادگیری.'),
         const SizedBox(height: 12),
@@ -124,12 +127,14 @@ class _Challenges extends StatelessWidget {
                 MediaQuery.textScalerOf(context).scale(16) <= 24;
             final links = [
               GameLink(
+                key: const Key('game-open-shop'),
                 title: 'پاداش‌ها',
                 subtitle: '${gameNumber(rewards?.gemBalance)} جواهر',
                 glyph: Gr8Glyph.gem,
                 onTap: () => onSection(ActivitySection.shop),
               ),
               GameLink(
+                key: const Key('game-open-league'),
                 title: 'لیگ هفتگی',
                 subtitle: 'رقابت اختیاری',
                 glyph: Gr8Glyph.trophy,
@@ -137,6 +142,7 @@ class _Challenges extends StatelessWidget {
                 onTap: () => onSection(ActivitySection.league),
               ),
               GameLink(
+                key: const Key('game-open-friends'),
                 title: 'چالش دوستانه',
                 subtitle: 'یادگیری همراه هم',
                 glyph: Gr8Glyph.users,
@@ -208,6 +214,7 @@ class _Challenges extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         GameLink(
+          key: const Key('game-open-achievements'),
           title: 'تالار افتخار من',
           subtitle: '${gameNumber(rewards?.achievements.where((a) => a.earned).length)} نشان کسب شده',
           glyph: Gr8Glyph.trophy,
@@ -216,6 +223,7 @@ class _Challenges extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         GameLink(
+          key: const Key('game-open-reminders'),
           title: 'یادآوری یادگیری',
           subtitle: 'اختیاری و قابل تنظیم',
           glyph: Gr8Glyph.bell,
@@ -721,7 +729,7 @@ class _RemindersState extends State<_Reminders> {
                     FilterChip(
                       key: ValueKey('reminder-day-$index'),
                       label: Text(label),
-                      selected: plan.weekdayMask & (1 << index) != 0,
+                      selected: (plan.weekdayMask & (1 << index)) != 0,
                       onSelected: canEdit
                           ? (_) {
                               setState(() => _preview = false);

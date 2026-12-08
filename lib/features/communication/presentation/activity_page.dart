@@ -22,6 +22,7 @@ class ActivityPage extends StatefulWidget {
     this.identityChanges,
     this.settingsOnly = false,
     this.initialSection = ActivitySection.rewards,
+    this.navigateSection,
     super.key,
   });
 
@@ -30,6 +31,7 @@ class ActivityPage extends StatefulWidget {
   final Stream<void>? identityChanges;
   final bool settingsOnly;
   final ActivitySection initialSection;
+  final ValueChanged<ActivitySection>? navigateSection;
 
   @override
   State<ActivityPage> createState() => _ActivityPageState();
@@ -96,14 +98,29 @@ class _ActivityPageState extends State<ActivityPage>
     super.dispose();
   }
 
+  void _setSection(ActivitySection section) {
+    _section = section;
+    _draft.clear();
+    _thread = null;
+    _recipient = null;
+    _query = '';
+  }
+
+  @override
+  void didUpdateWidget(covariant ActivityPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.initialSection != oldWidget.initialSection) {
+      _setSection(widget.initialSection);
+    }
+  }
+
   void _selectSection(ActivitySection section) {
-    setState(() {
-      _section = section;
-      _draft.clear();
-      _thread = null;
-      _recipient = null;
-      _query = '';
-    });
+    final navigate = widget.navigateSection;
+    if (navigate != null) {
+      navigate(section);
+    } else {
+      setState(() => _setSection(section));
+    }
   }
 
   String get _sectionTitle => switch (_section) {
