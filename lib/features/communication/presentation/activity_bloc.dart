@@ -150,6 +150,22 @@ final class ActivityBloc extends Cubit<ActivityState> {
         (rewards == null ||
             (rewards.xp >= 0 &&
                 rewards.level >= 0 &&
+                (rewards.streakDays ?? 0) >= 0 &&
+                (rewards.gemBalance ?? 0) >= 0 &&
+                (rewards.dailyGoalMinutes == null ||
+                    (rewards.dailyGoalMinutes! > 0 &&
+                        rewards.dailyGoalMinutes! <= 1440)) &&
+                (rewards.dailyQuestBonusXp ?? 0) >= 0 &&
+                (rewards.dailyQuests == null ||
+                    (rewards.dailyQuests!.length <= 30 &&
+                        _unique(rewards.dailyQuests!.map((q) => q.id)) &&
+                        rewards.dailyQuests!.every(
+                          (q) =>
+                              _text(q.title, 160) &&
+                              q.target > 0 &&
+                              q.progress >= 0 &&
+                              q.progress <= q.target,
+                        ))) &&
                 _text(rewards.levelTitle, 160) &&
                 (rewards.nextLevelXp == null ||
                     rewards.nextLevelXp! > rewards.xp) &&

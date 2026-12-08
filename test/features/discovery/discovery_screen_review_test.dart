@@ -5,10 +5,14 @@ import 'package:go_router/go_router.dart';
 import 'package:gr8_app/app/app.dart';
 import 'package:gr8_app/app/bootstrap/dependencies.dart';
 import 'package:gr8_app/features/auth/data/identity_repository.dart';
+import 'package:gr8_app/features/auth/domain/identity.dart';
+import 'package:gr8_app/features/communication/domain/activity.dart';
 import 'package:gr8_app/features/discovery/domain/discovery.dart';
 
 import '../../support/brand_review.dart';
 import '../auth/support/test_identity.dart';
+import '../communication/activity_fixture.dart';
+import '../library/support/review_library_source.dart';
 import 'support/review_source.dart';
 
 const _capture = bool.fromEnvironment('GR8_CAPTURE_DISCOVERY');
@@ -37,6 +41,12 @@ Future<void> _search(WidgetTester tester, String term) async {
   await _tap(tester, find.byKey(const Key('discovery-submit')));
 }
 
+final class _ReviewActivity implements ActivityAccess {
+  @override
+  Future<ActivitySession> authorize(SessionIdentity identity) async =>
+      FixtureActivity(identity);
+}
+
 void main() {
   testWidgets(
     'native discovery navigation, filtering, paging and error states',
@@ -55,6 +65,7 @@ void main() {
           Brightness.light;
       final gateway = TestGateway(DateTime.now());
       final source = ReviewDiscoverySource();
+      final library = ReviewLibrarySource(completeFirstPage: true);
       configureDependencies(
         identity: IdentityRepository(
           gateway: gateway,
@@ -62,6 +73,8 @@ void main() {
           now: () => gateway.now,
         ),
         discovery: source,
+        library: library,
+        activity: _ReviewActivity(),
       );
       await tester.pumpWidget(
         const RepaintBoundary(key: _surface, child: Gr8App()),
@@ -81,7 +94,19 @@ void main() {
       await _tap(tester, find.byKey(const Key('identity-verify')));
       expect(find.text('یادگیری‌ات را ادامه بده.'), findsOneWidget);
       expect(find.byKey(const Key('gr8-bottom-navigation')), findsOneWidget);
-      expect(source.requests.last.mode, DiscoveryMode.browse);
+      expect(source.requests, isEmpty);
+      expect(find.text('مأموریت‌های امروز'), findsOneWidget);
+      expect(find.text('۲۴۰'), findsOneWidget);
+      expect(find.text('ثبت یک یادداشت تازه'), findsOneWidget);
+      expect(find.text('ادامه دوره'), findsWidgets);
+      expect(find.byKey(const Key('home-resume')), findsOneWidget);
+      final bottom = find.byKey(const Key('gr8-bottom-navigation'));
+      for (final label in ['خانه', 'دوره‌ها', 'یادداشت‌ها', 'چالش‌ها', 'من']) {
+        expect(
+          find.descendant(of: bottom, matching: find.text(label)),
+          findsOneWidget,
+        );
+      }
       await _save(tester, '01-home-mobile');
 
       await tester.binding.setSurfaceSize(const Size(1440, 900));
@@ -92,6 +117,23 @@ void main() {
           Brightness.dark;
       await tester.pumpAndSettle();
       await _save(tester, '03-home-desktop-dark');
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      await tester.pumpAndSettle();
+      await _save(tester, '12-home-mobile-dark');
+      await tester.binding.setSurfaceSize(const Size(320, 640));
+      tester.binding.platformDispatcher.textScaleFactorTestValue = 2;
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      tester.binding.platformDispatcher.clearTextScaleFactorTestValue();
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      await tester.pumpAndSettle();
+      await _tap(tester, find.byKey(const Key('home-resume')));
+      expect(library.lessonReads.last, lessonRef);
+      services<GoRouter>().go('/home');
+      await tester.pumpAndSettle();
+      expect(find.text('یادگیری‌ات را ادامه بده.'), findsOneWidget);
+      await tester.binding.setSurfaceSize(const Size(1440, 900));
+      await tester.pumpAndSettle();
 
       services<GoRouter>().go('/search');
       await tester.pumpAndSettle();
@@ -135,7 +177,15 @@ void main() {
       expect(find.text('از یک موضوع شروع کن'), findsOneWidget);
       await _search(tester, 'طراحی');
       expect(source.requests.last.kind, DiscoveryKind.path);
+      expect(find.text('پیش‌نیاز ناتمام'), findsOneWidget);
+      expect(find.text('نیاز به خرید'), findsOneWidget);
       await _save(tester, '06-paths-desktop');
+      await _tap(tester, find.byKey(const ValueKey('path-fixture-path-2')));
+      expect(
+        find.text('ترتیب مراحل این مسیر هنوز از کاتالوگ دریافت نشده است.'),
+        findsOneWidget,
+      );
+      await _tap(tester, find.byKey(const ValueKey('path-fixture-path')));
       await tester.binding.setSurfaceSize(const Size(390, 844));
       await tester.pumpAndSettle();
       await _save(tester, '07-paths-mobile');

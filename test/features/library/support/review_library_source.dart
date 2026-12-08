@@ -49,6 +49,9 @@ LibraryCourseDetail sampleDetail() => LibraryCourseDetail(
 
 /// Synthetic test fixture, never registered by the real application.
 final class ReviewLibrarySource implements LibrarySource {
+  ReviewLibrarySource({this.completeFirstPage = false});
+
+  final bool completeFirstPage;
   final queries = <LibraryQuery>[];
   final courseReads = <CourseRef>[];
   final lessonReads = <LessonRef>[];
@@ -79,6 +82,27 @@ final class ReviewLibrarySource implements LibrarySource {
             subtitle: 'تعریف ارزش برای کاربر',
             access: LibraryAccess.allowed,
             progressPercent: 70,
+          ),
+        ],
+      );
+    }
+    if (completeFirstPage && query.filter == LibraryFilter.all) {
+      return LibraryPageData(
+        courses: const [
+          sampleCourse,
+          LibraryCourse(
+            ref: (courseId: 'home-active', versionId: 'home-active-v1'),
+            title: 'مبانی توسعه نرم‌افزار',
+            subtitle: 'دوره نمونه دوم',
+            access: LibraryAccess.allowed,
+            progressPercent: 25,
+          ),
+          LibraryCourse(
+            ref: (courseId: 'home-completed', versionId: 'home-completed-v1'),
+            title: 'تفکر طراحی',
+            subtitle: 'دوره نمونه تکمیل‌شده',
+            access: LibraryAccess.allowed,
+            progressPercent: 100,
           ),
         ],
       );

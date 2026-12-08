@@ -155,13 +155,41 @@ final class DiscoveryBloc extends Cubit<DiscoveryState> {
               item.title.trim().isEmpty ||
               (item.reference != null && item.reference!.trim().isEmpty) ||
               (item.durationMinutes ?? 0) < 0 ||
-              (item.lessonCount ?? 0) < 0,
+              (item.lessonCount ?? 0) < 0 ||
+              !_validPath(item),
         )) {
       throw const DiscoveryFailure(DiscoveryError.invalidResponse);
     }
     return List.unmodifiable(
       {for (final item in result.entries) item.id: item}.values,
     );
+  }
+
+  bool _validPath(DiscoveryEntry entry) {
+    final path = entry.path;
+    if (path == null) return true;
+    if (entry.kind != DiscoveryKind.path || path.stages.length > 200) {
+      return false;
+    }
+    bool percent(int? value) => value == null || (value >= 0 && value <= 100);
+    bool id(String value) =>
+        value.isNotEmpty && value.length <= 160 && value.trim() == value;
+    final ids = <String>{};
+    final count = path.completedStages;
+    return percent(path.progressPercent) &&
+        (count == null || (count >= 0 && count <= path.stages.length)) &&
+        path.stages.every(
+          (stage) =>
+              id(stage.id) &&
+              ids.add(stage.id) &&
+              id(stage.courseId) &&
+              (stage.courseReference == null || id(stage.courseReference!)) &&
+              stage.title.trim().isNotEmpty &&
+              stage.label.trim().isNotEmpty &&
+              percent(stage.progressPercent) &&
+              (stage.lessonCount ?? 0) >= 0,
+        ) &&
+        (path.nextStageId == null || ids.contains(path.nextStageId));
   }
 
   void _pageFailed(DiscoveryState previous, DiscoveryError error) => emit(

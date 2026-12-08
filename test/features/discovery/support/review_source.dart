@@ -59,14 +59,42 @@ final class ReviewDiscoverySource implements DiscoverySource {
     }
     if (query.kind == DiscoveryKind.path) {
       return DiscoveryPageData(
-        entries: const [
+        entries: [
           DiscoveryEntry(
             id: 'fixture-path',
             kind: DiscoveryKind.path,
             title: 'مسیر طراحی محصول',
             summary: 'از شناخت مسئله تا طراحی تجربه کاربری',
+            path: DiscoveryPathOutline(
+              progressPercent: 35,
+              completedStages: 0,
+              nextStageId: 'stage-1',
+              stages: const [
+                DiscoveryPathStage(
+                  id: 'stage-1',
+                  courseId: 'fixture-4',
+                  courseReference: 'fixture-4',
+                  title: 'مهارت‌های حل مسئله',
+                  label: 'سطح ۱ · مقدماتی',
+                  lessonCount: 6,
+                  progressPercent: 70,
+                  hasFinancialAccess: true,
+                  prerequisitesMet: true,
+                ),
+                DiscoveryPathStage(
+                  id: 'stage-2',
+                  courseId: 'fixture-next-stage',
+                  title: 'طراحی تجربه پیشرفته',
+                  label: 'سطح ۲ · پیشرفته',
+                  lessonCount: 4,
+                  progressPercent: 0,
+                  hasFinancialAccess: false,
+                  prerequisitesMet: false,
+                ),
+              ],
+            ),
           ),
-          DiscoveryEntry(
+          const DiscoveryEntry(
             id: 'fixture-path-2',
             kind: DiscoveryKind.path,
             title: 'مسیر توسعه نرم‌افزار',

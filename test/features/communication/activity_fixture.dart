@@ -73,6 +73,33 @@ final class FixtureActivity implements ActivityAccess, ActivitySession {
         level: 2,
         levelTitle: 'یادگیرنده فعال',
         nextLevelXp: 400,
+        streakDays: 6,
+        gemBalance: 50,
+        dailyGoalMinutes: 20,
+        dailyQuestBonusXp: 20,
+        dailyQuests: const [
+          (
+            id: 'quest-practice',
+            title: 'تمرین امروز',
+            kind: DailyQuestKind.practice,
+            progress: 5,
+            target: 20,
+          ),
+          (
+            id: 'quest-lesson',
+            title: 'تکمیل یک درس جدید',
+            kind: DailyQuestKind.lesson,
+            progress: 0,
+            target: 1,
+          ),
+          (
+            id: 'quest-note',
+            title: 'ثبت یک یادداشت تازه',
+            kind: DailyQuestKind.note,
+            progress: 0,
+            target: 1,
+          ),
+        ],
         achievements: const [
           (
             id: 'a1',
