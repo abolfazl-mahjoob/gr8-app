@@ -118,7 +118,12 @@ class _LucidePainter extends CustomPainter {
           Path()
             ..moveTo(5, 10)
             ..lineTo(5, 12)
-            ..arcTo(const Rect.fromLTWH(5, 5, 14, 14), 3.14159265, -3.14159265, false)
+            ..arcTo(
+              const Rect.fromLTWH(5, 5, 14, 14),
+              3.14159265,
+              -3.14159265,
+              false,
+            )
             ..lineTo(19, 10),
           paint,
         );

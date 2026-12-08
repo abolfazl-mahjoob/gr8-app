@@ -103,7 +103,10 @@ final class FixtureRoom implements LiveAccess, LiveSession {
   }
 
   @override
-  Future<LiveSnapshot> perform(LiveCommand command) async {
+  Future<LiveSnapshot> perform(
+    LiveCommand command, {
+    required int expectedRevision,
+  }) async {
     commands.add(command);
     if (command.kind == LiveCommandKind.hand) hand = command.enabled;
     if (command.kind == LiveCommandKind.audioOnly) audioOnly = command.enabled;

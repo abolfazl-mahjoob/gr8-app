@@ -13,11 +13,19 @@ import 'live_bloc.dart';
 typedef LiveTrackBuilder =
     Widget Function(BuildContext context, LiveSession session, String track);
 
+typedef LiveDevicePanelBuilder =
+    Widget Function(BuildContext context, LiveSession session);
+
 final class LiveClient {
-  const LiveClient({required this.access, required this.trackBuilder});
+  const LiveClient({
+    required this.access,
+    required this.trackBuilder,
+    this.devicePanelBuilder,
+  });
 
   final LiveAccess access;
   final LiveTrackBuilder trackBuilder;
+  final LiveDevicePanelBuilder? devicePanelBuilder;
 }
 
 class LivePage extends StatefulWidget {
@@ -48,6 +56,7 @@ class _LivePageState extends State<LivePage> with WidgetsBindingObserver {
   final _note = TextEditingController();
   int _tab = 0;
   Timer? _clock;
+  bool _devices = false;
 
   @override
   void initState() {
@@ -99,6 +108,7 @@ class _LivePageState extends State<LivePage> with WidgetsBindingObserver {
       if (state.stage == LiveStage.blocked || state.stage == LiveStage.ended) {
         _message.clear();
         _note.clear();
+        _devices = false;
       } else if (state.snapshot?.canNote != true) {
         _note.clear();
       }
@@ -132,8 +142,22 @@ class _LivePageState extends State<LivePage> with WidgetsBindingObserver {
                     ? Row(
                         children: [
                           if (panel)
-                            SizedBox(width: 300, child: _panel(snapshot, state)),
-                          Expanded(child: _stage(snapshot)),
+                            SizedBox(
+                              width: 300,
+                              child: Column(
+                                children: [
+                                  if (_hasInstructorInset(snapshot))
+                                    SizedBox(
+                                      height: 140,
+                                      child: _instructorInset(snapshot),
+                                    ),
+                                  Expanded(child: _panel(snapshot, state)),
+                                ],
+                              ),
+                            ),
+                          Expanded(
+                            child: _stage(snapshot, separateInset: panel),
+                          ),
                         ],
                       )
                     : Column(
@@ -147,6 +171,8 @@ class _LivePageState extends State<LivePage> with WidgetsBindingObserver {
                         ],
                       ),
               ),
+              if (_devices && _bloc.deviceSession != null)
+                _devicePanel(),
               _controls(snapshot, state),
             ],
           );
@@ -215,6 +241,16 @@ class _LivePageState extends State<LivePage> with WidgetsBindingObserver {
                 MaterialLocalizations.of(context).formatFullDate(scheduled.toLocal()),
                 textAlign: TextAlign.center,
               ),
+            if (widget.client.devicePanelBuilder != null &&
+                value.phase == LivePhase.ready &&
+                _bloc.deviceSession != null) ...[
+              OutlinedButton.icon(
+                onPressed: busy ? null : () => setState(() => _devices = !_devices),
+                icon: const Gr8Icon(Gr8Glyph.settings2),
+                label: const Text('آزمایش دوربین و صدا'),
+              ),
+              if (_devices) _devicePanel(),
+            ],
             if (value.phase == LivePhase.waiting)
               OutlinedButton(
                 onPressed: busy ? null : () => unawaited(_bloc.refresh()),
@@ -223,7 +259,12 @@ class _LivePageState extends State<LivePage> with WidgetsBindingObserver {
             else
               FilledButton(
                 key: const Key('live-join'),
-                onPressed: busy ? null : () => unawaited(_bloc.join()),
+                onPressed: busy
+                    ? null
+                    : () {
+                        setState(() => _devices = false);
+                        unawaited(_bloc.join());
+                      },
                 child: const Text('ورود به کلاس'),
               ),
             TextButton(
@@ -281,7 +322,36 @@ class _LivePageState extends State<LivePage> with WidgetsBindingObserver {
     return '$hours:$minutes:$remainder';
   }
 
-  Widget _stage(LiveSnapshot value) {
+  Widget _devicePanel() {
+    final session = _bloc.deviceSession;
+    final builder = widget.client.devicePanelBuilder;
+    if (session == null || builder == null) return const SizedBox.shrink();
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxHeight: 160),
+      child: SingleChildScrollView(child: builder(context, session)),
+    );
+  }
+
+  bool _hasInstructorInset(LiveSnapshot value) =>
+      _bloc.session != null &&
+      !value.audioOnly &&
+      value.primaryTrack != null &&
+      value.instructorTrack != null &&
+      value.primaryTrack != value.instructorTrack;
+
+  Widget _instructorInset(LiveSnapshot value) => Padding(
+    padding: const EdgeInsets.all(8),
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(8),
+      child: widget.client.trackBuilder(
+        context,
+        _bloc.session!,
+        value.instructorTrack!,
+      ),
+    ),
+  );
+
+  Widget _stage(LiveSnapshot value, {bool separateInset = false}) {
     final source = _bloc.session;
     final track = value.primaryTrack ?? value.instructorTrack;
     return Padding(
@@ -309,10 +379,7 @@ class _LivePageState extends State<LivePage> with WidgetsBindingObserver {
                     style: const TextStyle(color: Colors.white70),
                   ),
                 ),
-              if (source != null &&
-                  !value.audioOnly &&
-                  value.instructorTrack != null &&
-                  value.instructorTrack != track)
+              if (!separateInset && _hasInstructorInset(value))
                 PositionedDirectional(
                   top: 8,
                   end: 8,
@@ -322,7 +389,7 @@ class _LivePageState extends State<LivePage> with WidgetsBindingObserver {
                     borderRadius: BorderRadius.circular(8),
                     child: widget.client.trackBuilder(
                       context,
-                      source,
+                      source!,
                       value.instructorTrack!,
                     ),
                   ),
@@ -572,6 +639,14 @@ class _LivePageState extends State<LivePage> with WidgetsBindingObserver {
                               ? Theme.of(context).colorScheme.primary
                               : null,
                         ),
+                      ),
+                    if (widget.client.devicePanelBuilder != null)
+                      IconButton(
+                        tooltip: 'تنظیمات دستگاه',
+                        onPressed: active
+                            ? () => setState(() => _devices = !_devices)
+                            : null,
+                        icon: const Gr8Icon(Gr8Glyph.settings2),
                       ),
                     IconButton(
                       tooltip: widget.focused

@@ -17,6 +17,8 @@ identity, receive-only instructor screen share, signaling, token expiry and
 renewal, moderation, reconnect, secure note/poll operations and disposal.
 It must never grant screen share or recording capabilities to the learner.
 
+The device setup panel is capability-gated and supplied by the approved
+adapter. The candidate does not fabricate a preview or a device list.
 Actual device preview and output selection, native LiveKit transport and
 dependency lock, native permissions and track rendering, device-specific accessibility/focus, real chat/poll/notes, SDK integration,
 recording policy and installed acceptance remain required. Removing recording

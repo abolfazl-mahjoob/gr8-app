@@ -87,6 +87,8 @@ final class LiveSnapshot {
 /// An approved SDK adapter must own room membership, identity binding,
 /// native permission checks, token renewal, revocation and track lifecycle.
 /// Opening authorizes metadata only; joining must begin muted and camera off.
+/// Commands must validate expected revision, including poll scope; explicit
+/// device preview must stop before joining and on invalidation or disposal.
 /// No learner screen share, recording, replay or arbitrary publish operation.
 abstract interface class LiveSession {
   LessonRef get lesson;
@@ -96,7 +98,10 @@ abstract interface class LiveSession {
   Stream<void> get invalidations;
   Future<LiveSnapshot> read();
   Future<LiveSnapshot> joinMuted();
-  Future<LiveSnapshot> perform(LiveCommand command);
+  Future<LiveSnapshot> perform(
+    LiveCommand command, {
+    required int expectedRevision,
+  });
   Future<void> close();
 }
 

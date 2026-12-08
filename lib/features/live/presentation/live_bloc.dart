@@ -39,6 +39,13 @@ final class LiveBloc extends Cubit<LiveState> {
   LiveSession? get session =>
       state.snapshot?.phase == LivePhase.connected ? _session : null;
 
+  LiveSession? get deviceSession =>
+      _valid &&
+          (state.snapshot?.phase == LivePhase.ready ||
+              state.snapshot?.phase == LivePhase.connected)
+      ? _session
+      : null;
+
   bool get _valid => !_terminal && !isClosed;
 
   Future<void> start() async {
@@ -220,7 +227,7 @@ final class LiveBloc extends Cubit<LiveState> {
             value.poll!.options.any((o) => o.id == command.value),
     };
     if (!allowed) return;
-    await _run(() => source.perform(command));
+    await _run(() => source.perform(command, expectedRevision: value.revision));
   }
 
   Future<void> _run(Future<LiveSnapshot> Function() action) async {
