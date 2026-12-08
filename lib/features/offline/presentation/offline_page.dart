@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/router/learner_destinations.dart';
 import '../../../design_system/components/gr8_icon.dart';
 import '../../../design_system/layouts/gr8_workspace.dart';
+import '../../gamification/presentation/game_components.dart';
 import '../../library/domain/library.dart';
 import '../data/offline_downloads.dart';
 import '../domain/offline.dart';
@@ -26,47 +27,57 @@ class OfflinePage extends StatelessWidget {
         final bloc = context.read<OfflineBloc>();
         final entries = state.downloads.where(
           (entry) => lesson == null || entry.package.binding.lesson == lesson,
-        );
+        ).toList();
+        final visible = entries.where(state.matches);
+        final readyCount = entries.where(state.ready).length;
         return Gr8Workspace(
           title: 'دانلودها',
           destinations: learnerDestinations(context, '/downloads'),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                'دانلودهای امن',
-                style: Theme.of(context).textTheme.headlineSmall,
+              Row(
+                children: [
+                  const GameBadge(Gr8Glyph.download),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'دانلودهای امن',
+                          style: Theme.of(context).textTheme.headlineSmall,
+                        ),
+                        Text('یادگیری بدون اینترنت', style: gameMuted(context)),
+                      ],
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 8),
               const Text(
                 'ویدیوهای دانلودشده فقط با مجوز معتبر همین دستگاه قابل پخش هستند.',
               ),
               const SizedBox(height: 16),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        'فضای دانلود: ${_size(state.used)} از ${_size(downloads.store.quotaBytes)}',
-                      ),
-                      const SizedBox(height: 8),
-                      LinearProgressIndicator(
-                        value: (state.used / downloads.store.quotaBytes)
-                            .clamp(0, 1)
-                            .toDouble(),
-                      ),
-                    ],
-                  ),
-                ),
+              _StorageCard(
+                used: state.used,
+                quota: downloads.store.quotaBytes,
+                ready: readyCount,
               ),
+              if (state.available && state.trustedTime == null && !state.busy) ...[
+                const SizedBox(height: 8),
+                const Text('زمان معتبر دستگاه در دسترس نیست؛ پخش آفلاین تا بررسی مجدد غیرفعال است.'),
+                OutlinedButton(
+                  onPressed: bloc.refreshTrustedTime,
+                  child: const Text('بررسی زمان دستگاه'),
+                ),
+              ],
               if (state.busy) const LinearProgressIndicator(),
               if (state.problem != null) ...[
                 const SizedBox(height: 12),
                 Text(_error(state.problem!)),
                 OutlinedButton(
-                  onPressed: state.busy ? null : bloc.load,
+                  onPressed: state.busy || !state.available ? null : bloc.load,
                   child: const Text('تلاش دوباره'),
                 ),
               ],
@@ -77,15 +88,25 @@ class OfflinePage extends StatelessWidget {
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
                 for (final option in state.options)
-                  Card(
-                    child: ListTile(
-                      title: Text(option.label),
-                      subtitle: Text(_size(option.bytes)),
-                      trailing: FilledButton(
-                        onPressed: state.busy
-                            ? null
-                            : () => unawaited(bloc.enqueue(option.id)),
-                        child: const Text('دانلود'),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: GameCard(
+                      child: Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 12,
+                        runSpacing: 8,
+                        children: [
+                          Text(option.label, style: Theme.of(context).textTheme.titleMedium),
+                          Text(_size(option.bytes)),
+                          FilledButton.icon(
+                            onPressed: state.busy || !state.available
+                                ? null
+                                : () => unawaited(bloc.enqueue(option.id)),
+                            icon: const Gr8Icon(Gr8Glyph.download, size: 18),
+                            label: const Text('دانلود'),
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -95,15 +116,41 @@ class OfflinePage extends StatelessWidget {
                 'محتوای ذخیره‌شده',
                 style: Theme.of(context).textTheme.titleLarge,
               ),
-              if (!state.busy && entries.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 24),
-                  child: Text('هنوز محتوایی برای پخش آفلاین ذخیره نشده است.'),
+              const SizedBox(height: 8),
+              if (entries.isNotEmpty)
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    for (final filter in DownloadFilter.values)
+                      ChoiceChip(
+                        label: Text(switch (filter) {
+                          DownloadFilter.all => 'همه',
+                          DownloadFilter.ready => 'آماده پخش',
+                          DownloadFilter.active => 'در حال دانلود',
+                          DownloadFilter.attention => 'نیاز به بررسی',
+                        }),
+                        selected: state.filter == filter,
+                        onSelected: (_) => bloc.selectFilter(filter),
+                      ),
+                  ],
                 ),
-              for (final entry in entries)
+              if (!state.busy && visible.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 24),
+                  child: Text(
+                    entries.isEmpty
+                        ? 'هنوز محتوایی برای پخش آفلاین ذخیره نشده است.'
+                        : 'دانلودی در این وضعیت وجود ندارد.',
+                  ),
+                ),
+              for (final entry in visible)
                 _DownloadCard(
                   entry: entry,
-                  busy: state.busy,
+                  busy: state.busy || !state.available,
+                  leaseValid: state.validLease(entry),
+                  clockKnown: state.trustedTime != null,
+                  trustedTime: state.trustedTime,
                   onPlay: () => context.push<void>(
                     '/offline-player',
                     extra: entry.package.binding,
@@ -144,9 +191,73 @@ class OfflinePage extends StatelessWidget {
   );
 }
 
-String _size(int bytes) => bytes >= 1024 * 1024 * 1024
-    ? '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(1)} GB'
-    : '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+String _size(int bytes) {
+  if (bytes >= 1024 * 1024 * 1024) {
+    return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(1)} GB';
+  }
+  if (bytes >= 1024 * 1024) {
+    return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+  }
+  if (bytes >= 1024) {
+    return '${(bytes / 1024).toStringAsFixed(1)} KB';
+  }
+  return '$bytes B';
+}
+
+class _StorageCard extends StatelessWidget {
+  const _StorageCard({required this.used, required this.quota, required this.ready});
+  final int? used;
+  final int quota;
+  final int ready;
+
+  @override
+  Widget build(BuildContext context) {
+    final occupied = used;
+    return GameCard(
+      radius: 20,
+      padding: 16,
+      color: Theme.of(context).colorScheme.primaryContainer,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const GameBadge(Gr8Glyph.shieldCheck),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'فضای اختصاص‌یافته به دانلود',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            occupied == null
+                ? 'در انتظار بررسی فضای ذخیره‌سازی'
+                : '${_size(occupied)} از ${_size(quota)}',
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          const SizedBox(height: 8),
+          if (occupied != null) ...[
+            LinearProgressIndicator(
+              value: (occupied / quota).clamp(0, 1).toDouble(),
+              semanticsLabel: 'سهمیه دانلود',
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'فضای باقی‌مانده از سهمیه: ${_size((quota - occupied).clamp(0, quota).toInt())}',
+              style: gameMuted(context),
+            ),
+          ],
+          const SizedBox(height: 8),
+          Text('${gameNumber(ready)} درس آماده پخش', style: gameMuted(context)),
+        ],
+      ),
+    );
+  }
+}
 
 String _error(OfflineProblem problem) => switch (problem) {
   OfflineProblem.denied => 'مجوز دانلود یا پخش معتبر نیست.',
@@ -161,6 +272,9 @@ class _DownloadCard extends StatelessWidget {
   const _DownloadCard({
     required this.entry,
     required this.busy,
+    required this.leaseValid,
+    required this.clockKnown,
+    required this.trustedTime,
     required this.onPlay,
     required this.onPause,
     required this.onResume,
@@ -170,6 +284,9 @@ class _DownloadCard extends StatelessWidget {
 
   final DownloadState entry;
   final bool busy;
+  final bool leaseValid;
+  final bool clockKnown;
+  final DateTime? trustedTime;
   final VoidCallback onPlay;
   final VoidCallback onPause;
   final VoidCallback onResume;
@@ -178,17 +295,23 @@ class _DownloadCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final expired = !DateTime.now().isBefore(entry.package.expiresAt);
     final stage = entry.stage;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
+    final now = trustedTime;
+    final remaining = now == null ? null : entry.package.expiresAt.difference(now);
+    final percent = (100 * entry.received / entry.package.totalBytes).clamp(0, 100).floor();
+    return Padding(
+      padding: const EdgeInsets.only(top: 9),
+      child: GameCard(
+        radius: 17,
+        padding: 14,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
               children: [
-                const Gr8Icon(Gr8Glyph.shieldCheck, size: 24),
+                GameBadge(
+                  leaseValid ? Gr8Glyph.video : Gr8Glyph.lock,
+                ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -196,12 +319,18 @@ class _DownloadCard extends StatelessWidget {
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                 ),
-                Text(entry.package.qualityLabel),
               ],
             ),
             const SizedBox(height: 8),
-            Text(
-              '${_size(entry.received)} / ${_size(entry.package.totalBytes)}',
+            Wrap(
+              spacing: 12,
+              runSpacing: 4,
+              alignment: WrapAlignment.spaceBetween,
+              children: [
+                Text(entry.package.qualityLabel),
+                Text('${gameNumber(percent)}٪'),
+                Text('${_size(entry.received)} / ${_size(entry.package.totalBytes)}'),
+              ],
             ),
             const SizedBox(height: 8),
             LinearProgressIndicator(
@@ -211,8 +340,10 @@ class _DownloadCard extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              expired
-                  ? 'مجوز منقضی شده'
+              !clockKnown
+                  ? 'اعتبار مجوز در انتظار بررسی'
+                  : !leaseValid
+                  ? 'مجوز معتبر نیست'
                   : switch (stage) {
                       DownloadStage.queued => 'در صف',
                       DownloadStage.downloading => 'در حال دانلود',
@@ -221,12 +352,19 @@ class _DownloadCard extends StatelessWidget {
                       DownloadStage.failed => 'ناموفق',
                     },
             ),
+            if (leaseValid && remaining != null)
+              Text(
+                remaining.inMinutes < 1
+                    ? 'کمتر از یک دقیقه تا انقضا'
+                    : '${gameNumber(remaining.inMinutes ~/ 60)} ساعت و ${gameNumber(remaining.inMinutes % 60)} دقیقه اعتبار',
+                style: gameMuted(context),
+              ),
             if (entry.problem != null) Text(_error(entry.problem!)),
             Wrap(
               spacing: 8,
               runSpacing: 8,
               children: [
-                if (stage == DownloadStage.complete && !expired)
+                if (stage == DownloadStage.complete && leaseValid)
                   FilledButton(
                     onPressed: busy ? null : onPlay,
                     child: const Text('پخش آفلاین'),
@@ -234,7 +372,7 @@ class _DownloadCard extends StatelessWidget {
                 if (stage == DownloadStage.downloading ||
                     stage == DownloadStage.queued)
                   OutlinedButton(onPressed: onPause, child: const Text('توقف')),
-                if (!expired &&
+                if (leaseValid &&
                     (stage == DownloadStage.paused ||
                         stage == DownloadStage.failed))
                   OutlinedButton(
