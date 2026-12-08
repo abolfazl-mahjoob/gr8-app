@@ -20,6 +20,9 @@ final class OfflineStore {
   final _active = <String>{};
   int? _usedBytes;
 
+  /// Last known committed on-disk usage; null until successfully scanned.
+  int? get cachedUsage => _usedBytes;
+
   String _hash(String value) => sha256.convert(utf8.encode(value)).toString();
 
   String slot(OfflineBinding binding) => _hash(
@@ -29,6 +32,7 @@ final class OfflineStore {
       binding.lesson.course.courseId,
       binding.lesson.course.versionId,
       binding.lesson.lessonId,
+      binding.asset,
       binding.generation,
       binding.rendition,
     ]),
@@ -37,16 +41,18 @@ final class OfflineStore {
   String _join(String parent, String name) =>
       '$parent${Platform.pathSeparator}$name';
 
-  Future<void> _directory(Directory directory) async {
+  Future<bool> _directory(Directory directory, {bool create = true}) async {
     final type = await FileSystemEntity.type(
       directory.path,
       followLinks: false,
     );
     if (type == FileSystemEntityType.notFound) {
+      if (!create) return false;
       await directory.create(recursive: true);
     } else if (type != FileSystemEntityType.directory) {
       throw const OfflineFailure(OfflineProblem.corrupt);
     }
+    return true;
   }
 
   Future<File> _file(OfflineBinding binding, OfflineObject object) async {
@@ -54,6 +60,18 @@ final class OfflineStore {
     final directory = Directory(_join(root.path, slot(binding)));
     await _directory(directory);
     return File(_join(directory.path, _hash(object.name)));
+  }
+
+  // A read/verification never creates a directory, especially after logout.
+  Future<File?> _existingFile(
+    OfflineBinding binding,
+    OfflineObject object,
+  ) async {
+    if (!await _directory(root, create: false)) return null;
+    final directory = Directory(_join(root.path, slot(binding)));
+    if (!await _directory(directory, create: false)) return null;
+    final file = File(_join(directory.path, _hash(object.name)));
+    return await _regular(file) ? file : null;
   }
 
   Future<bool> _regular(File file) async {
@@ -89,25 +107,50 @@ final class OfflineStore {
     return total;
   }
 
-  Future<Uint8List?> read(OfflineBinding binding, OfflineObject object) async {
-    final file = await _file(binding, object);
-    if (!await _regular(file)) return null;
-    if (await file.length() != object.bytes) {
+  Stream<List<int>> _boundedChunks(File file, int expected) async* {
+    if (await file.length() != expected) {
       throw const OfflineFailure(OfflineProblem.corrupt);
     }
-    final result = BytesBuilder();
+    var received = 0;
     await for (final chunk in file.openRead()) {
-      if (chunk.length > object.bytes - result.length) {
+      if (chunk.length > expected - received) {
         throw const OfflineFailure(OfflineProblem.corrupt);
       }
+      received += chunk.length;
+      yield chunk;
+    }
+    if (received != expected) {
+      throw const OfflineFailure(OfflineProblem.corrupt);
+    }
+  }
+
+  Future<Uint8List?> read(OfflineBinding binding, OfflineObject object) async {
+    final file = await _existingFile(binding, object);
+    if (file == null) return null;
+    final result = BytesBuilder();
+    await for (final chunk in _boundedChunks(file, object.bytes)) {
       result.add(chunk);
     }
     final bytes = result.takeBytes();
-    if (bytes.length != object.bytes ||
-        sha256.convert(bytes).toString() != object.digest) {
+    if (sha256.convert(bytes).toString() != object.digest) {
       throw const OfflineFailure(OfflineProblem.corrupt);
     }
     return bytes;
+  }
+
+  // Restore, resume and admission hash streamed ciphertext rather than
+  // allocating a full segment merely to count verified stored objects.
+  Future<bool> _verifyObject(
+    OfflineBinding binding,
+    OfflineObject object,
+  ) async {
+    final file = await _existingFile(binding, object);
+    if (file == null) return false;
+    final digest = await sha256.bind(_boundedChunks(file, object.bytes)).first;
+    if (digest.toString() != object.digest) {
+      throw const OfflineFailure(OfflineProblem.corrupt);
+    }
+    return true;
   }
 
   Future<Set<String>> verifiedObjects(
@@ -117,15 +160,15 @@ final class OfflineStore {
     final verified = <String>{};
     for (final object in package.objects) {
       try {
-        if (await read(package.binding, object) != null) {
+        if (await _verifyObject(package.binding, object)) {
           verified.add(object.name);
         }
       } on OfflineFailure catch (failure) {
         if (!repair || failure.problem != OfflineProblem.corrupt) rethrow;
         // A retry under a newly verified inventory may replace corrupted
         // regular files. Never follow or delete an unexpected link.
-        final file = await _file(package.binding, object);
-        if (await _regular(file)) {
+        final file = await _existingFile(package.binding, object);
+        if (file != null) {
           await file.delete();
           _usedBytes = null;
         }
@@ -160,7 +203,7 @@ final class OfflineStore {
     void Function()? detach;
     try {
       final file = await _file(package.binding, object);
-      if (await read(package.binding, object) != null) return;
+      if (await _verifyObject(package.binding, object)) return;
       temporary = File('${file.path}.part');
       if (await _regular(temporary)) await temporary.delete();
       final int used = await usage();
@@ -201,7 +244,7 @@ final class OfflineStore {
       }
       cancellation.check();
       await temporary.rename(file.path);
-      _usedBytes = (_usedBytes ?? 0) + object.bytes;
+      if (_usedBytes != null) _usedBytes = _usedBytes! + object.bytes;
       temporary = null;
     } finally {
       try {

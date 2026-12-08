@@ -25,7 +25,7 @@ final class StoredPlaybackAccess implements OfflinePlaybackAccess {
 
   @override
   Future<OfflineVideoSession> authorizeOffline(LessonRef lesson) async {
-    if (lesson != binding.lesson) {
+    if (!validOfflineBinding(binding) || lesson != binding.lesson) {
       throw const PlaybackFailure(PlaybackProblem.denied);
     }
     _StoredPlaybackSource? source;
@@ -115,6 +115,7 @@ final class _StoredPlaybackSource implements OfflineAuthorizedPlaybackSource {
         throw const OfflineFailure(OfflineProblem.expired);
       }
       if (fresh.entry != entryName ||
+          fresh.renditionManifest != renditionManifest ||
           fresh.watermark != watermark ||
           fresh.objects.length != _objects.length ||
           fresh.objects.any((object) {

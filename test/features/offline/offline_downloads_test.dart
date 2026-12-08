@@ -184,6 +184,7 @@ void main() {
       account: offlineBinding.account,
       device: 'different-device',
       lesson: offlineLesson,
+      asset: offlineBinding.asset,
       generation: offlineBinding.generation,
       rendition: offlineBinding.rendition,
     );

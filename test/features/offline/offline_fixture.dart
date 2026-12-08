@@ -15,6 +15,7 @@ const offlineBinding = (
   account: 'fixture-account',
   device: 'fixture-device',
   lesson: offlineLesson,
+  asset: 'fixture-asset',
   generation: 'generation',
   rendition: 'low',
 );
