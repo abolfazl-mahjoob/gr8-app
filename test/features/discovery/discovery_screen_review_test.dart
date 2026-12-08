@@ -65,6 +65,7 @@ void main() {
           Brightness.light;
       final gateway = TestGateway(DateTime.now());
       final source = ReviewDiscoverySource();
+      final library = ReviewLibrarySource(completeFirstPage: true);
       configureDependencies(
         identity: IdentityRepository(
           gateway: gateway,
@@ -72,7 +73,7 @@ void main() {
           now: () => gateway.now,
         ),
         discovery: source,
-        library: ReviewLibrarySource(),
+        library: library,
         activity: _ReviewActivity(),
       );
       await tester.pumpWidget(
@@ -113,6 +114,23 @@ void main() {
           Brightness.dark;
       await tester.pumpAndSettle();
       await _save(tester, '03-home-desktop-dark');
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      await tester.pumpAndSettle();
+      await _save(tester, '12-home-mobile-dark');
+      await tester.binding.setSurfaceSize(const Size(320, 640));
+      tester.binding.platformDispatcher.textScaleFactorTestValue = 2;
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      tester.binding.platformDispatcher.clearTextScaleFactorTestValue();
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      await tester.pumpAndSettle();
+      await _tap(tester, find.byKey(const Key('home-resume')));
+      expect(library.lessonReads.last, lessonRef);
+      services<GoRouter>().go('/home');
+      await tester.pumpAndSettle();
+      expect(find.text('یادگیری‌ات را ادامه بده.'), findsOneWidget);
+      await tester.binding.setSurfaceSize(const Size(1440, 900));
+      await tester.pumpAndSettle();
 
       services<GoRouter>().go('/search');
       await tester.pumpAndSettle();

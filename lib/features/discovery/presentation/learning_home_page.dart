@@ -405,16 +405,16 @@ class _RewardHud extends StatelessWidget {
         child: _Card(
           padding: 8,
           child: Wrap(
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Gr8Icon(
-              Gr8Glyph.gem,
-              color: Theme.of(context).colorScheme.primary,
-            ),
-            const SizedBox(width: 4),
-            Text(_fa(rewards?.gemBalance)),
-          ],
-        ),
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 4,
+            children: [
+              Gr8Icon(
+                Gr8Glyph.gem,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+              Text(_fa(rewards?.gemBalance)),
+            ],
+          ),
         ),
       ),
     ],
@@ -537,6 +537,8 @@ class _MissionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final quests = rewards?.dailyQuests;
+    final goal = rewards?.dailyGoalMinutes;
+    final bonus = rewards?.dailyQuestBonusXp;
     final done = quests?.where((quest) => quest.progress == quest.target).length;
     final colors = Theme.of(context).colorScheme;
     return _Card(
@@ -567,8 +569,8 @@ class _MissionCard extends StatelessWidget {
               spacing: 8,
               children: [
                 Text(_fa(done) + ' از ' + _fa(quests.length) + ' مأموریت'),
-                if (rewards?.dailyQuestBonusXp != null)
-                  Text(_fa(rewards!.dailyQuestBonusXp) + ' XP پاداش تکمیل همه',
+                if (bonus != null)
+                  Text(_fa(bonus) + ' XP پاداش تکمیل همه',
                     style: TextStyle(color: colors.primary)),
               ],
             ),
@@ -606,9 +608,9 @@ class _MissionCard extends StatelessWidget {
               ),
             ],
           ],
-          if (rewards?.dailyGoalMinutes != null) ...[
+          if (goal != null) ...[
             const SizedBox(height: 10),
-            Text('هدف روزانه انتخابی: ' + _fa(rewards!.dailyGoalMinutes) + ' دقیقه.', style: _muted(context)),
+            Text('هدف روزانه انتخابی: ' + _fa(goal) + ' دقیقه.', style: _muted(context)),
           ],
         ],
       ),

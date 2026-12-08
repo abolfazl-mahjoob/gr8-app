@@ -504,7 +504,8 @@ class _PathResultsState extends State<_PathResults> {
     final selected = matches.isEmpty ? widget.entries.first : matches.first;
     final path = selected.path;
     final theme = Theme.of(context);
-    final next = path?.stages.where((stage) => stage.id == path.nextStageId);
+    final nextId = path?.nextStageId;
+    final next = path?.stages.where((stage) => stage.id == nextId);
     final nextStage = next == null || next.isEmpty ? null : next.first;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -538,8 +539,8 @@ class _PathResultsState extends State<_PathResults> {
                   const SizedBox(height: 5),
                   LinearProgressIndicator(value: progress / 100),
                 ],
-                if (path?.completedStages case final completed?)
-                  Text(completed.toString() + ' از ' + path!.stages.length.toString() + ' دوره'),
+                if (path != null && path.completedStages != null)
+                  Text(path.completedStages.toString() + ' از ' + path.stages.length.toString() + ' دوره'),
                 if (nextStage != null) ...[
                   const SizedBox(height: 12),
                   Text('ایستگاه بعدی', style: theme.textTheme.bodySmall),
