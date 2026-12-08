@@ -201,8 +201,9 @@ class _WorkspaceState extends State<_Workspace> with WidgetsBindingObserver {
 
   Future<void> _retryLearning() async {
     final previous = _learning;
-    if (previous == null || previous.state.stage != LearningStage.blocked)
+    if (previous == null || previous.state.stage != LearningStage.blocked) {
       return;
+    }
     _learning = null;
     await _learningStates?.cancel();
     await previous.close();
@@ -241,6 +242,7 @@ class _WorkspaceState extends State<_Workspace> with WidgetsBindingObserver {
       return;
     }
     if (_selected?.ref == lesson.ref) return;
+    _learning?.reopenLesson(lesson.ref);
     _sync();
     setState(() {
       _selected = lesson;
@@ -781,6 +783,8 @@ class _LearningSummary extends StatelessWidget {
                   child: const Text('پذیرش موقعیت سرور'),
                 ),
               ],
+              if (state.suspended.isNotEmpty)
+                const Text('برای همگام‌سازی دوباره، درس را مجدداً باز کنید.'),
               OutlinedButton.icon(
                 onPressed: state.syncing ? null : bloc.sync,
                 icon: const Gr8Icon(Gr8Glyph.refreshCw, size: 16),

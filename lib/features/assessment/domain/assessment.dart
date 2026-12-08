@@ -8,8 +8,9 @@ enum AttemptStage { started, submitted, graded, invalidated }
 
 final class AnswerOption {
   AnswerOption(this.id, this.label) {
-    if (!learningId(id) || label.trim().isEmpty || label.runes.length > 1000)
+    if (!learningId(id) || label.trim().isEmpty || label.runes.length > 1000) {
       invalidLearning();
+    }
   }
   final String id;
   final String label;
@@ -89,8 +90,9 @@ final class AssessmentResult {
     required this.possible,
     required this.passed,
   }) {
-    if (possible < 1 || possible > 100000 || earned < 0 || earned > possible)
+    if (possible < 1 || possible > 100000 || earned < 0 || earned > possible) {
       invalidLearning();
+    }
   }
   final int earned;
   final int possible;
@@ -115,8 +117,9 @@ final class AttemptView {
         (stage == AttemptStage.graded) != (result != null) ||
         this.answers.length > 100 ||
         this.answers.map((answer) => answer.question).toSet().length !=
-            this.answers.length)
+            this.answers.length) {
       invalidLearning();
+    }
   }
 
   final LessonRef lesson;

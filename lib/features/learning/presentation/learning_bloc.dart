@@ -15,6 +15,7 @@ final class LearningState {
     this.syncing = false,
     this.pending = false,
     this.conflicts = const {},
+    this.suspended = const {},
     this.problem,
   });
 
@@ -23,6 +24,7 @@ final class LearningState {
   final bool syncing;
   final bool pending;
   final Set<LessonRef> conflicts;
+  final Set<LessonRef> suspended;
   final LearningProblem? problem;
 }
 
@@ -43,6 +45,7 @@ final class LearningBloc extends Cubit<LearningState> {
   final _reserved = <LessonRef>{};
   final _staged = <LessonRef, ResumeIntent>{};
   final _conflicts = <LessonRef>{};
+  final _suspended = <LessonRef>{};
   AuthorizedLearning? _session;
   LearningBinding? _binding;
   LearningSnapshot? _snapshot;
@@ -106,6 +109,7 @@ final class LearningBloc extends Cubit<LearningState> {
         syncing: _busy,
         pending: _pending || _latest.isNotEmpty || _staged.isNotEmpty,
         conflicts: Set.unmodifiable(_conflicts),
+        suspended: Set.unmodifiable(_suspended),
         problem: problem,
       ),
     );
@@ -143,19 +147,23 @@ final class LearningBloc extends Cubit<LearningState> {
         _snapshot == null ||
         !_timed(lesson) ||
         _conflicts.contains(lesson) ||
+        _suspended.contains(lesson) ||
         _reserved.contains(lesson) ||
-        position.isNegative)
+        position.isNegative) {
       return;
+    }
     final seconds = _lessons[lesson]!.durationSeconds;
     if (seconds == null ||
         seconds <= 0 ||
-        position > Duration(seconds: seconds))
+        position > Duration(seconds: seconds)) {
       return;
+    }
     final previous =
         _latest[lesson]?.position ?? _snapshot!.progress(lesson)?.resume;
     if (previous != null &&
-        (previous - position).abs() < const Duration(seconds: 2))
+        (previous - position).abs() < const Duration(seconds: 2)) {
       return;
+    }
     _latest[lesson] = (
       position: position,
       revision:
@@ -219,8 +227,9 @@ final class LearningBloc extends Cubit<LearningState> {
       if (!_valid) return;
       if (pending.length > 100 ||
           pending.map((event) => event.id).toSet().length != pending.length ||
-          pending.any((event) => event.lesson.course != _course))
+          pending.any((event) => event.lesson.course != _course)) {
         invalidLearning();
+      }
       final events = [...pending];
       _reserved.addAll(pending.map((event) => event.lesson));
       for (final event in _staged.values.toList()) {
@@ -230,8 +239,9 @@ final class LearningBloc extends Cubit<LearningState> {
           final stored = matching.single;
           if (stored.lesson != event.lesson ||
               stored.expectedRevision != event.expectedRevision ||
-              stored.position != event.position)
+              stored.position != event.position) {
             invalidLearning();
+          }
         } else {
           if (events.length >= 100) break;
           await source.journal
@@ -246,8 +256,9 @@ final class LearningBloc extends Cubit<LearningState> {
         if (!_valid) return;
         if (events.length >= 100 ||
             _reserved.contains(entry.key) ||
-            _conflicts.contains(entry.key))
+            _conflicts.contains(entry.key)) {
           continue;
+        }
         final event = ResumeIntent(
           id: _id(),
           lesson: entry.key,
@@ -277,8 +288,9 @@ final class LearningBloc extends Cubit<LearningState> {
             .recordResume(event)
             .timeout(const Duration(seconds: 15));
         if (!_valid) return;
-        if (receipt.id != event.id || receipt.lesson != event.lesson)
+        if (receipt.id != event.id || receipt.lesson != event.lesson) {
           invalidLearning();
+        }
         if (receipt.outcome != ResumeOutcome.applied) {
           _conflicts.add(event.lesson);
           _latest.remove(event.lesson);
@@ -314,9 +326,17 @@ final class LearningBloc extends Cubit<LearningState> {
   /// offline event or overwrite a newer device's resume point.
   void acknowledgeConflict(LessonRef lesson) {
     if (!_valid || _busy || state.problem != null) return;
-    _conflicts.remove(lesson);
+    if (!_conflicts.remove(lesson)) return;
+    _suspended.add(lesson);
     _latest.remove(lesson);
     _publish();
+  }
+
+  /// Only a new lesson selection may resume sampling after acknowledgement.
+  /// The old player cannot overwrite the accepted server position.
+  void reopenLesson(LessonRef lesson) {
+    if (!_valid || _conflicts.contains(lesson)) return;
+    if (_suspended.remove(lesson)) _publish();
   }
 
   Future<void> block(LearningProblem problem) {
@@ -327,6 +347,7 @@ final class LearningBloc extends Cubit<LearningState> {
       _reserved.clear();
       _staged.clear();
       _conflicts.clear();
+      _suspended.clear();
       _snapshot = null;
       if (!isClosed)
         emit(LearningState(LearningStage.blocked, problem: problem));

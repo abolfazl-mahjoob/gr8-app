@@ -25,8 +25,9 @@ final class NativeResumeJournal implements ResumeJournal {
            ),
        _key =
            'gr8.learning.resume.v1.${sha256.convert(utf8.encode(jsonEncode([origin.apiBaseUri.toString(), _binding.account, _binding.device, _binding.course.courseId, _binding.course.versionId])))}' {
-    if (!learningId(_binding.account) || !learningId(_binding.device))
+    if (!learningId(_binding.account) || !learningId(_binding.device)) {
       invalidLearning();
+    }
   }
 
   final LearningBinding _binding;
@@ -66,8 +67,9 @@ final class NativeResumeJournal implements ResumeJournal {
           item['id'] is! String ||
           item['lesson'] is! String ||
           item['revision'] is! int ||
-          item['ms'] is! int)
+          item['ms'] is! int) {
         invalidLearning();
+      }
       final event = ResumeIntent(
         id: item['id'] as String,
         lesson: (course: _binding.course, lessonId: item['lesson'] as String),
@@ -131,8 +133,9 @@ final class NativeResumeJournal implements ResumeJournal {
           }
           return;
         }
-        if (events.length >= 100)
+        if (events.length >= 100) {
           throw const LearningFailure(LearningProblem.limit);
+        }
         await _write([...events, event]);
       });
 

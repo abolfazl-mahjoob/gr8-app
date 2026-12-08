@@ -58,6 +58,16 @@ void main() {
       expect(source.sent.length, 1);
       bloc.acknowledgeConflict(video);
       expect(bloc.state.conflicts, isEmpty);
+      expect(bloc.state.suspended, contains(video));
+      bloc.observe(video, const Duration(seconds: 20));
+      await bloc.sync();
+      expect(source.sent.length, 1);
+      expect(source.position, const Duration(seconds: 120));
+      bloc.reopenLesson(video);
+      bloc.observe(video, const Duration(seconds: 130));
+      await bloc.sync();
+      expect(source.sent.length, 2);
+      expect(source.position, const Duration(seconds: 130));
     },
   );
 
