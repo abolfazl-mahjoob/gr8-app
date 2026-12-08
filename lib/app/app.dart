@@ -58,8 +58,9 @@ class _Gr8AppState extends State<Gr8App> with WidgetsBindingObserver {
     } catch (_) {
       return;
     }
-    if (mounted && revision == _themeRevision && mode != null) {
-      setState(() => _themeMode = mode);
+    if (!mounted || revision != _themeRevision) return;
+    if (mode case final ThemeMode restored) {
+      setState(() => _themeMode = restored);
     }
   }
 
