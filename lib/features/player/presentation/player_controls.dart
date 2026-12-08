@@ -25,6 +25,8 @@ class PlayerControls extends StatefulWidget {
     this.focusMode = false,
     this.renditions = const [],
     this.selectedRendition,
+    this.automaticQuality = false,
+    this.switchingQuality = false,
     this.onQuality,
     this.onInteraction,
     super.key,
@@ -40,7 +42,9 @@ class PlayerControls extends StatefulWidget {
   final bool focusMode;
   final List<PlaybackRendition> renditions;
   final int? selectedRendition;
-  final ValueChanged<int>? onQuality;
+  final bool automaticQuality;
+  final bool switchingQuality;
+  final ValueChanged<int?>? onQuality;
   final VoidCallback onToggle;
   final ValueChanged<Duration> onSeek;
   final ValueChanged<double> onRate;
@@ -276,22 +280,39 @@ class _PlayerControlsState extends State<PlayerControls> {
           SubmenuButton(
             leadingIcon: const Gr8Icon(Gr8Glyph.settings2),
             menuChildren: [
+              MenuItemButton(
+                leadingIcon: SizedBox(
+                  width: 20,
+                  child: widget.automaticQuality
+                      ? const Gr8Icon(Gr8Glyph.check)
+                      : null,
+                ),
+                onPressed: widget.switchingQuality
+                    ? null
+                    : () => widget.onQuality!(null),
+                child: const Text('خودکار'),
+              ),
               for (final rendition in widget.renditions)
                 MenuItemButton(
                   leadingIcon: SizedBox(
                     width: 20,
-                    child: rendition.id == widget.selectedRendition
+                    child: !widget.automaticQuality &&
+                            rendition.id == widget.selectedRendition
                         ? const Gr8Icon(Gr8Glyph.check)
                         : null,
                   ),
-                  onPressed: () => widget.onQuality!(rendition.id),
+                  onPressed: widget.switchingQuality
+                      ? null
+                      : () => widget.onQuality!(rendition.id),
                   child: Text(
                     rendition.label,
                     textDirection: TextDirection.ltr,
                   ),
                 ),
             ],
-            child: const Text('کیفیت تصویر'),
+            child: Text(
+              widget.switchingQuality ? 'در حال تغییر کیفیت' : 'کیفیت تصویر',
+            ),
           ),
         SubmenuButton(
           leadingIcon: const Gr8Icon(Gr8Glyph.play),

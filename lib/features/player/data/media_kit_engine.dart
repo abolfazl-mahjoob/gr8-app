@@ -75,7 +75,10 @@ final class MediaKitEngine implements PlaybackDriver, PlaybackQualityDriver {
   @override
   Future<void> open(HlsRelay relay) async {
     if (!relay.isOpen) throw StateError('Playback unavailable');
-    await _player.open(Media(relay.entry.toString()), play: false);
+    await relay.prepare();
+    final initial = relay.initialRendition;
+    final uri = initial == null ? relay.entry : relay.renditionEntry(initial.id);
+    await _player.open(Media(uri.toString()), play: false);
     _emit();
   }
 

@@ -105,7 +105,7 @@ class PlayerExperience extends StatefulWidget {
   final ValueChanged<double> onVolume;
   final VoidCallback onResume;
   final VoidCallback onRetry;
-  final ValueChanged<int>? onQuality;
+  final ValueChanged<int?>? onQuality;
 
   @override
   State<PlayerExperience> createState() => _PlayerExperienceState();
@@ -389,6 +389,8 @@ class _PlayerExperienceState extends State<PlayerExperience> {
       onVolume: widget.onVolume,
       renditions: state.renditions,
       selectedRendition: state.selectedRendition,
+      automaticQuality: state.automaticQuality,
+      switchingQuality: state.switchingQuality,
       onQuality: widget.onQuality,
       onFocus: _toggleFocus,
       focusMode: _focusMode,

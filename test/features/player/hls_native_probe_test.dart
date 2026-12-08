@@ -98,6 +98,9 @@ void main() {
       expect(failures.length, 0);
       await player.pause();
       expect(relay.renditions.length, 2);
+      expect(relay.initialRendition?.id, 0);
+      expect(relay.bandwidthSamples, greaterThanOrEqualTo(3));
+      expect(relay.estimatedBitsPerSecond, greaterThan(0));
       await switchProtectedRendition(player, relay, 0);
       await _until(
         () => player.state.videoParams.h == 180,

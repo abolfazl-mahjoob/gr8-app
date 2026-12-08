@@ -7,6 +7,7 @@ import '../../library/domain/library.dart';
 import '../../library/domain/library_validation.dart';
 import '../data/hls_relay.dart';
 import '../data/playback_driver.dart';
+import '../domain/adaptive_quality.dart';
 import '../domain/playback.dart';
 import '../domain/video_playback.dart';
 
@@ -21,6 +22,8 @@ final class PlaybackState {
     this.resume,
     this.renditions = const [],
     this.selectedRendition,
+    this.automaticQuality = false,
+    this.switchingQuality = false,
     this.problem,
   });
 
@@ -31,6 +34,8 @@ final class PlaybackState {
   final Duration? resume;
   final List<PlaybackRendition> renditions;
   final int? selectedRendition;
+  final bool automaticQuality;
+  final bool switchingQuality;
   final PlaybackProblem? problem;
 }
 
@@ -67,6 +72,9 @@ final class PlaybackBloc extends Cubit<PlaybackState> {
   bool _command = false;
   bool _switching = false;
   int? _selectedRendition;
+  bool _automaticQuality = true;
+  final _qualityClock = Stopwatch();
+  final _qualityPolicy = const AdaptiveQualityPolicy();
   String _title = '';
   Duration? _resume;
   final _renewLead = Duration(seconds: 45 + Random.secure().nextInt(31));
@@ -157,6 +165,10 @@ final class PlaybackBloc extends Cubit<PlaybackState> {
       );
       await engine.open(relay);
       if (_terminal) return;
+      if (engine is PlaybackQualityDriver) {
+        _selectedRendition = relay.initialRendition?.id;
+        _qualityClock.start();
+      }
       _publish(engine.frame);
     } on PlaybackFailure catch (failure) {
       await block(failure.problem);
@@ -188,6 +200,8 @@ final class PlaybackBloc extends Cubit<PlaybackState> {
             ? _relay!.renditions
             : const [],
         selectedRendition: _selectedRendition,
+        automaticQuality: _automaticQuality,
+        switchingQuality: _switching,
       ),
     );
   }
@@ -200,7 +214,9 @@ final class PlaybackBloc extends Cubit<PlaybackState> {
     }
     final source = _source!;
     final previous = source.expiresAt;
-    if (_renewing || previous.difference(DateTime.now()) > _renewLead) {
+    if (_renewing) return;
+    if (previous.difference(DateTime.now()) > _renewLead) {
+      await _evaluateQuality();
       return;
     }
     _renewing = true;
@@ -273,24 +289,61 @@ final class PlaybackBloc extends Cubit<PlaybackState> {
     if (!_terminal && _valid) await driver.play();
   });
 
-  Future<void> selectRendition(int id) => _perform((driver) async {
-    final relay = _relay!;
-    if (driver is! PlaybackQualityDriver ||
-        id == _selectedRendition ||
-        !relay.renditions.any((value) => value.id == id)) {
+  Future<void> _evaluateQuality() async {
+    final relay = _relay;
+    final driver = _driver;
+    final current = _selectedRendition;
+    if (!_automaticQuality ||
+        _command ||
+        relay == null ||
+        driver == null ||
+        current == null ||
+        state.stage != PlaybackStage.ready) {
       return;
     }
+    final next = _qualityPolicy.choose(
+      renditions: relay.renditions,
+      current: current,
+      frame: driver.frame,
+      bitsPerSecond: relay.estimatedBitsPerSecond,
+      samples: relay.bandwidthSamples,
+      sinceSwitch: _qualityClock.elapsed,
+    );
+    if (next != null) {
+      await _perform((driver) => _switchQuality(driver, next));
+    }
+  }
+
+  Future<void> selectRendition(int? id) => _perform((driver) async {
+    if (driver is! PlaybackQualityDriver ||
+        (id != null && !_relay!.renditions.any((value) => value.id == id))) {
+      return;
+    }
+    _automaticQuality = id == null;
+    if (id == null || id == _selectedRendition) {
+      _qualityClock.reset();
+      _publish(driver.frame);
+      return;
+    }
+    await _switchQuality(driver, id);
+  });
+
+  Future<void> _switchQuality(PlaybackDriver driver, int id) async {
+    if (driver is! PlaybackQualityDriver) return;
     _switching = true;
     try {
-      await (driver as PlaybackQualityDriver).selectRendition(relay, id);
+      _publish(driver.frame);
+      await (driver as PlaybackQualityDriver).selectRendition(_relay!, id);
       if (!_terminal && _valid) {
         _selectedRendition = id;
+        _qualityClock.reset();
+        _switching = false;
         _publish(driver.frame);
       }
     } finally {
       _switching = false;
     }
-  });
+  }
 
   Future<void> setRate(double rate) => _perform((driver) async {
     if (rate.isFinite && rate >= 0.5 && rate <= 2) {

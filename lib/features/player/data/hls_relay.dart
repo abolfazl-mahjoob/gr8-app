@@ -39,6 +39,34 @@ final class HlsRelay {
   final _manifests = <String, Uint8List>{};
   final _ivs = <String, String>{};
   final _renditions = <(PlaybackRendition, String)>[];
+  final _clock = Stopwatch()..start();
+  final _samples = <(Duration, int, int)>[];
+  final _sampledSegments = <String>{};
+
+  List<(Duration, int, int)> get _recentSamples => _samples
+      .where((sample) => _clock.elapsed - sample.$1 < const Duration(seconds: 30))
+      .toList();
+
+  int get bandwidthSamples => _recentSamples.length;
+
+  double? get estimatedBitsPerSecond {
+    final samples = _recentSamples;
+    if (samples.isEmpty) return null;
+    final bytes = samples.fold<int>(0, (sum, sample) => sum + sample.$2);
+    final micros = samples.fold<int>(0, (sum, sample) => sum + sample.$3);
+    return bytes * 8000000 / micros;
+  }
+
+  void _sample(String object, int bytes, Duration elapsed) {
+    // Repeated engine requests are not independent bandwidth evidence.
+    if (!_sampledSegments.add(object)) return;
+    _samples.add((
+      _clock.elapsed,
+      bytes,
+      max(elapsed.inMicroseconds, 50000),
+    ));
+    if (_samples.length > 6) _samples.removeAt(0);
+  }
   final _failures = StreamController<PlaybackProblem>.broadcast();
 
   Stream<PlaybackProblem> get failures => _failures.stream;
@@ -67,6 +95,29 @@ final class HlsRelay {
 
   List<PlaybackRendition> get renditions =>
       List.unmodifiable(_renditions.map((value) => value.$1));
+
+  PlaybackRendition? get initialRendition {
+    if (_renditions.isEmpty) return null;
+    return _renditions.map((value) => value.$1).reduce(
+      (a, b) => a.bitrate <= b.bitrate ? a : b,
+    );
+  }
+
+  /// Validate the authorized master before opening the lowest rendition.
+  /// No extra grant or unvalidated upstream address is involved.
+  Future<void> prepare() async {
+    if (!isOpen) {
+      throw const PlaybackFailure(PlaybackProblem.expired);
+    }
+    if (_manifests.containsKey(_entry)) return;
+    final bytes = await _source
+        .read(_entry, PlaybackObjectKind.manifest)
+        .timeout(const Duration(seconds: 20));
+    if (!isOpen || bytes.isEmpty || bytes.length > _limits[PlaybackObjectKind.manifest]!) {
+      throw const PlaybackFailure(PlaybackProblem.invalidMedia);
+    }
+    _manifest(_entry, bytes);
+  }
 
   Uri renditionEntry(int id) {
     if (!isOpen || id < 0 || id >= _renditions.length) {
@@ -281,6 +332,7 @@ final class HlsRelay {
       admitted = true;
       // The port receives only a validated relative name and object type.
       // No client headers, ranges, redirects or arbitrary target addresses.
+      final started = _clock.elapsed;
       final bytes = await _source
           .read(object, kind)
           .timeout(const Duration(seconds: 20));
@@ -292,6 +344,9 @@ final class HlsRelay {
         throw const PlaybackFailure(PlaybackProblem.invalidMedia);
       }
       if (kind == PlaybackObjectKind.manifest) _manifest(object, bytes);
+      if (kind == PlaybackObjectKind.segment) {
+        _sample(object, bytes.length, _clock.elapsed - started);
+      }
       response.headers.contentType = ContentType.parse(switch (kind) {
         PlaybackObjectKind.manifest => 'application/vnd.apple.mpegurl',
         PlaybackObjectKind.segment => 'video/mp2t',
@@ -330,6 +385,8 @@ final class HlsRelay {
     _manifests.clear();
     _ivs.clear();
     _renditions.clear();
+    _samples.clear();
+    _sampledSegments.clear();
     await _invalidations.cancel();
     await _requests.cancel();
     await _server.close(force: true);

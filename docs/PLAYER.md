@@ -101,8 +101,13 @@ The authorized adapter still owns bounded streaming reads and cancellation.
 Manual quality uses only admitted master renditions, with real bandwidth and
 optional resolution labels. Reopening the same relay restores position, rate,
 volume and play/pause state; native CI must prove both fixture resolutions.
-Default mpv selection is not adaptive ABR, and no Auto control is advertised.
-A seamless ABR policy still requires measured native capability.
+The automatic mode starts at the lowest validated rendition and uses recent
+authorized segment transfer samples, playback rate, buffer headroom and
+asymmetric cooldowns (8 seconds down, 20 seconds up). It switches via the
+same verified reopen/restore path, not seamless segment-level ABR. Manual
+quality disables adaptation; switching is suppressed while paused, near the
+end, or without fresh samples. Policy and native segment measurement tests
+are required. Real-device throttled-network acceptance is still open.
 
 ## Remaining work / acceptance
 
