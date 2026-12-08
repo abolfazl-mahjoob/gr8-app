@@ -67,6 +67,10 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(390, 844));
     await show(ready);
     expect(find.text(ready.watermark), findsOneWidget);
+    final title = tester.widget<Text>(find.text(ready.title));
+    expect(title.style?.fontWeight, FontWeight.w400);
+    expect(title.style?.fontSize, 16);
+    expect(title.textAlign, TextAlign.start);
     expect(find.byTooltip('حالت تمرکز'), findsOneWidget);
     final stage = find.byKey(const Key('player-video-stage'));
     final viewport = find.byKey(const Key('player-content-viewport'));

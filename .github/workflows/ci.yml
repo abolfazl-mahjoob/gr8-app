@@ -160,7 +160,18 @@ jobs:
       - name: Capture affected player review
         if: ${{ !cancelled() && steps.player-review.outputs.capture == 'true' }}
         run: |
-          export GR8_REVIEW_FONT="$(fc-match -f '%{file}' 'sans:lang=fa')"
+          # Explicit Persian-capable open fallback for public review only.
+          # The proprietary brand bundle is never exposed to public CI.
+          if ! fc-list : family | grep -F 'Noto Sans Arabic' >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends fonts-noto-core
+          fi
+          family="$(fc-match -f '%{family}' 'Noto Sans Arabic:style=Regular:lang=fa')"
+          case "$family" in
+            "Noto Sans Arabic"*) ;;
+            *) echo "Expected Persian review fallback, got $family"; exit 1 ;;
+          esac
+          export GR8_REVIEW_FONT="$(fc-match -f '%{file}' 'Noto Sans Arabic:style=Regular:lang=fa')"
           test -f "$GR8_REVIEW_FONT"
           flutter test --no-pub test/features/player/player_screen_review_test.dart --dart-define=GR8_CAPTURE_PLAYER=true
       - name: Upload player review screenshots

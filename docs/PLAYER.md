@@ -70,7 +70,10 @@ surface and watermark. Portrait, landscape, desktop and TV center the video in t
 viewport below the header. The timeline and menu use the shared brand
 font rules with Latin fallback; public CI still uses an approved fallback
 font, not the private Dana/Nunito assets. Owner visual acceptance requires
-an authorized branded build. Player glyphs use the shared Lucide geometry,
+an authorized branded build. The lesson header explicitly selects Dana Regular
+in that build, at 16 logical pixels, with shared mixed-script fallback. Public
+player review explicitly selects Noto Sans Arabic rather than the runner's
+arbitrary Persian-capable system font; this is not brand parity. Player glyphs use the shared Lucide geometry,
 with filled play/pause and vector ten-second skip labels.
 
 Quality/ABR, subtitle tracks, chapter markers and thumbnail images remain

@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../design_system/components/gr8_brand_mark.dart';
 import '../../../design_system/components/gr8_icon.dart';
+import '../../../design_system/tokens/brand_assets.dart';
 import '../../../design_system/tokens/brand_colors.dart';
 import '../domain/playback.dart';
 import 'playback_bloc.dart';
@@ -381,10 +382,15 @@ class _PlayerHeader extends StatelessWidget {
             title,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.start,
             style: const TextStyle(
               color: Colors.white,
-              fontSize: 15,
-              fontWeight: FontWeight.w600,
+              fontFamily: BrandAssets.enabled ? BrandAssets.bodyFamily : null,
+              fontFamilyFallback: BrandAssets.enabled
+                  ? [BrandAssets.numberFamily, ...BrandAssets.latinFallback]
+                  : null,
+              fontSize: 16,
+              fontWeight: FontWeight.w400,
               height: 1.5,
             ),
           ),
