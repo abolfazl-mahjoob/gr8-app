@@ -3,6 +3,8 @@
 import 'package:flutter/material.dart';
 
 enum Gr8Glyph {
+  code,
+  globe,
   user,
   star,
   flame,
@@ -115,6 +117,21 @@ class _LucidePainter extends CustomPainter {
       ..strokeJoin = StrokeJoin.round;
     final fill = Paint()..color = color;
     switch (glyph) {
+      case Gr8Glyph.code:
+        canvas.drawPath(
+          Path()
+            ..moveTo(8, 6)
+            ..lineTo(2, 12)
+            ..lineTo(8, 18)
+            ..moveTo(16, 6)
+            ..lineTo(22, 12)
+            ..lineTo(16, 18),
+          paint,
+        );
+      case Gr8Glyph.globe:
+        canvas.drawCircle(const Offset(12, 12), 10, paint);
+        canvas.drawOval(const Rect.fromLTRB(7, 2, 17, 22), paint);
+        canvas.drawLine(const Offset(2, 12), const Offset(22, 12), paint);
       case Gr8Glyph.star:
         canvas.drawPath(
           Path()

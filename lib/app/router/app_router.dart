@@ -17,6 +17,7 @@ import '../../features/documents/domain/document.dart';
 import '../../features/library/domain/library.dart';
 import '../../features/library/domain/library_validation.dart';
 import '../../features/library/presentation/library_page.dart';
+import '../../features/library/presentation/library_reward_header.dart';
 import '../../features/library/presentation/course_workspace.dart';
 import '../../features/live/presentation/live_page.dart';
 import '../../features/offline/data/offline_downloads.dart';
@@ -122,7 +123,9 @@ GoRouter createRouter(
         if (features.library) {
           if (path == '/library' || path == '/subscriptions') return null;
           final extra = state.extra;
-          if (path == '/library-course') {
+          if (path == '/library-course' ||
+              path == '/library-path' ||
+              (path == '/library-study' && learning != null)) {
             return extra is CourseRef && LibraryValidation.validCourseRef(extra)
                 ? null
                 : '/library';
@@ -190,27 +193,46 @@ GoRouter createRouter(
       ),
       GoRoute(
         path: '/library',
-        builder: (_, _) => LibraryPage(source: library),
+        builder: (_, _) => LibraryPage(
+          source: library,
+          rewardHeader: LibraryRewardHeader(
+            access: features.activity ? activity : null,
+            currentIdentity: currentIdentity,
+            identityChanges: bloc.stream.map<void>((_) {}),
+          ),
+        ),
       ),
-      GoRoute(
-        path: '/library-course',
-        builder: (_, state) => workspace
-            ? CourseWorkspacePage(
-                key: ValueKey(state.extra),
-                library: library,
-                course: state.extra as CourseRef,
-                video: playback,
-                audio: audio,
-                documents: documents,
-                learning: learning,
-                assessment: assessment,
-                live: live,
-              )
-            : LibraryCoursePage(
-                source: library,
-                course: state.extra as CourseRef,
-              ),
-      ),
+      for (final path in const ['/library-course', '/library-path'])
+        GoRoute(
+          path: path,
+          builder: (_, state) => LibraryCoursePage(
+            key: ValueKey((state.uri.path, state.extra)),
+            source: library,
+            course: state.extra as CourseRef,
+            pathOnly: path == '/library-path',
+            canReviewCertificate: learning != null,
+            rewardHeader: LibraryRewardHeader(
+              access: features.activity ? activity : null,
+              currentIdentity: currentIdentity,
+              identityChanges: bloc.stream.map<void>((_) {}),
+            ),
+          ),
+        ),
+      if (learning != null)
+        GoRoute(
+          path: '/library-study',
+          builder: (_, state) => CourseWorkspacePage(
+            key: ValueKey(state.extra),
+            library: library,
+            course: state.extra as CourseRef,
+            video: playback,
+            audio: audio,
+            documents: documents,
+            learning: learning,
+            assessment: assessment,
+            live: live,
+          ),
+        ),
       GoRoute(
         path: '/library-lesson',
         builder: (_, state) {

@@ -19,6 +19,15 @@ abstract final class LibraryValidation {
     final progress = value.progressPercent;
     if (!validCourseRef(value.ref) ||
         value.title.trim().isEmpty ||
+        value.title.length > 200 ||
+        value.subtitle.length > 2000 ||
+        (value.instructor?.length ?? 0) > 160 ||
+        (value.categoryLabel != null &&
+            (value.categoryLabel!.trim().isEmpty ||
+                value.categoryLabel!.length > 80)) ||
+        (value.durationLabel != null &&
+            (value.durationLabel!.trim().isEmpty ||
+                value.durationLabel!.length > 80)) ||
         (progress != null && (progress < 0 || progress > 100))) {
       invalid();
     }
