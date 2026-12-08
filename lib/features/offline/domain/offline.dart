@@ -59,6 +59,7 @@ final class OfflinePackage {
     required Iterable<OfflineObject> objects,
     required this.expiresAt,
     required this.qualityLabel,
+    required this.watermark,
   }) : objects = List.unmodifiable(objects) {
     final ids = [
       binding.account,
@@ -74,6 +75,9 @@ final class OfflinePackage {
         title.length > 300 ||
         qualityLabel.trim().isEmpty ||
         qualityLabel.length > 80 ||
+        watermark.trim().isEmpty ||
+        watermark.runes.length > 100 ||
+        watermark.runes.any((rune) => rune < 32 || rune == 127) ||
         !validObjectName(entry) ||
         entry.contains('/') ||
         this.objects.isEmpty ||
@@ -87,6 +91,8 @@ final class OfflinePackage {
         !this.objects.any((object) => object.kind == PlaybackObjectKind.segment)) {
       throw const OfflineFailure(OfflineProblem.corrupt);
     }
+    // A package must not admit another rendition through the master.
+    renditionManifest;
   }
 
   final OfflineBinding binding;
@@ -95,6 +101,19 @@ final class OfflinePackage {
   final List<OfflineObject> objects;
   final DateTime expiresAt;
   final String qualityLabel;
+  final String watermark;
+
+  /// Exactly one selected media playlist, or a single direct media entry.
+  String get renditionManifest {
+    final variants = objects.where(
+      (object) => object.kind == PlaybackObjectKind.manifest && object.name != entry,
+    );
+    if (variants.isEmpty) return entry;
+    if (variants.length != 1) {
+      throw const OfflineFailure(OfflineProblem.corrupt);
+    }
+    return variants.single.name;
+  }
 
   int get totalBytes => objects.fold(0, (total, object) => total + object.bytes);
 }
@@ -102,7 +121,15 @@ final class OfflinePackage {
 /// Trusted adapter boundary. Only an approved, signature-verifying device
 /// authority may implement this in production. It owns protected clock,
 /// non-exportable key operations, persistent signed grants and revocation.
+final class OfflineOption {
+  const OfflineOption({required this.id, required this.label, required this.bytes});
+  final String id;
+  final String label;
+  final int bytes;
+}
+
 abstract interface class OfflineAuthority {
+  Future<List<OfflineOption>> options(LessonRef lesson);
   Future<OfflinePackage> authorizeDownload(
     LessonRef lesson,
     String rendition,

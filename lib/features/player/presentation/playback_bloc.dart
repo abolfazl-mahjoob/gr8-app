@@ -49,12 +49,25 @@ final class PlaybackBloc extends Cubit<PlaybackState> {
     required PlaybackDriver Function() driver,
   }) : _library = library,
        _access = access,
+       _offlineAccess = null,
        _lesson = lesson,
        _createDriver = driver,
        super(const PlaybackState(PlaybackStage.loading));
 
-  final LibrarySource _library;
-  final VideoPlaybackAccess _access;
+  PlaybackBloc.offline({
+    required OfflinePlaybackAccess access,
+    required LessonRef lesson,
+    required PlaybackDriver Function() driver,
+  }) : _library = null,
+       _access = null,
+       _offlineAccess = access,
+       _lesson = lesson,
+       _createDriver = driver,
+       super(const PlaybackState(PlaybackStage.loading));
+
+  final LibrarySource? _library;
+  final VideoPlaybackAccess? _access;
+  final OfflinePlaybackAccess? _offlineAccess;
   final LessonRef _lesson;
   final PlaybackDriver Function() _createDriver;
   AuthorizedPlaybackSource? _source;
@@ -101,33 +114,56 @@ final class PlaybackBloc extends Cubit<PlaybackState> {
     if (_started || _terminal) return;
     _started = true;
     try {
-      final detail = LibraryValidation.lessonDetail(
-        _lesson,
-        await _library.readLesson(_lesson),
-      );
-      if (_terminal) return;
-      if (detail.access != LibraryAccess.allowed) {
-        throw PlaybackFailure(
-          detail.access == LibraryAccess.expired
-              ? PlaybackProblem.expired
-              : PlaybackProblem.denied,
+      final VideoPlaybackSession session;
+      final offline = _offlineAccess;
+      if (offline != null) {
+        final admitted = await offline.authorizeOffline(_lesson);
+        session = VideoPlaybackSession(
+          lesson: admitted.lesson,
+          source: admitted.source,
         );
+        _title = admitted.title;
+        _resume = admitted.resume;
+        if (_title.trim().isEmpty || _title.length > 300) {
+          await admitted.source.close();
+          throw const PlaybackFailure(PlaybackProblem.invalidMedia);
+        }
+      } else {
+        final detail = LibraryValidation.lessonDetail(
+          _lesson,
+          await _library!.readLesson(_lesson),
+        );
+        if (_terminal) return;
+        if (detail.access != LibraryAccess.allowed) {
+          throw PlaybackFailure(
+            detail.access == LibraryAccess.expired
+                ? PlaybackProblem.expired
+                : PlaybackProblem.denied,
+          );
+        }
+        final lesson = detail.lesson!;
+        if (lesson.kind != LessonKind.video) {
+          throw const PlaybackFailure(PlaybackProblem.invalidMedia);
+        }
+        _title = lesson.title;
+        final resume = detail.resumePositionSeconds ?? 0;
+        if (resume > 0) _resume = Duration(seconds: resume);
+        session = await _access!.authorize(_lesson);
       }
-      final lesson = detail.lesson!;
-      if (lesson.kind != LessonKind.video) {
-        throw const PlaybackFailure(PlaybackProblem.invalidMedia);
-      }
-      _title = lesson.title;
-      final resume = detail.resumePositionSeconds ?? 0;
-      if (resume > 0) _resume = Duration(seconds: resume);
-      final session = await _access.authorize(_lesson);
       if (_terminal) {
         await session.source.close();
         return;
       }
       _source = session.source;
-      if (session.lesson != _lesson || !_valid) {
+      if (session.lesson != _lesson ||
+          (offline != null && session.source is! OfflineAuthorizedPlaybackSource) ||
+          !_valid) {
         throw const PlaybackFailure(PlaybackProblem.denied);
+      }
+      if (session.source case final OfflineAuthorizedPlaybackSource local) {
+        await local.check();
+        if (_terminal) return;
+        _automaticQuality = false;
       }
       _watermark(session.source);
       _invalidations = session.source.invalidations.listen(
@@ -139,7 +175,13 @@ final class PlaybackBloc extends Cubit<PlaybackState> {
         const Duration(seconds: 1),
         (_) => unawaited(_tick()),
       );
-      final relay = await HlsRelay.start(session.source);
+      final source = session.source;
+      final relay = await HlsRelay.start(
+        source,
+        entry: source is OfflineAuthorizedPlaybackSource
+            ? source.entryName
+            : 'master.m3u8',
+      );
       if (_terminal) {
         await relay.close();
         return;
@@ -216,8 +258,21 @@ final class PlaybackBloc extends Cubit<PlaybackState> {
       return;
     }
     final source = _source!;
-    final previous = source.expiresAt;
     if (_renewing) return;
+    if (source is OfflineAuthorizedPlaybackSource) {
+      _renewing = true;
+      try {
+        await source.check().timeout(const Duration(seconds: 5));
+      } on PlaybackFailure catch (failure) {
+        await block(failure.problem);
+      } catch (_) {
+        await block(PlaybackProblem.unavailable);
+      } finally {
+        _renewing = false;
+      }
+      return;
+    }
+    final previous = source.expiresAt;
     if (previous.difference(DateTime.now()) > _renewLead) {
       await _evaluateQuality();
       return;
@@ -252,6 +307,12 @@ final class PlaybackBloc extends Cubit<PlaybackState> {
     }
     _command = true;
     try {
+      if (_source case final OfflineAuthorizedPlaybackSource source) {
+        await source.check().timeout(const Duration(seconds: 5));
+        if (!_valid) {
+          throw const PlaybackFailure(PlaybackProblem.expired);
+        }
+      }
       await action(_driver!).timeout(const Duration(seconds: 20));
     } on PlaybackFailure catch (failure) {
       await block(failure.problem);
