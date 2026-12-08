@@ -121,7 +121,7 @@ final class OfflineStore {
     OfflinePackage package,
     OfflineObject object,
     Stream<List<int>> Function() source, {
-    required bool Function() cancelled,
+    required DownloadCancellation cancellation,
   }) async {
     if (_active.isNotEmpty) {
       throw const OfflineFailure(OfflineProblem.unavailable);
@@ -139,18 +139,23 @@ final class OfflineStore {
       if (await usage() + object.bytes > quotaBytes) {
         throw const OfflineFailure(OfflineProblem.quota);
       }
-      if (cancelled()) throw const OfflineFailure(OfflineProblem.cancelled);
+      cancellation.check();
       sink = temporary.openWrite();
       iterator = StreamIterator(source());
       var received = 0;
       final deadline = Stopwatch()..start();
       while (true) {
-        if (cancelled()) throw const OfflineFailure(OfflineProblem.cancelled);
+        cancellation.check();
         final remaining = const Duration(minutes: 2) - deadline.elapsed;
         if (remaining <= Duration.zero) {
           throw const OfflineFailure(OfflineProblem.unavailable);
         }
-        if (!await iterator.moveNext().timeout(remaining)) break;
+        final moved = await Future.any<bool>([
+          iterator.moveNext().timeout(remaining),
+          cancellation.signal.then<bool>((_) => false),
+        ]);
+        cancellation.check();
+        if (!moved) break;
         final chunk = iterator.current;
         if (chunk.length > object.bytes - received) {
           throw const OfflineFailure(OfflineProblem.corrupt);
@@ -159,7 +164,7 @@ final class OfflineStore {
         sink.add(chunk);
         await sink.flush();
       }
-      if (cancelled()) throw const OfflineFailure(OfflineProblem.cancelled);
+      cancellation.check();
       await sink.close();
       sink = null;
       if (received != object.bytes ||
@@ -167,7 +172,7 @@ final class OfflineStore {
               object.digest) {
         throw const OfflineFailure(OfflineProblem.corrupt);
       }
-      if (cancelled()) throw const OfflineFailure(OfflineProblem.cancelled);
+      cancellation.check();
       await temporary.rename(file.path);
       temporary = null;
     } finally {
@@ -198,6 +203,42 @@ final class OfflineStore {
       await directory.delete(recursive: true);
     } else if (type != FileSystemEntityType.notFound) {
       throw const OfflineFailure(OfflineProblem.corrupt);
+    }
+  }
+
+  /// Only call after a successful authoritative local catalog read. This
+  /// root must belong exclusively to that authority's account/device.
+  Future<void> prune(Set<OfflineBinding> retained) async {
+    if (_active.isNotEmpty) {
+      throw const OfflineFailure(OfflineProblem.unavailable);
+    }
+    final keep = retained.map(slot).toSet();
+    await _directory(root);
+    await for (final entity in root.list(followLinks: false)) {
+      if (entity is! Directory) {
+        throw const OfflineFailure(OfflineProblem.corrupt);
+      }
+      final name = entity.uri.pathSegments.where((part) => part.isNotEmpty).last;
+      if (!RegExp(r'^[0-9a-f]{64}
+    if (_active.isNotEmpty) {
+      throw const OfflineFailure(OfflineProblem.unavailable);
+    }
+    await _directory(root);
+    await for (final entity in root.list(followLinks: false)) {
+      if (entity is! Directory) {
+        throw const OfflineFailure(OfflineProblem.corrupt);
+      }
+      await for (final file in entity.list(followLinks: false)) {
+        if (file is! File) throw const OfflineFailure(OfflineProblem.corrupt);
+        if (file.path.endsWith('.part')) await file.delete();
+      }
+    }
+  }
+}
+).hasMatch(name)) {
+        throw const OfflineFailure(OfflineProblem.corrupt);
+      }
+      if (!keep.contains(name)) await entity.delete(recursive: true);
     }
   }
 

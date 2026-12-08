@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../../library/domain/library.dart';
 import '../../player/domain/playback.dart';
 
@@ -92,7 +94,9 @@ final class OfflinePackage {
       throw const OfflineFailure(OfflineProblem.corrupt);
     }
     // A package must not admit another rendition through the master.
-    renditionManifest;
+    if (this.objects.where((object) => object.kind == PlaybackObjectKind.manifest).length > 2) {
+      throw const OfflineFailure(OfflineProblem.corrupt);
+    }
   }
 
   final OfflineBinding binding;
@@ -130,6 +134,9 @@ final class OfflineOption {
 
 abstract interface class OfflineAuthority {
   Future<List<OfflineOption>> options(LessonRef lesson);
+
+  /// Explicit online renewal; never extends a lease locally.
+  Future<void> renew(OfflineBinding binding);
   Future<OfflinePackage> authorizeDownload(
     LessonRef lesson,
     String rendition,
@@ -165,4 +172,19 @@ final class DownloadState {
   final DownloadStage stage;
   final int received;
   final OfflineProblem? problem;
+}
+
+/// A cancellation signal shared by the queue and its current object read.
+final class DownloadCancellation {
+  final _signal = Completer<void>();
+  bool get cancelled => _signal.isCompleted;
+  Future<void> get signal => _signal.future;
+
+  void cancel() {
+    if (!cancelled) _signal.complete();
+  }
+
+  void check() {
+    if (cancelled) throw const OfflineFailure(OfflineProblem.cancelled);
+  }
 }

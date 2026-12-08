@@ -379,7 +379,8 @@ final class PlaybackBloc extends Cubit<PlaybackState> {
   }
 
   Future<void> selectRendition(int? id) => _perform((driver) async {
-    if (driver is! PlaybackQualityDriver ||
+    if (_offlineAccess != null ||
+        driver is! PlaybackQualityDriver ||
         (id != null && !_relay!.renditions.any((value) => value.id == id))) {
       return;
     }

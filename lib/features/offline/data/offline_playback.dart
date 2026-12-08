@@ -148,8 +148,9 @@ final class _StoredPlaybackSource implements OfflineAuthorizedPlaybackSource {
       throw const PlaybackFailure(PlaybackProblem.invalidMedia);
     }
     if (kind == PlaybackObjectKind.key) {
-      final key = await _authority.unsealKey(_package.binding, object);
-      final bytes = Uint8List.fromList(key);
+      final bytes = Uint8List.fromList(
+        await _authority.unsealKey(_package.binding, object),
+      );
       try {
         await check();
         if (bytes.length != 16) {
