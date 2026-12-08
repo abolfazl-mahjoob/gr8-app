@@ -464,9 +464,17 @@ final class ReaderBloc extends Cubit<ReaderState> {
 
   Future<void> _disposeSource() async {
     _timer?.cancel();
-    await _invalidations?.cancel();
+    final subscription = _invalidations;
+    final source = _source;
+    _invalidations = null;
+    _source = null;
+    // Initiate both releases immediately. Closing the authorized source
+    // must not depend on the stream subscription's asynchronous cleanup.
     try {
-      await _source?.close();
+      await Future.wait<void>([
+        if (subscription != null) Future<void>.sync(subscription.cancel),
+        if (source != null) Future<void>.sync(source.close),
+      ]);
     } catch (_) {
       // The visible state is already blocked.
     }
