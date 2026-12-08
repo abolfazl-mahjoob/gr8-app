@@ -254,4 +254,53 @@ void main() {
     expect(received, 0);
     expect(relay.isOpen, isFalse);
   });
+  test('aggregate payload budget rejects concurrent oversized workload', () async {
+    final source = _Source();
+    final ready = Completer<void>();
+    final controllers = <StreamController<List<int>>>[];
+    source.segmentStream = () {
+      final stream = StreamController<List<int>>();
+      controllers.add(stream);
+      if (controllers.length == 3) ready.complete();
+      return stream.stream;
+    };
+    final relay = await HlsRelay.start(source);
+    final client = HttpClient();
+    addTearDown(relay.close);
+    addTearDown(() => client.close(force: true));
+    await relay.prepare();
+    final variant = await (await client.getUrl(relay.renditionEntry(0))).close();
+    await variant.drain<void>();
+    final failed = relay.failures.first;
+    var received = 0;
+    final requests = List.generate(3, (_) async {
+      try {
+        final response = await (await client.getUrl(relay.entry.resolve('low/part.ts'))).close();
+        await for (final chunk in response) {
+          received += chunk.length;
+        }
+      } catch (_) {
+        // Closing the relay may terminate the native HTTP connection.
+      }
+    });
+    try {
+      await ready.future.timeout(const Duration(seconds: 5));
+      final chunk = Uint8List(1024 * 1024);
+      // Each request is below 32 MiB; together they exceed the 64 MiB cap.
+      for (var index = 0; index < 23; index++) {
+        for (final controller in controllers) {
+          controller.add(chunk);
+        }
+      }
+      expect(await failed.timeout(const Duration(seconds: 10)), PlaybackProblem.unavailable);
+      await Future.wait(requests).timeout(const Duration(seconds: 5));
+      expect(received, 0);
+      expect(relay.isOpen, isFalse);
+    } finally {
+      await relay.close();
+      for (final controller in controllers) {
+        await controller.close();
+      }
+    }
+  });
 }
