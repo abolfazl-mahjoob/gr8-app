@@ -13,13 +13,37 @@ void main() {
     final source = FixtureActivity(identity);
     final bloc = ActivityBloc(source, () => identity);
     await bloc.start();
-    expect(await bloc.perform(ActivityAction.purchaseFrame, target: 'sprout', expectedCost: 1), isFalse);
-    expect(await bloc.perform(ActivityAction.equipFrame, target: 'sprout'), isFalse);
-    expect(await bloc.perform(ActivityAction.joinFriendGoal, target: 'unknown'), isFalse);
-    expect(await bloc.perform(ActivityAction.reminderSchedule, minuteOfDay: 1440, weekdayMask: 128), isFalse);
+    expect(
+      await bloc.perform(
+        ActivityAction.purchaseFrame,
+        target: 'sprout',
+        expectedCost: 1,
+      ),
+      isFalse,
+    );
+    expect(
+      await bloc.perform(ActivityAction.equipFrame, target: 'sprout'),
+      isFalse,
+    );
+    expect(
+      await bloc.perform(ActivityAction.joinFriendGoal, target: 'unknown'),
+      isFalse,
+    );
+    expect(
+      await bloc.perform(
+        ActivityAction.reminderSchedule,
+        minuteOfDay: 1440,
+        weekdayMask: 128,
+      ),
+      isFalse,
+    );
     expect(source.commands, isEmpty);
     source.loseResponse = true;
-    await bloc.perform(ActivityAction.purchaseFrame, target: 'sprout', expectedCost: 15);
+    await bloc.perform(
+      ActivityAction.purchaseFrame,
+      target: 'sprout',
+      expectedCost: 15,
+    );
     expect(source.gems, 35);
     expect(bloc.state.pending, isTrue);
     expect(bloc.state.snapshot?.rewards?.gemBalance, 50);
@@ -27,8 +51,22 @@ void main() {
     expect(source.commands.first, source.commands.last);
     expect(source.gems, 35);
     expect(bloc.state.snapshot?.rewards?.gemBalance, 35);
-    expect(await bloc.perform(ActivityAction.purchaseFrame, target: 'sprout', expectedCost: 15), isFalse);
-    expect(await bloc.perform(ActivityAction.purchaseFrame, target: 'sun', expectedCost: 40), isFalse);
+    expect(
+      await bloc.perform(
+        ActivityAction.purchaseFrame,
+        target: 'sprout',
+        expectedCost: 15,
+      ),
+      isFalse,
+    );
+    expect(
+      await bloc.perform(
+        ActivityAction.purchaseFrame,
+        target: 'sun',
+        expectedCost: 40,
+      ),
+      isFalse,
+    );
     await bloc.perform(ActivityAction.equipFrame, target: 'sprout');
     expect(bloc.state.snapshot?.rewards?.game?.shop?.equippedId, 'sprout');
     await bloc.perform(ActivityAction.leagueParticipation, enabled: true);
@@ -36,10 +74,17 @@ void main() {
     await bloc.perform(ActivityAction.leagueParticipation, enabled: false);
     expect(bloc.state.snapshot?.rewards?.game?.league?.entries, isEmpty);
     await bloc.perform(ActivityAction.joinFriendGoal, target: 'three-lessons');
-    expect(await bloc.perform(ActivityAction.joinFriendGoal, target: 'two-days'), isFalse);
+    expect(
+      await bloc.perform(ActivityAction.joinFriendGoal, target: 'two-days'),
+      isFalse,
+    );
     await bloc.perform(ActivityAction.leaveFriendGoal, target: 'three-lessons');
     expect(bloc.state.snapshot?.rewards?.game?.friends?.activeId, isNull);
-    await bloc.perform(ActivityAction.reminderSchedule, minuteOfDay: 600, weekdayMask: 7);
+    await bloc.perform(
+      ActivityAction.reminderSchedule,
+      minuteOfDay: 600,
+      weekdayMask: 7,
+    );
     expect(bloc.state.snapshot?.rewards?.game?.reminder?.minuteOfDay, 600);
     await bloc.perform(ActivityAction.dismissReminder);
     expect(await bloc.perform(ActivityAction.dismissReminder), isFalse);
@@ -52,8 +97,18 @@ void main() {
     final absent = FixtureActivity(identity)..gameAvailable = false;
     final bloc = ActivityBloc(absent, () => identity);
     await bloc.start();
-    expect(await bloc.perform(ActivityAction.leagueParticipation, enabled: true), isFalse);
-    expect(await bloc.perform(ActivityAction.purchaseFrame, target: 'sprout', expectedCost: 15), isFalse);
+    expect(
+      await bloc.perform(ActivityAction.leagueParticipation, enabled: true),
+      isFalse,
+    );
+    expect(
+      await bloc.perform(
+        ActivityAction.purchaseFrame,
+        target: 'sprout',
+        expectedCost: 15,
+      ),
+      isFalse,
+    );
     expect(absent.commands, isEmpty);
     await bloc.close();
     final malformed = FixtureActivity(identity)..malformedGame = true;

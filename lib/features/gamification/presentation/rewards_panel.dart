@@ -45,7 +45,9 @@ class _RewardsPanelState extends State<RewardsPanel> {
           subtitle:
               '${gameNumber(earned)} از ${gameNumber(summary.achievements.length)} نشان کسب شده',
           tone: GameHeroTone.achievement,
-          progress: summary.achievements.isEmpty ? 0 : earned / summary.achievements.length,
+          progress: summary.achievements.isEmpty
+              ? 0
+              : earned / summary.achievements.length,
         ),
         const SizedBox(height: 12),
         Wrap(
@@ -96,13 +98,21 @@ class _RewardsPanelState extends State<RewardsPanel> {
                         textAlign: TextAlign.center,
                         style: Theme.of(context).textTheme.labelLarge,
                       ),
-                      Text(item.description, textAlign: TextAlign.center, style: gameMuted(context)),
+                      Text(
+                        item.description,
+                        textAlign: TextAlign.center,
+                        style: gameMuted(context),
+                      ),
                       const SizedBox(height: 8),
                       if (medals[item.id] case final medal?) ...[
-                        LinearProgressIndicator(value: medal.progress / medal.target),
+                        LinearProgressIndicator(
+                          value: medal.progress / medal.target,
+                        ),
                         const SizedBox(height: 6),
                         Text(
-                          item.earned ? 'کسب شده' : '${gameNumber(medal.progress)} از ${gameNumber(medal.target)}',
+                          item.earned
+                              ? 'کسب شده'
+                              : '${gameNumber(medal.progress)} از ${gameNumber(medal.target)}',
                           textAlign: TextAlign.center,
                           style: gameMuted(context),
                         ),
@@ -118,7 +128,10 @@ class _RewardsPanelState extends State<RewardsPanel> {
             ],
           ),
         const SizedBox(height: 12),
-        FilledButton(onPressed: widget.onLearn, child: const Text('ادامه یادگیری')),
+        FilledButton(
+          onPressed: widget.onLearn,
+          child: const Text('ادامه یادگیری'),
+        ),
         const SizedBox(height: 8),
         Text(
           'نشان‌ها از فعالیت تأییدشده حساب دریافت می‌شوند؛ دریافت تکراری پاداش وجود ندارد.',

@@ -41,11 +41,7 @@ class GamePages extends StatelessWidget {
         onSection: onSection,
         onLearn: onLearn,
       ),
-      ActivitySection.shop => _Shop(
-        summary: summary,
-        bloc: bloc,
-        busy: busy,
-      ),
+      ActivitySection.shop => _Shop(summary: summary, bloc: bloc, busy: busy),
       ActivitySection.league => _League(
         league: summary?.game?.league,
         bloc: bloc,
@@ -123,7 +119,8 @@ class _Challenges extends StatelessWidget {
         const SizedBox(height: 12),
         LayoutBuilder(
           builder: (context, constraints) {
-            final wide = constraints.maxWidth >= 650 &&
+            final wide =
+                constraints.maxWidth >= 650 &&
                 MediaQuery.textScalerOf(context).scale(16) <= 24;
             final links = [
               GameLink(
@@ -155,7 +152,9 @@ class _Challenges extends StatelessWidget {
               children: [
                 for (final link in links)
                   SizedBox(
-                    width: wide ? (constraints.maxWidth - 20) / 3 : constraints.maxWidth,
+                    width: wide
+                        ? (constraints.maxWidth - 20) / 3
+                        : constraints.maxWidth,
                     child: link,
                   ),
               ],
@@ -171,7 +170,10 @@ class _Challenges extends StatelessWidget {
           glyph: Gr8Glyph.flame,
           warm: true,
           children: [
-            Text('فعالیت ثبت‌شده حساب در تقویم نمایش داده می‌شود.', style: gameMuted(context)),
+            Text(
+              'فعالیت ثبت‌شده حساب در تقویم نمایش داده می‌شود.',
+              style: gameMuted(context),
+            ),
             const SizedBox(height: 10),
             if (calendar == null)
               const Text('تقویم فعالیت هنوز دریافت نشده است.')
@@ -182,8 +184,14 @@ class _Challenges extends StatelessWidget {
                 alignment: WrapAlignment.spaceBetween,
                 spacing: 8,
                 children: [
-                  Text('بهترین زنجیره: ${gameNumber(calendar.bestStreak)} روز', style: gameMuted(context)),
-                  Text('${gameNumber(calendar.days.length)} روز اخیر', style: gameMuted(context)),
+                  Text(
+                    'بهترین زنجیره: ${gameNumber(calendar.bestStreak)} روز',
+                    style: gameMuted(context),
+                  ),
+                  Text(
+                    '${gameNumber(calendar.days.length)} روز اخیر',
+                    style: gameMuted(context),
+                  ),
                 ],
               ),
             ],
@@ -199,7 +207,10 @@ class _Challenges extends StatelessWidget {
               alignment: WrapAlignment.spaceBetween,
               spacing: 8,
               children: [
-                Text('${gameNumber(rewards?.xp)} XP', style: Theme.of(context).textTheme.titleMedium),
+                Text(
+                  '${gameNumber(rewards?.xp)} XP',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
                 if (next != null && rewards != null)
                   Text('${gameNumber(next - rewards.xp)} تا سطح بعدی'),
               ],
@@ -209,14 +220,18 @@ class _Challenges extends StatelessWidget {
               LinearProgressIndicator(value: progress / 100),
             ],
             const SizedBox(height: 8),
-            Text('امتیاز از فعالیت تأییدشده دریافت می‌شود؛ مرور دوباره پاداش تکراری ندارد.', style: gameMuted(context)),
+            Text(
+              'امتیاز از فعالیت تأییدشده دریافت می‌شود؛ مرور دوباره پاداش تکراری ندارد.',
+              style: gameMuted(context),
+            ),
           ],
         ),
         const SizedBox(height: 12),
         GameLink(
           key: const Key('game-open-achievements'),
           title: 'تالار افتخار من',
-          subtitle: '${gameNumber(rewards?.achievements.where((a) => a.earned).length)} نشان کسب شده',
+          subtitle:
+              '${gameNumber(rewards?.achievements.where((a) => a.earned).length)} نشان کسب شده',
           glyph: Gr8Glyph.trophy,
           warm: true,
           onTap: () => onSection(ActivitySection.rewards),
@@ -248,7 +263,9 @@ class _Calendar extends StatelessWidget {
         constraints: const BoxConstraints(maxWidth: 510),
         child: LayoutBuilder(
           builder: (context, constraints) {
-            final columns = MediaQuery.textScalerOf(context).scale(16) > 24 ? 4 : 7;
+            final columns = MediaQuery.textScalerOf(context).scale(16) > 24
+                ? 4
+                : 7;
             final size = (constraints.maxWidth - (columns - 1) * 5) / columns;
             return Wrap(
               spacing: 5,
@@ -262,11 +279,15 @@ class _Calendar extends StatelessWidget {
                       constraints: BoxConstraints(minHeight: size),
                       padding: const EdgeInsets.symmetric(vertical: 3),
                       decoration: BoxDecoration(
-                        color: day.active ? const Color(0xFFF9D6A6) : Theme.of(context).scaffoldBackgroundColor,
+                        color: day.active
+                            ? const Color(0xFFF9D6A6)
+                            : Theme.of(context).scaffoldBackgroundColor,
                         border: Border.all(
                           color: day.today
                               ? colors.primary
-                              : day.active ? const Color(0xFFEDBC7B) : colors.outlineVariant,
+                              : day.active
+                              ? const Color(0xFFEDBC7B)
+                              : colors.outlineVariant,
                           width: day.today ? 2 : 1,
                         ),
                         borderRadius: BorderRadius.circular(10),
@@ -275,9 +296,20 @@ class _Calendar extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Text(gameNumber(int.parse(day.date.substring(8))), style: TextStyle(color: day.active ? const Color(0xFF82522F) : colors.onSurfaceVariant)),
+                          Text(
+                            gameNumber(int.parse(day.date.substring(8))),
+                            style: TextStyle(
+                              color: day.active
+                                  ? const Color(0xFF82522F)
+                                  : colors.onSurfaceVariant,
+                            ),
+                          ),
                           if (day.active)
-                            const Gr8Icon(Gr8Glyph.flame, size: 15, color: Color(0xFF82522F)),
+                            const Gr8Icon(
+                              Gr8Glyph.flame,
+                              size: 15,
+                              color: Color(0xFF82522F),
+                            ),
                         ],
                       ),
                     ),
@@ -326,7 +358,10 @@ class _ShopState extends State<_Shop> {
           subtitle: '${gameNumber(balance)} جواهر',
         ),
         const SizedBox(height: 8),
-        Text('جواهرها ارزش پولی ندارند و دسترسی به درس‌ها را تغییر نمی‌دهند.', style: gameMuted(context)),
+        Text(
+          'جواهرها ارزش پولی ندارند و دسترسی به درس‌ها را تغییر نمی‌دهند.',
+          style: gameMuted(context),
+        ),
         const SizedBox(height: 12),
         if (shop == null)
           const _Unavailable('فهرست پاداش‌های حساب هنوز در دسترس نیست.')
@@ -372,22 +407,52 @@ class _ShopState extends State<_Shop> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Center(child: GameMedal(tone: item.tone, glyph: Gr8Glyph.user, frame: true)),
+                          Center(
+                            child: GameMedal(
+                              tone: item.tone,
+                              glyph: Gr8Glyph.user,
+                              frame: true,
+                            ),
+                          ),
                           const SizedBox(height: 10),
-                          Text(item.title, textAlign: TextAlign.center, style: Theme.of(context).textTheme.labelLarge),
-                          Text(item.description, textAlign: TextAlign.center, style: gameMuted(context)),
+                          Text(
+                            item.title,
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.labelLarge,
+                          ),
+                          Text(
+                            item.description,
+                            textAlign: TextAlign.center,
+                            style: gameMuted(context),
+                          ),
                           const SizedBox(height: 8),
                           if (item.owned)
                             OutlinedButton(
-                              onPressed: widget.busy || !shop.canEquip || shop.equippedId == item.id
+                              onPressed:
+                                  widget.busy ||
+                                      !shop.canEquip ||
+                                      shop.equippedId == item.id
                                   ? null
-                                  : () => unawaited(widget.bloc.perform(ActivityAction.equipFrame, target: item.id)),
-                              child: Text(shop.equippedId == item.id ? 'در حال استفاده' : 'استفاده از قاب'),
+                                  : () => unawaited(
+                                      widget.bloc.perform(
+                                        ActivityAction.equipFrame,
+                                        target: item.id,
+                                      ),
+                                    ),
+                              child: Text(
+                                shop.equippedId == item.id
+                                    ? 'در حال استفاده'
+                                    : 'استفاده از قاب',
+                              ),
                             )
                           else ...[
                             FilledButton(
                               key: ValueKey('frame-buy-${item.id}'),
-                              onPressed: widget.busy || !shop.canPurchase || balance == null || balance < item.cost
+                              onPressed:
+                                  widget.busy ||
+                                      !shop.canPurchase ||
+                                      balance == null ||
+                                      balance < item.cost
                                   ? null
                                   : () => setState(() {
                                       _confirmId = item.id;
@@ -396,25 +461,38 @@ class _ShopState extends State<_Shop> {
                               child: Text('${gameNumber(item.cost)} جواهر'),
                             ),
                             if (balance != null && balance < item.cost)
-                              Text('جواهر کافی نیست', style: gameMuted(context)),
-                            if (_confirmId == item.id && _confirmCost == item.cost) ...[
+                              Text(
+                                'جواهر کافی نیست',
+                                style: gameMuted(context),
+                              ),
+                            if (_confirmId == item.id &&
+                                _confirmCost == item.cost) ...[
                               const SizedBox(height: 8),
                               Text('کسر ${gameNumber(item.cost)} جواهر؟'),
                               FilledButton(
                                 key: ValueKey('frame-confirm-${item.id}'),
-                                onPressed: widget.busy || !shop.canPurchase || balance == null || balance < item.cost
+                                onPressed:
+                                    widget.busy ||
+                                        !shop.canPurchase ||
+                                        balance == null ||
+                                        balance < item.cost
                                     ? null
                                     : () {
                                         _clear();
-                                        unawaited(widget.bloc.perform(
-                                          ActivityAction.purchaseFrame,
-                                          target: item.id,
-                                          expectedCost: item.cost,
-                                        ));
+                                        unawaited(
+                                          widget.bloc.perform(
+                                            ActivityAction.purchaseFrame,
+                                            target: item.id,
+                                            expectedCost: item.cost,
+                                          ),
+                                        );
                                       },
                                 child: const Text('تأیید'),
                               ),
-                              OutlinedButton(onPressed: _clear, child: const Text('انصراف')),
+                              OutlinedButton(
+                                onPressed: _clear,
+                                child: const Text('انصراف'),
+                              ),
                             ],
                           ],
                         ],
@@ -430,13 +508,23 @@ class _ShopState extends State<_Shop> {
             children: [
               for (final item in shop.items)
                 if (item.id == shop.equippedId)
-                  Center(child: GameMedal(tone: item.tone, glyph: Gr8Glyph.user, frame: true)),
-              if (shop.equippedId == null) const Center(child: Gr8Icon(Gr8Glyph.user, size: 42)),
+                  Center(
+                    child: GameMedal(
+                      tone: item.tone,
+                      glyph: Gr8Glyph.user,
+                      frame: true,
+                    ),
+                  ),
+              if (shop.equippedId == null)
+                const Center(child: Gr8Icon(Gr8Glyph.user, size: 42)),
               const SizedBox(height: 8),
               OutlinedButton(
-                onPressed: widget.busy || !shop.canEquip || shop.equippedId == null
+                onPressed:
+                    widget.busy || !shop.canEquip || shop.equippedId == null
                     ? null
-                    : () => unawaited(widget.bloc.perform(ActivityAction.equipFrame)),
+                    : () => unawaited(
+                        widget.bloc.perform(ActivityAction.equipFrame),
+                      ),
                 child: const Text('بازگشت به قاب پیش‌فرض'),
               ),
             ],
@@ -448,7 +536,12 @@ class _ShopState extends State<_Shop> {
 }
 
 class _League extends StatelessWidget {
-  const _League({this.league, required this.bloc, required this.busy, this.onLearn});
+  const _League({
+    this.league,
+    required this.bloc,
+    required this.busy,
+    this.onLearn,
+  });
 
   final WeeklyLeague? league;
   final ActivityBloc bloc;
@@ -482,9 +575,17 @@ class _League extends StatelessWidget {
                   value: value.joined,
                   onChanged: busy || !value.canChangeParticipation
                       ? null
-                      : (enabled) => unawaited(bloc.perform(ActivityAction.leagueParticipation, enabled: enabled)),
+                      : (enabled) => unawaited(
+                          bloc.perform(
+                            ActivityAction.leagueParticipation,
+                            enabled: enabled,
+                          ),
+                        ),
                 ),
-                Text('امتیاز همین هفته، نه کل XP. عضویت و خروج اختیاری است.', style: gameMuted(context)),
+                Text(
+                  'امتیاز همین هفته، نه کل XP. عضویت و خروج اختیاری است.',
+                  style: gameMuted(context),
+                ),
               ],
             ),
           ),
@@ -492,14 +593,17 @@ class _League extends StatelessWidget {
           if (value.joined) ...[
             GameSectionCard(
               kicker: '${gameNumber(value.weekXp)} XP این هفته',
-              title: 'رتبه ${gameNumber(value.entries.singleWhere((e) => e.self).rank)}',
+              title:
+                  'رتبه ${gameNumber(value.entries.singleWhere((e) => e.self).rank)}',
               glyph: Gr8Glyph.trophy,
               warm: true,
               children: [
                 for (final entry in value.entries)
                   GameCard(
                     radius: 13,
-                    color: entry.self ? Theme.of(context).colorScheme.primaryContainer : null,
+                    color: entry.self
+                        ? Theme.of(context).colorScheme.primaryContainer
+                        : null,
                     child: Row(
                       children: [
                         Text(gameNumber(entry.rank)),
@@ -512,14 +616,18 @@ class _League extends StatelessWidget {
                     ),
                   ),
                 const SizedBox(height: 8),
-                FilledButton(onPressed: onLearn, child: const Text('ادامه یادگیری')),
+                FilledButton(
+                  onPressed: onLearn,
+                  child: const Text('ادامه یادگیری'),
+                ),
               ],
             ),
           ] else
             const GameHero(
               kicker: 'همراه یادگیری GR8',
               title: 'رقابت، انتخاب توئه',
-              subtitle: 'بدون عضویت در لیگ هم تمام درس‌ها و پاداش‌های آموزشی در دسترس‌اند.',
+              subtitle:
+                  'بدون عضویت در لیگ هم تمام درس‌ها و پاداش‌های آموزشی در دسترس‌اند.',
               mood: CompanionMood.hello,
               tone: GameHeroTone.message,
             ),
@@ -530,7 +638,12 @@ class _League extends StatelessWidget {
 }
 
 class _Friends extends StatelessWidget {
-  const _Friends({this.goals, required this.bloc, required this.busy, this.onLearn});
+  const _Friends({
+    this.goals,
+    required this.bloc,
+    required this.busy,
+    this.onLearn,
+  });
 
   final FriendGoals? goals;
   final ActivityBloc bloc;
@@ -541,7 +654,9 @@ class _Friends extends StatelessWidget {
   Widget build(BuildContext context) {
     final value = goals;
     final activeId = value?.activeId;
-    final active = activeId == null ? null : value?.choices.singleWhere((g) => g.id == activeId);
+    final active = activeId == null
+        ? null
+        : value?.choices.singleWhere((g) => g.id == activeId);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -560,7 +675,8 @@ class _Friends extends StatelessWidget {
             title: 'یک هدف مشترک انتخاب کن',
             glyph: Gr8Glyph.users,
             children: [
-              if (value.choices.isEmpty) const Text('هدف مشترکی برای انتخاب وجود ندارد.'),
+              if (value.choices.isEmpty)
+                const Text('هدف مشترکی برای انتخاب وجود ندارد.'),
               for (final goal in value.choices) ...[
                 GameCard(
                   radius: 13,
@@ -572,14 +688,25 @@ class _Friends extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(goal.title, style: Theme.of(context).textTheme.labelLarge),
+                            Text(
+                              goal.title,
+                              style: Theme.of(context).textTheme.labelLarge,
+                            ),
                             Text(goal.description, style: gameMuted(context)),
-                            Text(goal.companionLabel, style: gameMuted(context)),
+                            Text(
+                              goal.companionLabel,
+                              style: gameMuted(context),
+                            ),
                             OutlinedButton(
                               key: ValueKey('goal-join-${goal.id}'),
                               onPressed: busy || !value.canJoin
                                   ? null
-                                  : () => unawaited(bloc.perform(ActivityAction.joinFriendGoal, target: goal.id)),
+                                  : () => unawaited(
+                                      bloc.perform(
+                                        ActivityAction.joinFriendGoal,
+                                        target: goal.id,
+                                      ),
+                                    ),
                               child: const Text('پیوستن'),
                             ),
                           ],
@@ -600,23 +727,42 @@ class _Friends extends StatelessWidget {
             children: [
               Text(active.description),
               const SizedBox(height: 8),
-              Text('من · ${gameNumber(value.ownProgress)} از ${gameNumber(active.target)}'),
-              LinearProgressIndicator(value: value.ownProgress! / active.target),
+              Text(
+                'من · ${gameNumber(value.ownProgress)} از ${gameNumber(active.target)}',
+              ),
+              LinearProgressIndicator(
+                value: value.ownProgress! / active.target,
+              ),
               const SizedBox(height: 8),
-              Text('همراه · ${gameNumber(value.peerProgress)} از ${gameNumber(active.target)}'),
-              LinearProgressIndicator(value: value.peerProgress! / active.target),
+              Text(
+                'همراه · ${gameNumber(value.peerProgress)} از ${gameNumber(active.target)}',
+              ),
+              LinearProgressIndicator(
+                value: value.peerProgress! / active.target,
+              ),
               const SizedBox(height: 10),
-              FilledButton(onPressed: onLearn, child: const Text('ادامه یادگیری')),
+              FilledButton(
+                onPressed: onLearn,
+                child: const Text('ادامه یادگیری'),
+              ),
               OutlinedButton(
                 onPressed: busy || !value.canLeave
                     ? null
-                    : () => unawaited(bloc.perform(ActivityAction.leaveFriendGoal, target: active.id)),
+                    : () => unawaited(
+                        bloc.perform(
+                          ActivityAction.leaveFriendGoal,
+                          target: active.id,
+                        ),
+                      ),
                 child: const Text('خروج از چالش'),
               ),
             ],
           ),
         const SizedBox(height: 8),
-        Text('این بخش تنها همراهان مجاز را نمایش می‌دهد؛ دسترسی به مخاطبین ندارد و خروج از چالش اختیاری است.', style: gameMuted(context)),
+        Text(
+          'این بخش تنها همراهان مجاز را نمایش می‌دهد؛ دسترسی به مخاطبین ندارد و خروج از چالش اختیاری است.',
+          style: gameMuted(context),
+        ),
       ],
     );
   }
@@ -657,7 +803,8 @@ class _RemindersState extends State<_Reminders> {
         const GameHero(
           kicker: 'همراه یادگیری GR8',
           title: 'با هم یادگیری رو به عادت تبدیل کنیم',
-          subtitle: 'زمانی رو انتخاب کن که به برنامه زندگی‌ات می‌خوره. هر وقت خواستی می‌تونی خاموشش کنی.',
+          subtitle:
+              'زمانی رو انتخاب کن که به برنامه زندگی‌ات می‌خوره. هر وقت خواستی می‌تونی خاموشش کنی.',
           tone: GameHeroTone.message,
           mood: CompanionMood.hello,
         ),
@@ -679,18 +826,22 @@ class _RemindersState extends State<_Reminders> {
                     ? null
                     : (value) {
                         setState(() => _preview = false);
-                        unawaited(widget.bloc.perform(
-                          ActivityAction.preference,
-                          preference: LearnerPreference.reminders,
-                          enabled: value,
-                        ));
+                        unawaited(
+                          widget.bloc.perform(
+                            ActivityAction.preference,
+                            preference: LearnerPreference.reminders,
+                            enabled: value,
+                          ),
+                        );
                       },
               ),
             if (enabled == true && plan == null)
               const _Unavailable('برنامه زمان‌بندی هنوز در دسترس نیست.')
             else if (enabled == true && plan != null) ...[
               InputDecorator(
-                decoration: const InputDecoration(labelText: 'زمان پیشنهادی (ساعت محلی)'),
+                decoration: const InputDecoration(
+                  labelText: 'زمان پیشنهادی (ساعت محلی)',
+                ),
                 child: DropdownButtonHideUnderline(
                   child: DropdownButton<int>(
                     key: const Key('reminder-time'),
@@ -700,11 +851,13 @@ class _RemindersState extends State<_Reminders> {
                         ? (minute) {
                             if (minute == null) return;
                             setState(() => _preview = false);
-                            unawaited(widget.bloc.perform(
-                              ActivityAction.reminderSchedule,
-                              minuteOfDay: minute,
-                              weekdayMask: plan.weekdayMask,
-                            ));
+                            unawaited(
+                              widget.bloc.perform(
+                                ActivityAction.reminderSchedule,
+                                minuteOfDay: minute,
+                                weekdayMask: plan.weekdayMask,
+                              ),
+                            );
                           }
                         : null,
                     items: [
@@ -725,7 +878,15 @@ class _RemindersState extends State<_Reminders> {
                 spacing: 5,
                 runSpacing: 5,
                 children: [
-                  for (final (index, label) in ['ش', 'ی', 'د', 'س', 'چ', 'پ', 'ج'].indexed)
+                  for (final (index, label) in [
+                    'ش',
+                    'ی',
+                    'د',
+                    'س',
+                    'چ',
+                    'پ',
+                    'ج',
+                  ].indexed)
                     FilterChip(
                       key: ValueKey('reminder-day-$index'),
                       label: Text(label),
@@ -733,25 +894,38 @@ class _RemindersState extends State<_Reminders> {
                       onSelected: canEdit
                           ? (_) {
                               setState(() => _preview = false);
-                              unawaited(widget.bloc.perform(
-                                ActivityAction.reminderSchedule,
-                                minuteOfDay: plan.minuteOfDay,
-                                weekdayMask: plan.weekdayMask ^ (1 << index),
-                              ));
+                              unawaited(
+                                widget.bloc.perform(
+                                  ActivityAction.reminderSchedule,
+                                  minuteOfDay: plan.minuteOfDay,
+                                  weekdayMask: plan.weekdayMask ^ (1 << index),
+                                ),
+                              );
                             }
                           : null,
                     ),
                 ],
               ),
-              if (plan.weekdayMask == 0) const Text('هیچ روزی انتخاب نشده؛ یادآوری پیشنهادی غیرفعال است.'),
+              if (plan.weekdayMask == 0)
+                const Text(
+                  'هیچ روزی انتخاب نشده؛ یادآوری پیشنهادی غیرفعال است.',
+                ),
             ],
             const SizedBox(height: 8),
-            if (widget.goal != null) Text('هدف انتخابی: ${gameNumber(widget.goal)} دقیقه در روز.'),
-            Text('حداکثر یک یادآوری پیشنهادی در روز؛ دریافت پیشنهاد از سرور است.', style: gameMuted(context)),
+            if (widget.goal != null)
+              Text('هدف انتخابی: ${gameNumber(widget.goal)} دقیقه در روز.'),
+            Text(
+              'حداکثر یک یادآوری پیشنهادی در روز؛ دریافت پیشنهاد از سرور است.',
+              style: gameMuted(context),
+            ),
             const SizedBox(height: 10),
             FilledButton(
               key: const Key('reminder-preview'),
-              onPressed: widget.busy || enabled != true || plan == null || plan.weekdayMask == 0
+              onPressed:
+                  widget.busy ||
+                      enabled != true ||
+                      plan == null ||
+                      plan.weekdayMask == 0
                   ? null
                   : () => setState(() => _preview = true),
               child: const Text('پیش‌نمایش یادآوری'),
@@ -761,9 +935,13 @@ class _RemindersState extends State<_Reminders> {
               GameHero(
                 kicker: 'همراه یادگیری GR8',
                 title: plan.suggestionTitle ?? 'فعلاً یادآوری لازم نیست',
-                subtitle: plan.suggestionBody ?? 'پیشنهاد فعالی برای امروز دریافت نشده است.',
+                subtitle:
+                    plan.suggestionBody ??
+                    'پیشنهاد فعالی برای امروز دریافت نشده است.',
                 tone: GameHeroTone.message,
-                mood: plan.suggestionTitle == null ? CompanionMood.rest : CompanionMood.study,
+                mood: plan.suggestionTitle == null
+                    ? CompanionMood.rest
+                    : CompanionMood.study,
               ),
               if (plan.canDismissToday) ...[
                 OutlinedButton(
@@ -771,18 +949,24 @@ class _RemindersState extends State<_Reminders> {
                       ? null
                       : () {
                           setState(() => _preview = false);
-                          unawaited(widget.bloc.perform(ActivityAction.dismissReminder));
+                          unawaited(
+                            widget.bloc.perform(ActivityAction.dismissReminder),
+                          );
                         },
                   child: const Text('امروز نه'),
                 ),
               ],
               if (plan.suggestionTitle != null)
-                FilledButton(onPressed: widget.onLearn, child: const Text('بریم یاد بگیریم')),
+                FilledButton(
+                  onPressed: widget.onLearn,
+                  child: const Text('بریم یاد بگیریم'),
+                ),
             ],
             const SizedBox(height: 10),
             const GameLink(
               title: 'یادآوری روی همه دستگاه‌ها',
-              subtitle: 'اعلان سیستم‌عامل فقط با مجوز و پشتیبانی واقعی دستگاه فعال می‌شود. این صفحه تنظیمات حساب و پیش‌نمایش را نمایش می‌دهد.',
+              subtitle:
+                  'اعلان سیستم‌عامل فقط با مجوز و پشتیبانی واقعی دستگاه فعال می‌شود. این صفحه تنظیمات حساب و پیش‌نمایش را نمایش می‌دهد.',
               glyph: Gr8Glyph.shieldCheck,
               onTap: null,
             ),

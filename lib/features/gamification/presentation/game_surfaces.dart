@@ -60,18 +60,26 @@ class GameHero extends StatelessWidget {
         final copy = Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(kicker, style: theme.textTheme.bodySmall?.copyWith(color: muted)),
+            Text(
+              kicker,
+              style: theme.textTheme.bodySmall?.copyWith(color: muted),
+            ),
             const SizedBox(height: 3),
             Text(
               title,
               style: theme.textTheme.headlineSmall?.copyWith(
                 color: foreground,
-                fontFamily: BrandAssets.enabled ? BrandAssets.displayFamily : null,
+                fontFamily: BrandAssets.enabled
+                    ? BrandAssets.displayFamily
+                    : null,
                 fontSize: compact ? 20 : 23,
                 fontWeight: FontWeight.w700,
               ),
             ),
-            Text(subtitle, style: theme.textTheme.bodyMedium?.copyWith(color: muted)),
+            Text(
+              subtitle,
+              style: theme.textTheme.bodyMedium?.copyWith(color: muted),
+            ),
             if (progress != null) ...[
               const SizedBox(height: 9),
               LinearProgressIndicator(value: progress),
@@ -89,10 +97,17 @@ class GameHero extends StatelessWidget {
           child: largeText
               ? Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [Center(child: companion), copy],
+                  children: [
+                    Center(child: companion),
+                    copy,
+                  ],
                 )
               : Row(
-                  children: [companion, const SizedBox(width: 12), Expanded(child: copy)],
+                  children: [
+                    companion,
+                    const SizedBox(width: 12),
+                    Expanded(child: copy),
+                  ],
                 ),
         );
       },

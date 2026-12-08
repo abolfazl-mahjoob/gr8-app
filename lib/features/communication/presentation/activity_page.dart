@@ -174,7 +174,9 @@ class _ActivityPageState extends State<ActivityPage>
               children: [
                 _heading(
                   widget.settingsOnly ? 'تنظیمات' : _sectionTitle,
-                  widget.settingsOnly ? 'ظاهر، اعلان‌ها و امنیت حساب' : 'اتصال حساب در دسترس نیست.',
+                  widget.settingsOnly
+                      ? 'ظاهر، اعلان‌ها و امنیت حساب'
+                      : 'اتصال حساب در دسترس نیست.',
                 ),
                 if (widget.settingsOnly) const SettingsPanel(),
               ],

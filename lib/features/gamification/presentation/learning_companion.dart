@@ -154,7 +154,12 @@ class _CompanionPainter extends CustomPainter {
         color: const Color(0xFFFFF1D3),
         width: 2,
       );
-      path(Path()..moveTo(61, 84)..lineTo(61, 101), width: 2);
+      path(
+        Path()
+          ..moveTo(61, 84)
+          ..lineTo(61, 101),
+        width: 2,
+      );
     }
     if (mood == CompanionMood.celebrate) {
       for (final center in [const Offset(13, 29), const Offset(105, 41)]) {

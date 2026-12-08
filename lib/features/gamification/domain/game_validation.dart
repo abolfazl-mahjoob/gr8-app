@@ -90,8 +90,8 @@ abstract final class GameValidation {
                 league.entries.length ||
             (league.joined
                 ? league.entries.where((e) => e.self).length != 1 ||
-                    league.weekXp == null ||
-                    league.weekXp! < 0
+                      league.weekXp == null ||
+                      league.weekXp! < 0
                 : league.entries.isNotEmpty || league.weekXp != null))) {
       return false;
     }

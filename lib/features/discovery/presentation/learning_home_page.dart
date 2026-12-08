@@ -572,7 +572,9 @@ class _CourseProgress extends StatelessWidget {
         const SizedBox(height: 4),
       ],
       Text(
-        progress == null ? 'پیشرفت اعلام نشده' : '${gameNumber(progress)}٪ تکمیل‌شده',
+        progress == null
+            ? 'پیشرفت اعلام نشده'
+            : '${gameNumber(progress)}٪ تکمیل‌شده',
         style: gameMuted(context),
       ),
     ],

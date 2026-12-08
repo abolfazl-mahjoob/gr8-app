@@ -57,11 +57,13 @@ void main() {
     final source = FixtureActivity(identity);
     await tester.binding.setSurfaceSize(const Size(1440, 900));
     await tester.pumpWidget(
-      host(ActivityPage(
-        access: source,
-        currentIdentity: () => identity,
-        initialSection: ActivitySection.challenges,
-      )),
+      host(
+        ActivityPage(
+          access: source,
+          currentIdentity: () => identity,
+          initialSection: ActivitySection.challenges,
+        ),
+      ),
     );
     await tester.pumpAndSettle();
     expect(find.text('چالش‌های من'), findsOneWidget);
@@ -138,11 +140,13 @@ void main() {
     final source = FixtureActivity(identity);
     await tester.binding.setSurfaceSize(const Size(1440, 900));
     await tester.pumpWidget(
-      host(ActivityPage(
-        access: source,
-        currentIdentity: () => identity,
-        initialSection: ActivitySection.messages,
-      )),
+      host(
+        ActivityPage(
+          access: source,
+          currentIdentity: () => identity,
+          initialSection: ActivitySection.messages,
+        ),
+      ),
     );
     await tester.pumpAndSettle();
     expect(find.text('۲۴۰'), findsOneWidget);

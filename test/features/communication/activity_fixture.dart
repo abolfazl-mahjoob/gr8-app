@@ -86,7 +86,13 @@ final class FixtureActivity implements ActivityAccess, ActivitySession {
       items: [
         for (final (id, title, description, tone, cost) in [
           ('sprout', 'قاب جوانه', 'قاب سبز برای پروفایل', GameTone.mint, 15),
-          ('lavender', 'قاب اسطوخودوس', 'قاب بنفش برای پروفایل', GameTone.lilac, 25),
+          (
+            'lavender',
+            'قاب اسطوخودوس',
+            'قاب بنفش برای پروفایل',
+            GameTone.lilac,
+            25,
+          ),
           ('sun', 'قاب آفتابی', 'قاب طلایی برای پروفایل', GameTone.butter, 40),
           ('bloom', 'قاب شکوفه', 'قاب هلویی برای پروفایل', GameTone.peach, 30),
         ])
@@ -108,7 +114,13 @@ final class FixtureActivity implements ActivityAccess, ActivitySession {
       weekXp: leagueJoined ? 60 : null,
       entries: leagueJoined
           ? const [
-              (id: 'demo-peer', label: 'همراه سبز', rank: 1, xp: 90, self: false),
+              (
+                id: 'demo-peer',
+                label: 'همراه سبز',
+                rank: 1,
+                xp: 90,
+                self: false,
+              ),
               (id: 'demo-self', label: 'من', rank: 2, xp: 60, self: true),
             ]
           : const [],
@@ -302,8 +314,12 @@ final class FixtureActivity implements ActivityAccess, ActivitySession {
       case ActivityAction.preference:
         preferences[command.preference!] = command.enabled!;
       case ActivityAction.purchaseFrame:
-        final item = _game().shop!.items.singleWhere((i) => i.id == command.target);
-        if (item.owned || item.cost != command.expectedCost || gems < item.cost) {
+        final item = _game().shop!.items.singleWhere(
+          (i) => i.id == command.target,
+        );
+        if (item.owned ||
+            item.cost != command.expectedCost ||
+            gems < item.cost) {
           throw const ActivityFailure(ActivityProblem.denied);
         }
         gems -= item.cost;

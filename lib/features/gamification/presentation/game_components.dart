@@ -11,11 +11,20 @@ String gameNumber(int? value) => value == null
         return index == null ? digit : '۰۱۲۳۴۵۶۷۸۹'[index];
       }).join();
 
-TextStyle? gameMuted(BuildContext context) => Theme.of(context).textTheme.bodySmall
+TextStyle? gameMuted(BuildContext context) => Theme.of(context)
+    .textTheme
+    .bodySmall
     ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
 
 class GameCard extends StatelessWidget {
-  const GameCard({required this.child, this.onTap, this.color, this.padding = 13, this.radius = 17, super.key});
+  const GameCard({
+    required this.child,
+    this.onTap,
+    this.color,
+    this.padding = 13,
+    this.radius = 17,
+    super.key,
+  });
 
   final Widget child;
   final VoidCallback? onTap;
@@ -200,7 +209,9 @@ class MissionCard extends StatelessWidget {
               alignment: WrapAlignment.spaceBetween,
               spacing: 8,
               children: [
-                Text('${gameNumber(done)} از ${gameNumber(quests.length)} مأموریت'),
+                Text(
+                  '${gameNumber(done)} از ${gameNumber(quests.length)} مأموریت',
+                ),
                 if (bonus != null)
                   Text(
                     '${gameNumber(bonus)} XP پاداش تکمیل همه',
@@ -252,7 +263,10 @@ class MissionCard extends StatelessWidget {
                     if (quest.progress == quest.target)
                       Gr8Icon(Gr8Glyph.check, color: colors.onSurfaceVariant)
                     else if (onQuest != null)
-                      Gr8Icon(Gr8Glyph.chevronLeft, color: colors.onSurfaceVariant),
+                      Gr8Icon(
+                        Gr8Glyph.chevronLeft,
+                        color: colors.onSurfaceVariant,
+                      ),
                   ],
                 ),
               ),
@@ -270,4 +284,3 @@ class MissionCard extends StatelessWidget {
     );
   }
 }
-

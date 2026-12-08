@@ -399,7 +399,7 @@ final class ActivityBloc extends Cubit<ActivityState> {
             (target.isEmpty
                 ? shop.equippedId != null
                 : shop.equippedId != target &&
-                    shop.items.any((i) => i.id == target && i.owned)),
+                      shop.items.any((i) => i.id == target && i.owned)),
       ActivityAction.leagueParticipation =>
         league != null &&
             league.canChangeParticipation &&

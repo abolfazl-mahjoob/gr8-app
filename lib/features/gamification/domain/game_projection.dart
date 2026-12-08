@@ -16,13 +16,7 @@ typedef FrameReward = ({
   int cost,
   bool owned,
 });
-typedef LeagueEntry = ({
-  String id,
-  String label,
-  int rank,
-  int xp,
-  bool self,
-});
+typedef LeagueEntry = ({String id, String label, int rank, int xp, bool self});
 typedef FriendGoal = ({
   String id,
   String title,
@@ -32,8 +26,10 @@ typedef FriendGoal = ({
 });
 
 final class RewardCalendar {
-  RewardCalendar({required Iterable<CalendarDay> days, required this.bestStreak})
-    : days = List.unmodifiable(days);
+  RewardCalendar({
+    required Iterable<CalendarDay> days,
+    required this.bestStreak,
+  }) : days = List.unmodifiable(days);
 
   final List<CalendarDay> days;
   final int bestStreak;
