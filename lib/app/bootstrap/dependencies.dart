@@ -3,6 +3,8 @@ import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/network/api_origin.dart';
+import '../../features/assessment/domain/assessment.dart';
+import '../../features/learning/domain/learning.dart';
 import '../../features/auth/data/identity_repository.dart';
 import '../../features/auth/data/native_refresh_vault.dart';
 import '../../features/auth/data/sdk_identity_gateway.dart';
@@ -24,6 +26,8 @@ void configureDependencies({
   VideoPlaybackAccess? playback,
   MediaPlaybackAccess? audio,
   DocumentAccess? documents,
+  LearningAccess? learning,
+  AssessmentAccess? assessment,
   OfflineDownloads? offline,
   String apiOrigin = const String.fromEnvironment('GR8_API_ORIGIN'),
 }) {
@@ -94,6 +98,8 @@ void configureDependencies({
       playback: playback,
       audio: audio,
       documents: documents,
+      learning: learning,
+      assessment: assessment,
       offline: offline,
     ),
     dispose: (router) => router.dispose(),
