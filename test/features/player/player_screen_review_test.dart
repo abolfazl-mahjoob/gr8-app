@@ -114,6 +114,48 @@ void main() {
     await save('06-expired');
     await tester.pumpWidget(const SizedBox());
   });
+
+  testWidgets('idle transport fades without moving video or watermark', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: PlayerExperience(
+          state: const PlaybackState(
+            PlaybackStage.ready,
+            watermark: 'REVIEW',
+            frame: PlaybackFrame(
+              duration: Duration(minutes: 8),
+              playing: true,
+            ),
+          ),
+          surface: const ColoredBox(color: Colors.black),
+          onToggle: () {},
+          onSeek: (_) {},
+          onRate: (_) {},
+          onVolume: (_) {},
+          onResume: () {},
+          onRetry: () {},
+        ),
+      ),
+    );
+    final stage = find.byKey(const Key('player-video-stage'));
+    final opacity = find.byKey(const Key('player-controls-opacity'));
+    final rect = tester.getRect(stage);
+    expect(tester.widget<AnimatedOpacity>(opacity).opacity, 1);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(tester.widget<AnimatedOpacity>(opacity).opacity, 0);
+    expect(tester.getRect(stage), rect);
+    expect(find.text('REVIEW'), findsOneWidget);
+    await tester.tapAt(rect.center);
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(tester.widget<AnimatedOpacity>(opacity).opacity, 1);
+    expect(tester.getRect(stage), rect);
+    await tester.pumpWidget(const SizedBox());
+  });
 }
 
 /// Synthetic slide for visual review only, not a decoded video or thumbnail.

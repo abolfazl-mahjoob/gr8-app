@@ -55,6 +55,9 @@ void main() {
 
     expect(await get(relay.entry.resolve('keys/first')), 404);
     expect(await get(relay.entry), 200);
+    expect(relay.renditions.single.bitrate, 800000);
+    expect(relay.renditionEntry(0), relay.entry.resolve('low/index.m3u8'));
+    expect(() => relay.renditionEntry(1), throwsA(isA<PlaybackFailure>()));
     expect(await get(relay.entry.resolve('low/index.m3u8')), 200);
     expect(await get(relay.entry.resolve('keys/first')), 200);
     expect(await get(relay.entry.resolve('low/part.ts')), 200);

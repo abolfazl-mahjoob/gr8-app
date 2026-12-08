@@ -234,6 +234,8 @@ final class PlaybackBloc extends Cubit<PlaybackState> {
     _command = true;
     try {
       await action(_driver!).timeout(const Duration(seconds: 20));
+    } on PlaybackFailure catch (failure) {
+      await block(failure.problem);
     } catch (_) {
       await block(PlaybackProblem.unavailable);
     } finally {
@@ -280,7 +282,7 @@ final class PlaybackBloc extends Cubit<PlaybackState> {
     }
     _switching = true;
     try {
-      await driver.selectRendition(relay, id);
+      await (driver as PlaybackQualityDriver).selectRendition(relay, id);
       if (!_terminal && _valid) {
         _selectedRendition = id;
         _publish(driver.frame);

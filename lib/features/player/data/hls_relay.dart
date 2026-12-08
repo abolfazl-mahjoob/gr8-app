@@ -146,8 +146,7 @@ final class HlsRelay {
       if ((existing != null && existing != kind) || resolved == name) {
         throw const PlaybackFailure(PlaybackProblem.invalidMedia);
       }
-      if (additions.containsKey(resolved) &&
-          kind != PlaybackObjectKind.key) {
+      if (additions.containsKey(resolved) && kind != PlaybackObjectKind.key) {
         throw const PlaybackFailure(PlaybackProblem.invalidMedia);
       }
       additions[resolved] = kind;
@@ -164,7 +163,14 @@ final class HlsRelay {
       if (ended) throw const PlaybackFailure(PlaybackProblem.invalidMedia);
       if (line.startsWith('#EXT-X-STREAM-INF:')) {
         final attributes = RegExp(
-          r'^#EXT-X-STREAM-INF:BANDWIDTH=([1-9][0-9]{0,8})(?:,RESOLUTION=([1-9][0-9]{0,4})x([1-9][0-9]{0,4}))?
+          r'^#EXT-X-STREAM-INF:BANDWIDTH=([1-9][0-9]{0,8})(?:,RESOLUTION=([1-9][0-9]{0,4})x([1-9][0-9]{0,4}))?$',
+        ).firstMatch(line);
+        if (variant ||
+            segment ||
+            media ||
+            name != _entry ||
+            attributes == null ||
+            renditions.length >= 12) {
           throw const PlaybackFailure(PlaybackProblem.invalidMedia);
         }
         bitrate = int.parse(attributes.group(1)!);
@@ -323,166 +329,6 @@ final class HlsRelay {
     _manifests.clear();
     _ivs.clear();
     _renditions.clear();
-    await _invalidations.cancel();
-    await _requests.cancel();
-    await _server.close(force: true);
-    try {
-      await _source.close();
-    } finally {
-      unawaited(_failures.close());
-    }
-  }
-}
-,
-        ).firstMatch(line);
-        if (variant || segment || media || name != _entry ||
-            attributes == null || renditions.length >= 12) {
-          throw const PlaybackFailure(PlaybackProblem.invalidMedia);
-        }
-        master = true;
-        variant = true;
-      } else if (line.startsWith('#EXT-X-KEY:')) {
-        final key = RegExp(
-          r'^#EXT-X-KEY:METHOD=AES-128,URI="([^"]+)",IV=0x[0-9a-fA-F]{32}$',
-        ).firstMatch(line);
-        if (key == null || master || variant || segment || encrypted) {
-          throw const PlaybackFailure(PlaybackProblem.invalidMedia);
-        }
-        add(key.group(1)!, PlaybackObjectKind.key);
-        pendingIv = line.substring(line.length - 32).toLowerCase();
-        media = true;
-        encrypted = true;
-      } else if (line.startsWith('#EXTINF:')) {
-        if (!encrypted || segment || variant) {
-          throw const PlaybackFailure(PlaybackProblem.invalidMedia);
-        }
-        segment = true;
-      } else if (line == '#EXT-X-ENDLIST') {
-        if (!media || segment || encrypted) {
-          throw const PlaybackFailure(PlaybackProblem.invalidMedia);
-        }
-        ended = true;
-      } else if (line.startsWith('#')) {
-        if (!RegExp(
-          r'^#EXT-X-(VERSION:[0-9]+|TARGETDURATION:[0-9]+|MEDIA-SEQUENCE:[0-9]+|PLAYLIST-TYPE:VOD|INDEPENDENT-SEGMENTS|ENDLIST)$',
-        ).hasMatch(line)) {
-          throw const PlaybackFailure(PlaybackProblem.invalidMedia);
-        }
-      } else if (variant && line.endsWith('.m3u8')) {
-        add(line, PlaybackObjectKind.manifest);
-        variant = false;
-      } else if (segment && line.endsWith('.ts')) {
-        add(line, PlaybackObjectKind.segment);
-        final iv = pendingIv!;
-        final object = _resolve(name, line);
-        if (_ivs.containsKey(iv) || ivs.containsKey(iv)) {
-          throw const PlaybackFailure(PlaybackProblem.invalidMedia);
-        }
-        ivs[iv] = object;
-        pendingIv = null;
-        segment = false;
-        encrypted = false;
-      } else {
-        throw const PlaybackFailure(PlaybackProblem.invalidMedia);
-      }
-    }
-    if (variant ||
-        segment ||
-        encrypted ||
-        (media && !ended) ||
-        additions.isEmpty ||
-        _objects.length + additions.length > 100000 ||
-        _manifests.length >= 16 ||
-        _manifests.values.fold<int>(0, (sum, data) => sum + data.length) +
-                bytes.length >
-            8 * 1024 * 1024) {
-      throw const PlaybackFailure(PlaybackProblem.invalidMedia);
-    }
-    _objects.addAll(additions);
-    _ivs.addAll(ivs);
-    _manifests[name] = Uint8List.fromList(bytes);
-  }
-
-  Future<void> _serve(HttpRequest request) async {
-    final response = request.response;
-    response.headers.set(HttpHeaders.cacheControlHeader, 'no-store');
-    response.headers.set('X-Content-Type-Options', 'nosniff');
-    var admitted = false;
-    PlaybackProblem? failure;
-    try {
-      final parts = request.uri.pathSegments;
-      if (!isOpen ||
-          request.method != 'GET' ||
-          request.headers.value(HttpHeaders.hostHeader) !=
-              '127.0.0.1:${_server.port}' ||
-          request.headers.value('origin') != null ||
-          request.uri.hasQuery ||
-          request.uri.hasFragment ||
-          parts.length < 2 ||
-          parts.first != _capability ||
-          parts.skip(1).any((part) => !_part.hasMatch(part)) ||
-          _active >= 4) {
-        response.statusCode = HttpStatus.forbidden;
-        return;
-      }
-      final object = parts.skip(1).join('/');
-      final kind = _objects[object];
-      if (kind == null) {
-        response.statusCode = HttpStatus.notFound;
-        return;
-      }
-      _active++;
-      admitted = true;
-      // The port receives only a validated relative name and object type.
-      // No client headers, ranges, redirects or arbitrary target addresses.
-      final bytes = await _source
-          .read(object, kind)
-          .timeout(const Duration(seconds: 20));
-      if (!isOpen ||
-          bytes.isEmpty ||
-          bytes.length > _limits[kind]! ||
-          (kind == PlaybackObjectKind.segment && bytes.length % 16 != 0) ||
-          (kind == PlaybackObjectKind.key && bytes.length != 16)) {
-        throw const PlaybackFailure(PlaybackProblem.invalidMedia);
-      }
-      if (kind == PlaybackObjectKind.manifest) _manifest(object, bytes);
-      response.headers.contentType = ContentType.parse(switch (kind) {
-        PlaybackObjectKind.manifest => 'application/vnd.apple.mpegurl',
-        PlaybackObjectKind.segment => 'video/mp2t',
-        PlaybackObjectKind.key => 'application/octet-stream',
-      });
-      response.contentLength = bytes.length;
-      response.add(bytes);
-    } on PlaybackFailure catch (error) {
-      failure = error.problem;
-      response.statusCode = HttpStatus.serviceUnavailable;
-    } catch (_) {
-      failure = PlaybackProblem.unavailable;
-      response.statusCode = HttpStatus.serviceUnavailable;
-    } finally {
-      if (failure != null && !_closed) {
-        // Revoke the visible session before waiting on a native socket.
-        _closed = true;
-        _failures.add(failure);
-      }
-      try {
-        await response.close();
-      } catch (_) {
-        // A cancelled native request has no user-visible diagnostic body.
-      } finally {
-        if (admitted) _active--;
-        if (failure != null) unawaited(close());
-      }
-    }
-  }
-
-  Future<void> close() => _closing ??= _close();
-
-  Future<void> _close() async {
-    _closed = true;
-    _objects.clear();
-    _manifests.clear();
-    _ivs.clear();
     await _invalidations.cancel();
     await _requests.cancel();
     await _server.close(force: true);

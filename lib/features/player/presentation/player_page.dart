@@ -115,6 +115,7 @@ class _PlayerExperienceState extends State<PlayerExperience> {
   bool _focusMode = false;
   bool _controls = true;
   bool _deckFocused = false;
+  bool _keyboardMode = false;
   bool _interacting = false;
   Timer? _hide;
   Timer? _move;
@@ -159,10 +160,10 @@ class _PlayerExperienceState extends State<PlayerExperience> {
     if (widget.state.stage == PlaybackStage.ready &&
         widget.state.frame.playing &&
         !widget.state.frame.buffering &&
-        !_deckFocused &&
+        !(_deckFocused && _keyboardMode) &&
         !_interacting) {
       _hide = Timer(const Duration(seconds: 4), () {
-        if (mounted && !_deckFocused && !_interacting) {
+        if (mounted && !(_deckFocused && _keyboardMode) && !_interacting) {
           setState(() => _controls = false);
         }
       });
@@ -172,6 +173,11 @@ class _PlayerExperienceState extends State<PlayerExperience> {
   void _reveal() {
     if (!_controls) setState(() => _controls = true);
     _schedule();
+  }
+
+  void _pointerActivity() {
+    _keyboardMode = false;
+    _reveal();
   }
 
   void _toggleFocus() {
@@ -227,7 +233,10 @@ class _PlayerExperienceState extends State<PlayerExperience> {
             child: Focus(
               autofocus: true,
               onKeyEvent: (_, event) {
-                if (ready && event is KeyDownEvent) _reveal();
+                if (ready && event is KeyDownEvent) {
+                  _keyboardMode = true;
+                  _reveal();
+                }
                 return KeyEventResult.ignored;
               },
               child: Column(
@@ -265,14 +274,14 @@ class _PlayerExperienceState extends State<PlayerExperience> {
       child: LayoutBuilder(
         builder: (context, constraints) {
           return MouseRegion(
-            onHover: (_) => _reveal(),
+            onHover: (_) => _pointerActivity(),
             child: Stack(
               fit: StackFit.expand,
               children: [
                 widget.surface,
                 GestureDetector(
                   behavior: HitTestBehavior.translucent,
-                  onTap: _reveal,
+                  onTap: _pointerActivity,
                   onDoubleTapDown: (details) {
                     _skip(
                       details.localPosition.dx < constraints.maxWidth / 2
@@ -342,9 +351,13 @@ class _PlayerExperienceState extends State<PlayerExperience> {
                       child: ExcludeFocus(
                         excluding: !_controls,
                         child: AnimatedOpacity(
+                          key: const Key('player-controls-opacity'),
                           opacity: _controls ? 1 : 0,
                           duration: const Duration(milliseconds: 180),
-                          child: _deck(state),
+                          child: Listener(
+                            onPointerDown: (_) => _pointerActivity(),
+                            child: _deck(state),
+                          ),
                         ),
                       ),
                     ),
