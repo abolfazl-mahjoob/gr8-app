@@ -109,12 +109,35 @@ final class OfflineStore {
     return bytes;
   }
 
-  Future<int> verifiedBytes(OfflinePackage package) async {
-    var total = 0;
+  Future<Set<String>> verifiedObjects(
+    OfflinePackage package, {
+    bool repair = false,
+  }) async {
+    final verified = <String>{};
     for (final object in package.objects) {
-      if (await read(package.binding, object) != null) total += object.bytes;
+      try {
+        if (await read(package.binding, object) != null) {
+          verified.add(object.name);
+        }
+      } on OfflineFailure catch (failure) {
+        if (!repair || failure.problem != OfflineProblem.corrupt) rethrow;
+        // A retry under a newly verified inventory may replace corrupted
+        // regular files. Never follow or delete an unexpected link.
+        final file = await _file(package.binding, object);
+        if (await _regular(file)) {
+          await file.delete();
+          _usedBytes = null;
+        }
+      }
     }
-    return total;
+    return verified;
+  }
+
+  Future<int> verifiedBytes(OfflinePackage package) async {
+    final names = await verifiedObjects(package);
+    return package.objects
+        .where((object) => names.contains(object.name))
+        .fold(0, (total, object) => total + object.bytes);
   }
 
   /// Serialize writes globally at the queue; reject accidental concurrent

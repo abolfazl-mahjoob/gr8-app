@@ -30,7 +30,7 @@ final class OfflineBloc extends Cubit<OfflineViewState> {
         emit(OfflineViewState(
           downloads: values,
           options: state.options,
-          used: values.fold(0, (total, entry) => total + entry.received),
+          used: values.fold<int>(0, (total, entry) => total + entry.received),
           busy: state.busy,
           problem: state.problem,
         ));

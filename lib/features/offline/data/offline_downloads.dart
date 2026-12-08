@@ -50,7 +50,9 @@ final class OfflineDownloads {
 
   Future<void> restore() {
     if (_restored) return Future.value();
-    return _restoring ??= _restore().whenComplete(() => _restoring = null);
+    return _restoring ??= _restore().whenComplete(() {
+      _restoring = null;
+    });
   }
 
   Future<void> _restore() async {
@@ -178,14 +180,17 @@ final class OfflineDownloads {
       bool cancelled() => _closed || _paused.contains(binding) || cancellation.cancelled;
       try {
         package = await _verified(binding);
-        received = await store.verifiedBytes(package);
+        final verified = await store.verifiedObjects(package, repair: true);
+        received = package.objects
+            .where((object) => verified.contains(object.name))
+            .fold(0, (total, object) => total + object.bytes);
         if (cancelled()) throw const OfflineFailure(OfflineProblem.cancelled);
         _publish(DownloadState(package, DownloadStage.downloading, received: received));
         if (await store.usage(refresh: true) + package.totalBytes - received > store.quotaBytes) {
           throw const OfflineFailure(OfflineProblem.quota);
         }
-        received = 0;
         for (final object in package.objects) {
+          if (verified.contains(object.name)) continue;
           if (cancelled()) throw const OfflineFailure(OfflineProblem.cancelled);
           final fresh = await _verified(binding);
           if (!_sameInventory(package, fresh)) {
@@ -265,7 +270,9 @@ final class OfflineDownloads {
     if (existing != null) return existing;
     final operation = _delete(binding, revoke: revoke);
     _removing[binding] = operation;
-    return operation.whenComplete(() => _removing.remove(binding));
+    return operation.whenComplete(() {
+      _removing.remove(binding);
+    });
   }
 
   Future<void> _delete(OfflineBinding binding, {required bool revoke}) async {
