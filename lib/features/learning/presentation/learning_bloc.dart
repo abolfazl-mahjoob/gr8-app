@@ -1,0 +1,267 @@
+import 'dart:async';
+import 'dart:math';
+
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../library/domain/library.dart';
+import '../domain/learning.dart';
+
+enum LearningStage { loading, ready, blocked }
+
+final class LearningState {
+  const LearningState(this.stage, {
+    this.snapshot,
+    this.syncing = false,
+    this.pending = false,
+    this.conflicts = const {},
+    this.problem,
+  });
+
+  final LearningStage stage;
+  final LearningSnapshot? snapshot;
+  final bool syncing;
+  final bool pending;
+  final Set<LessonRef> conflicts;
+  final LearningProblem? problem;
+}
+
+/// A route-scoped course session. Capture position as convenience only.
+/// Never manufacture verified coverage, completion, eligibility or grades.
+final class LearningBloc extends Cubit<LearningState> {
+  LearningBloc(this._access, this._course, Iterable<LibraryLesson> lessons)
+    : _lessons = {for (final lesson in lessons)
+        if (lesson.access == LibraryAccess.allowed) lesson.ref: lesson},
+      super(const LearningState(LearningStage.loading));
+
+  final LearningAccess _access;
+  final CourseRef _course;
+  final Map<LessonRef, LibraryLesson> _lessons;
+  final _latest = <LessonRef, Duration>{};
+  final _conflicts = <LessonRef>{};
+  AuthorizedLearning? _session;
+  LearningBinding? _binding;
+  LearningSnapshot? _snapshot;
+  StreamSubscription<LearningProblem>? _invalidations;
+  Timer? _timer;
+  bool _started = false;
+  bool _terminal = false;
+  bool _busy = false;
+  bool _renewing = false;
+  bool _pending = false;
+  Future<void>? _release;
+  final _clock = Stopwatch()..start();
+  Duration _lastSync = Duration.zero;
+
+  bool get _valid => !_terminal && _session != null &&
+      DateTime.now().isBefore(_session!.expiresAt);
+
+  Future<void> start() async {
+    if (_started || _terminal) return;
+    _started = true;
+    try {
+      final source = await _access.authorize(_course);
+      if (_terminal) {
+        await source.close();
+        return;
+      }
+      _session = source;
+      _binding = source.binding;
+      if (!_valid || source.binding.course != _course ||
+          !learningId(source.binding.account) || !learningId(source.binding.device)) {
+        throw const LearningFailure(LearningProblem.denied);
+      }
+      _invalidations = source.invalidations.listen(
+        (problem) => unawaited(block(problem)),
+        onError: (Object _) => unawaited(block(LearningProblem.unavailable)),
+        onDone: () => unawaited(block(LearningProblem.unavailable)),
+      );
+      _timer = Timer.periodic(const Duration(seconds: 1), (_) => unawaited(_tick()));
+      await _refresh();
+      if (_valid) await sync();
+    } on LearningFailure catch (failure) {
+      await block(failure.problem);
+    } catch (_) {
+      await block(LearningProblem.unavailable);
+    }
+  }
+
+  void _publish({LearningProblem? problem}) {
+    if (!_valid || isClosed) return;
+    emit(LearningState(
+      _snapshot == null ? LearningStage.loading : LearningStage.ready,
+      snapshot: _snapshot, syncing: _busy, pending: _pending || _latest.isNotEmpty,
+      conflicts: Set.unmodifiable(_conflicts), problem: problem,
+    ));
+  }
+
+  bool _timed(LessonRef lesson) {
+    final item = _lessons[lesson];
+    return item != null && (item.kind == LessonKind.video || item.kind == LessonKind.audio);
+  }
+
+  Future<void> _refresh() async {
+    final source = _session!;
+    final result = await source.read().timeout(const Duration(seconds: 15));
+    if (!_valid) return;
+    if (result.course != _course ||
+        result.lessons.any((progress) =>
+            !_lessons.containsKey(progress.lesson) ||
+            (_lessons[progress.lesson]!.durationSeconds != null &&
+             progress.resume > Duration(seconds: _lessons[progress.lesson]!.durationSeconds!))) ||
+        (result.next != null && !_lessons.containsKey(result.next))) {
+      invalidLearning();
+    }
+    _snapshot = result;
+    _publish();
+  }
+
+  void observe(LessonRef lesson, Duration position) {
+    if (!_valid || _snapshot == null || !_timed(lesson) ||
+        _conflicts.contains(lesson) || position.isNegative) return;
+    final seconds = _lessons[lesson]!.durationSeconds;
+    if (seconds == null || seconds <= 0 ||
+        position > Duration(seconds: seconds)) return;
+    final previous = _latest[lesson] ?? _snapshot!.progress(lesson)?.resume;
+    if (previous != null && (previous - position).abs() < const Duration(seconds: 2)) return;
+    _latest[lesson] = position;
+  }
+
+  Future<void> _tick() async {
+    if (_terminal) return;
+    if (!_valid) {
+      await block(LearningProblem.expired);
+      return;
+    }
+    final source = _session!;
+    if (!_renewing && source.expiresAt.difference(DateTime.now()) <= const Duration(seconds: 60)) {
+      _renewing = true;
+      final previous = source.expiresAt;
+      try {
+        await source.renew().timeout(const Duration(seconds: 15));
+        if (!_terminal &&
+            (!_valid || !source.expiresAt.isAfter(previous) || source.binding != _binding)) {
+          await block(LearningProblem.expired);
+        }
+      } catch (_) {
+        await block(LearningProblem.unavailable);
+      } finally {
+        _renewing = false;
+      }
+    }
+    if (_valid && _clock.elapsed - _lastSync >= const Duration(seconds: 20)) {
+      if (_latest.isNotEmpty || _pending) await sync();
+    }
+  }
+
+  String _id() {
+    final random = Random.secure();
+    return List.generate(16, (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0')).join();
+  }
+
+  Future<void> sync() async {
+    if (!_valid || _busy || _snapshot == null) return;
+    _busy = true;
+    _lastSync = _clock.elapsed;
+    _publish();
+    LearningProblem? problem;
+    final source = _session!;
+    final binding = _binding!;
+    try {
+      final pending = await source.journal.pending(binding).timeout(const Duration(seconds: 10));
+      if (!_valid) return;
+      if (pending.length > 100 || pending.map((event) => event.id).toSet().length != pending.length ||
+          pending.any((event) => event.lesson.course != _course)) invalidLearning();
+      final events = [...pending];
+      final reserved = pending.map((event) => event.lesson).toSet();
+      for (final entry in _latest.entries.toList()) {
+        if (!_valid) return;
+        if (events.length >= 100 || reserved.contains(entry.key) || _conflicts.contains(entry.key)) continue;
+        final event = ResumeIntent(
+          id: _id(), lesson: entry.key,
+          expectedRevision: _snapshot!.progress(entry.key)?.revision ?? 0,
+          position: entry.value,
+        );
+        await source.journal.put(binding, event).timeout(const Duration(seconds: 10));
+        if (!_valid) return;
+        if (_latest[entry.key] == entry.value) _latest.remove(entry.key);
+        events.add(event);
+        reserved.add(entry.key);
+      }
+      _pending = events.isNotEmpty;
+      for (final event in events) {
+        if (!_valid) return;
+        if (!_timed(event.lesson)) {
+          await source.journal.remove(binding, event.id).timeout(const Duration(seconds: 10));
+          continue;
+        }
+        final receipt = await source.recordResume(event).timeout(const Duration(seconds: 15));
+        if (!_valid) return;
+        if (receipt.id != event.id || receipt.lesson != event.lesson) invalidLearning();
+        if (receipt.outcome != ResumeOutcome.applied) {
+          _conflicts.add(event.lesson);
+          _latest.remove(event.lesson);
+        }
+        await source.journal.remove(binding, event.id).timeout(const Duration(seconds: 10));
+      }
+      _pending = false;
+      await _refresh();
+    } on LearningFailure catch (failure) {
+      if (failure.problem == LearningProblem.denied ||
+          failure.problem == LearningProblem.expired ||
+          failure.problem == LearningProblem.invalid) {
+        await block(failure.problem);
+      } else {
+        _pending = true;
+        problem = failure.problem;
+      }
+    } catch (_) {
+      _pending = true;
+      problem = LearningProblem.unavailable;
+    } finally {
+      _busy = false;
+      _publish(problem: problem);
+    }
+  }
+
+  /// Explicitly accept the server position. Never silently rebase a stale
+  /// offline event or overwrite a newer device's resume point.
+  void acknowledgeConflict(LessonRef lesson) {
+    if (!_valid || _busy) return;
+    _conflicts.remove(lesson);
+    _latest.remove(lesson);
+    _publish();
+  }
+
+  Future<void> block(LearningProblem problem) {
+    if (!_terminal) {
+      _terminal = true;
+      _timer?.cancel();
+      _latest.clear();
+      _conflicts.clear();
+      _snapshot = null;
+      if (!isClosed) emit(LearningState(LearningStage.blocked, problem: problem));
+    }
+    return _release ??= _disposeSource();
+  }
+
+  Future<void> _disposeSource() async {
+    final source = _session;
+    final subscription = _invalidations;
+    _session = null;
+    _invalidations = null;
+    try {
+      await Future.wait<void>([
+        if (subscription != null) Future<void>.sync(subscription.cancel),
+        if (source != null) Future<void>.sync(source.close),
+      ]);
+    } catch (_) {
+      // State has already been cleared.
+    }
+  }
+
+  @override
+  Future<void> close() async {
+    await block(LearningProblem.unavailable);
+    await super.close();
+  }
+}
