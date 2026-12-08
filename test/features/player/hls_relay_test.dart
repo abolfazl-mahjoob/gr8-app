@@ -181,126 +181,159 @@ void main() {
       addTearDown(() => client.close(force: true));
       await relay.prepare();
       final failed = relay.failures.first;
-      final response = await (await client.getUrl(relay.renditionEntry(0))).close();
+      final response = await (await client.getUrl(
+        relay.renditionEntry(0),
+      )).close();
       expect(response.statusCode, 503);
       await response.drain<void>();
       expect(await failed, PlaybackProblem.invalidMedia);
-      expect(source.requests.any((item) => item.$2 == PlaybackObjectKind.key), isFalse);
+      expect(
+        source.requests.any((item) => item.$2 == PlaybackObjectKind.key),
+        isFalse,
+      );
     });
   }
 
-  test('no-store does not bypass key authority or count replayed segments', () async {
-    final source = _Source();
-    final relay = await HlsRelay.start(source);
-    final client = HttpClient();
-    addTearDown(relay.close);
-    addTearDown(() => client.close(force: true));
-    await relay.prepare();
-    Future<void> get(Uri uri) async {
-      final response = await (await client.getUrl(uri)).close();
-      expect(response.statusCode, 200);
-      expect(response.headers.value(HttpHeaders.cacheControlHeader), 'no-store');
-      await response.drain<void>();
-    }
+  test(
+    'no-store does not bypass key authority or count replayed segments',
+    () async {
+      final source = _Source();
+      final relay = await HlsRelay.start(source);
+      final client = HttpClient();
+      addTearDown(relay.close);
+      addTearDown(() => client.close(force: true));
+      await relay.prepare();
+      Future<void> get(Uri uri) async {
+        final response = await (await client.getUrl(uri)).close();
+        expect(response.statusCode, 200);
+        expect(
+          response.headers.value(HttpHeaders.cacheControlHeader),
+          'no-store',
+        );
+        await response.drain<void>();
+      }
 
-    await get(relay.renditionEntry(0));
-    await get(relay.entry.resolve('keys/first'));
-    await get(relay.entry.resolve('keys/first'));
-    expect(source.requests.where((item) => item.$2 == PlaybackObjectKind.key).length, 2);
-    await get(relay.entry.resolve('low/part.ts'));
-    await get(relay.entry.resolve('low/part.ts'));
-    expect(relay.bandwidthSamples, 1);
-    relay.resetBandwidthEstimate();
-    expect(relay.estimatedBitsPerSecond, isNull);
-    await get(relay.entry.resolve('low/part.ts'));
-    expect(relay.bandwidthSamples, 0);
-  });
+      await get(relay.renditionEntry(0));
+      await get(relay.entry.resolve('keys/first'));
+      await get(relay.entry.resolve('keys/first'));
+      expect(
+        source.requests
+            .where((item) => item.$2 == PlaybackObjectKind.key)
+            .length,
+        2,
+      );
+      await get(relay.entry.resolve('low/part.ts'));
+      await get(relay.entry.resolve('low/part.ts'));
+      expect(relay.bandwidthSamples, 1);
+      relay.resetBandwidthEstimate();
+      expect(relay.estimatedBitsPerSecond, isNull);
+      await get(relay.entry.resolve('low/part.ts'));
+      expect(relay.bandwidthSamples, 0);
+    },
+  );
 
-  test('revocation cancels a partial segment before releasing any bytes', () async {
-    final source = _Source();
-    final started = Completer<void>();
-    final cancelled = Completer<void>();
-    final chunks = StreamController<List<int>>(
-      onListen: () => started.complete(),
-      onCancel: () => cancelled.complete(),
-    );
-    source.segmentStream = () => chunks.stream;
-    final relay = await HlsRelay.start(source);
-    final client = HttpClient();
-    addTearDown(relay.close);
-    addTearDown(() => client.close(force: true));
-    addTearDown(chunks.close);
-    await relay.prepare();
-    final variant = await (await client.getUrl(relay.renditionEntry(0))).close();
-    await variant.drain<void>();
-    final failed = relay.failures.first;
-    var received = 0;
-    final request = () async {
-      try {
-        final response = await (await client.getUrl(relay.entry.resolve('low/part.ts'))).close();
-        await for (final chunk in response) {
-          received += chunk.length;
+  test(
+    'revocation cancels a partial segment before releasing any bytes',
+    () async {
+      final source = _Source();
+      final started = Completer<void>();
+      final cancelled = Completer<void>();
+      final chunks = StreamController<List<int>>(
+        onListen: () => started.complete(),
+        onCancel: () => cancelled.complete(),
+      );
+      source.segmentStream = () => chunks.stream;
+      final relay = await HlsRelay.start(source);
+      final client = HttpClient();
+      addTearDown(relay.close);
+      addTearDown(() => client.close(force: true));
+      addTearDown(chunks.close);
+      await relay.prepare();
+      final variant = await (await client.getUrl(
+        relay.renditionEntry(0),
+      )).close();
+      await variant.drain<void>();
+      final failed = relay.failures.first;
+      var received = 0;
+      final request = () async {
+        try {
+          final response = await (await client.getUrl(
+            relay.entry.resolve('low/part.ts'),
+          )).close();
+          await for (final chunk in response) {
+            received += chunk.length;
+          }
+        } catch (_) {
+          // Revocation closes the local socket.
         }
-      } catch (_) {
-        // Revocation closes the local socket.
-      }
-    }();
-    await started.future;
-    chunks.add(Uint8List(16));
-    source.events.add(PlaybackProblem.denied);
-    expect(await failed, PlaybackProblem.denied);
-    await cancelled.future.timeout(const Duration(seconds: 5));
-    await request.timeout(const Duration(seconds: 5));
-    expect(received, 0);
-    expect(relay.isOpen, isFalse);
-  });
-  test('aggregate payload budget rejects concurrent oversized workload', () async {
-    final source = _Source();
-    final ready = Completer<void>();
-    final controllers = <StreamController<List<int>>>[];
-    source.segmentStream = () {
-      final stream = StreamController<List<int>>();
-      controllers.add(stream);
-      if (controllers.length == 3) ready.complete();
-      return stream.stream;
-    };
-    final relay = await HlsRelay.start(source);
-    final client = HttpClient();
-    addTearDown(relay.close);
-    addTearDown(() => client.close(force: true));
-    await relay.prepare();
-    final variant = await (await client.getUrl(relay.renditionEntry(0))).close();
-    await variant.drain<void>();
-    final failed = relay.failures.first;
-    var received = 0;
-    final requests = List.generate(3, (_) async {
-      try {
-        final response = await (await client.getUrl(relay.entry.resolve('low/part.ts'))).close();
-        await for (final chunk in response) {
-          received += chunk.length;
-        }
-      } catch (_) {
-        // Closing the relay may terminate the native HTTP connection.
-      }
-    });
-    try {
-      await ready.future.timeout(const Duration(seconds: 5));
-      final chunk = Uint8List(1024 * 1024);
-      // Each request is below 32 MiB; together they exceed the 64 MiB cap.
-      for (var index = 0; index < 23; index++) {
-        for (final controller in controllers) {
-          controller.add(chunk);
-        }
-      }
-      expect(await failed.timeout(const Duration(seconds: 10)), PlaybackProblem.unavailable);
-      await Future.wait(requests).timeout(const Duration(seconds: 5));
+      }();
+      await started.future;
+      chunks.add(Uint8List(16));
+      source.events.add(PlaybackProblem.denied);
+      expect(await failed, PlaybackProblem.denied);
+      await cancelled.future.timeout(const Duration(seconds: 5));
+      await request.timeout(const Duration(seconds: 5));
       expect(received, 0);
       expect(relay.isOpen, isFalse);
-    } finally {
-      await relay.close();
-      for (final controller in controllers) {
-        await controller.close();
+    },
+  );
+  test(
+    'aggregate payload budget rejects concurrent oversized workload',
+    () async {
+      final source = _Source();
+      final ready = Completer<void>();
+      final controllers = <StreamController<List<int>>>[];
+      source.segmentStream = () {
+        final stream = StreamController<List<int>>();
+        controllers.add(stream);
+        if (controllers.length == 3) ready.complete();
+        return stream.stream;
+      };
+      final relay = await HlsRelay.start(source);
+      final client = HttpClient();
+      addTearDown(relay.close);
+      addTearDown(() => client.close(force: true));
+      await relay.prepare();
+      final variant = await (await client.getUrl(
+        relay.renditionEntry(0),
+      )).close();
+      await variant.drain<void>();
+      final failed = relay.failures.first;
+      var received = 0;
+      final requests = List.generate(3, (_) async {
+        try {
+          final response = await (await client.getUrl(
+            relay.entry.resolve('low/part.ts'),
+          )).close();
+          await for (final chunk in response) {
+            received += chunk.length;
+          }
+        } catch (_) {
+          // Closing the relay may terminate the native HTTP connection.
+        }
+      });
+      try {
+        await ready.future.timeout(const Duration(seconds: 5));
+        final chunk = Uint8List(1024 * 1024);
+        // Each request is below 32 MiB; together they exceed the 64 MiB cap.
+        for (var index = 0; index < 23; index++) {
+          for (final controller in controllers) {
+            controller.add(chunk);
+          }
+        }
+        expect(
+          await failed.timeout(const Duration(seconds: 10)),
+          PlaybackProblem.unavailable,
+        );
+        await Future.wait(requests).timeout(const Duration(seconds: 5));
+        expect(received, 0);
+        expect(relay.isOpen, isFalse);
+      } finally {
+        await relay.close();
+        for (final controller in controllers) {
+          await controller.close();
+        }
       }
-    }
-  });
+    },
+  );
 }

@@ -21,7 +21,8 @@ final class AdaptiveQualityPolicy {
         frame.rate < 0.5 ||
         frame.rate > 2 ||
         renditions.any((value) => value.bitrate <= 0) ||
-        renditions.map((value) => value.id).toSet().length != renditions.length ||
+        renditions.map((value) => value.id).toSet().length !=
+            renditions.length ||
         frame.duration - frame.position < const Duration(seconds: 12) ||
         bitsPerSecond == null ||
         !bitsPerSecond.isFinite ||
