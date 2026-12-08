@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -63,7 +62,7 @@ class _Source implements AuthorizedPlaybackSource {
   }
 
   @override
-  Future<Uint8List> read(String object, PlaybackObjectKind kind) =>
+  Stream<List<int>> read(String object, PlaybackObjectKind kind) =>
       throw UnimplementedError();
   @override
   Future<void> close() async {

@@ -42,6 +42,7 @@ final class HlsRelay {
   final _clock = Stopwatch()..start();
   final _samples = <(Duration, int, int)>[];
   final _sampledSegments = <String>{};
+  final _reads = <StreamIterator<List<int>>>{};
 
   List<(Duration, int, int)> get _recentSamples => _samples
       .where(
@@ -102,6 +103,40 @@ final class HlsRelay {
         .reduce((a, b) => a.bitrate <= b.bitrate ? a : b);
   }
 
+  /// Buffer at most one validated object, with a total deadline. The
+  /// adapter owns streaming network IO and must cancel on subscription close.
+  Future<Uint8List> _read(String object, PlaybackObjectKind kind) async {
+    final limit = _limits[kind]!;
+    final result = BytesBuilder();
+    final iterator = StreamIterator(_source.read(object, kind));
+    final deadline = _clock.elapsed + const Duration(seconds: 20);
+    _reads.add(iterator);
+    try {
+      while (true) {
+        final remaining = deadline - _clock.elapsed;
+        if (!isOpen) {
+          throw const PlaybackFailure(PlaybackProblem.expired);
+        }
+        if (remaining <= Duration.zero) {
+          throw const PlaybackFailure(PlaybackProblem.unavailable);
+        }
+        if (!await iterator.moveNext().timeout(remaining)) break;
+        final chunk = iterator.current;
+        if (chunk.length > limit - result.length) {
+          throw const PlaybackFailure(PlaybackProblem.invalidMedia);
+        }
+        result.add(chunk);
+      }
+      if (!isOpen) {
+        throw const PlaybackFailure(PlaybackProblem.expired);
+      }
+      return result.takeBytes();
+    } finally {
+      _reads.remove(iterator);
+      await iterator.cancel();
+    }
+  }
+
   /// Validate the authorized master before opening the lowest rendition.
   /// No extra grant or unvalidated upstream address is involved.
   Future<void> prepare() async {
@@ -109,9 +144,7 @@ final class HlsRelay {
       throw const PlaybackFailure(PlaybackProblem.expired);
     }
     if (_manifests.containsKey(_entry)) return;
-    final bytes = await _source
-        .read(_entry, PlaybackObjectKind.manifest)
-        .timeout(const Duration(seconds: 20));
+    final bytes = await _read(_entry, PlaybackObjectKind.manifest);
     if (!isOpen ||
         bytes.isEmpty ||
         bytes.length > _limits[PlaybackObjectKind.manifest]!) {
@@ -334,9 +367,7 @@ final class HlsRelay {
       // The port receives only a validated relative name and object type.
       // No client headers, ranges, redirects or arbitrary target addresses.
       final started = _clock.elapsed;
-      final bytes = await _source
-          .read(object, kind)
-          .timeout(const Duration(seconds: 20));
+      final bytes = await _read(object, kind);
       if (!isOpen ||
           bytes.isEmpty ||
           bytes.length > _limits[kind]! ||
@@ -392,7 +423,10 @@ final class HlsRelay {
     await _requests.cancel();
     await _server.close(force: true);
     try {
-      await _source.close();
+      await Future.wait([
+        for (final read in _reads.toList()) read.cancel(),
+        _source.close(),
+      ]);
     } finally {
       unawaited(_failures.close());
     }

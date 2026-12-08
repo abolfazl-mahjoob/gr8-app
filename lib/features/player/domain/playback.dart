@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 enum PlaybackObjectKind { manifest, segment, key }
 
 enum PlaybackProblem { denied, expired, unavailable, invalidMedia }
@@ -15,6 +13,8 @@ final class PlaybackFailure implements Exception {
 abstract interface class PlaybackSource {
   DateTime get expiresAt;
   Stream<PlaybackProblem> get invalidations;
-  Future<Uint8List> read(String object, PlaybackObjectKind kind);
+  /// Backpressure-aware, bounded chunks; cancelling the stream must abort
+  /// its underlying request. Never prebuffer the whole upstream response.
+  Stream<List<int>> read(String object, PlaybackObjectKind kind);
   Future<void> close();
 }

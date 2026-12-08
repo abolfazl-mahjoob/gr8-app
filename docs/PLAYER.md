@@ -97,7 +97,10 @@ signals the route controller before waiting on native socket shutdown.
 It rejects altered immutable manifests and reused segment IVs, bounds
 manifest memory, and times out native commands. Controls fade without
 changing the video rectangle and remain visible during buffering.
-The authorized adapter still owns bounded streaming reads and cancellation.
+The playback source now exposes a chunk stream. The relay enforces object
+limits during collection, uses one total read deadline and cancels outstanding
+subscriptions on close. The real authorized adapter must preserve backpressure
+and abort its underlying request on cancellation. No plaintext file cache.
 Manual quality uses only admitted master renditions, with real bandwidth and
 optional resolution labels. Reopening the same relay restores position, rate,
 volume and play/pause state; native CI must prove both fixture resolutions.

@@ -10,6 +10,7 @@ import 'package:gr8_app/features/player/domain/playback.dart';
 class _Source implements PlaybackSource {
   final events = StreamController<PlaybackProblem>.broadcast();
   final requests = <(String, PlaybackObjectKind)>[];
+  Stream<List<int>> Function()? keyStream;
   @override
   DateTime expiresAt = DateTime.now().add(const Duration(minutes: 5));
   @override
@@ -30,9 +31,13 @@ class _Source implements PlaybackSource {
     'low/part.ts': Uint8List(16),
   };
   @override
-  Future<Uint8List> read(String object, PlaybackObjectKind kind) async {
+  Stream<List<int>> read(String object, PlaybackObjectKind kind) async* {
     requests.add((object, kind));
-    return objects[object] ??
+    if (kind == PlaybackObjectKind.key && keyStream != null) {
+      yield* keyStream!();
+      return;
+    }
+    yield objects[object] ??
         (throw const PlaybackFailure(PlaybackProblem.denied));
   }
 
@@ -116,6 +121,33 @@ void main() {
     await response.drain<void>();
     expect(response.statusCode, 503);
     expect(await failed, PlaybackProblem.invalidMedia);
+    expect(relay.isOpen, isFalse);
+  });
+  test('oversized streamed key cancels upstream and fails closed', () async {
+    final source = _Source();
+    var cancelled = false;
+    final chunks = StreamController<List<int>>(
+      onCancel: () => cancelled = true,
+    );
+    source.keyStream = () => chunks.stream;
+    final relay = await HlsRelay.start(source);
+    final client = HttpClient();
+    addTearDown(relay.close);
+    addTearDown(() => client.close(force: true));
+    addTearDown(chunks.close);
+    await relay.prepare();
+    final variant = await (await client.getUrl(relay.renditionEntry(0))).close();
+    await variant.drain<void>();
+    final failed = relay.failures.first;
+    chunks.add(Uint8List(16));
+    chunks.add(Uint8List(1));
+    final response = await (await client.getUrl(
+      relay.entry.resolve('keys/first'),
+    )).close();
+    await response.drain<void>();
+    expect(response.statusCode, 503);
+    expect(await failed, PlaybackProblem.invalidMedia);
+    expect(cancelled, isTrue);
     expect(relay.isOpen, isFalse);
   });
 }

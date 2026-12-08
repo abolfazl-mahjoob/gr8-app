@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gr8_app/features/player/data/hls_relay.dart';
@@ -19,9 +18,9 @@ class _Fixture implements PlaybackSource {
   @override
   Stream<PlaybackProblem> get invalidations => events.stream;
   @override
-  Future<Uint8List> read(String object, PlaybackObjectKind kind) async {
+  Stream<List<int>> read(String object, PlaybackObjectKind kind) {
     requests.add((object, kind));
-    return File('build/player-probe/$object').readAsBytes();
+    return File('build/player-probe/$object').openRead();
   }
 
   @override
