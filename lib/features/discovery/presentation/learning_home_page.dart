@@ -16,6 +16,7 @@ import '../../gamification/domain/rewards.dart';
 import '../../gamification/presentation/game_components.dart';
 import '../../library/domain/library.dart';
 import '../../library/domain/library_validation.dart';
+import '../../library/presentation/course_cover.dart';
 import '../../library/presentation/library_bloc.dart';
 
 /// The learner home is a projection of the existing authorized sources, not
@@ -521,43 +522,6 @@ class _Heading extends StatelessWidget {
   );
 }
 
-class _CourseCover extends StatelessWidget {
-  const _CourseCover({required this.height});
-
-  final double height;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    // The catalog projection does not currently supply licensed artwork.
-    // Use the reference's graphical cover geometry, not an invented category.
-    return Container(
-      height: height,
-      decoration: BoxDecoration(
-        color: colors.primaryContainer,
-        borderRadius: BorderRadius.circular(13),
-        border: Border.all(color: colors.outlineVariant),
-      ),
-      padding: const EdgeInsets.all(10),
-      child: Stack(
-        children: [
-          Align(
-            alignment: AlignmentDirectional.topEnd,
-            child: Text('GR8', style: gameMuted(context)),
-          ),
-          Center(
-            child: Gr8Icon(Gr8Glyph.bookOpen, size: 42, color: colors.primary),
-          ),
-          Align(
-            alignment: AlignmentDirectional.bottomStart,
-            child: Text('یادگیری', style: gameMuted(context)),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _CourseProgress extends StatelessWidget {
   const _CourseProgress({this.progress});
 
@@ -610,7 +574,7 @@ class _ContinueCard extends StatelessWidget {
             children: [
               SizedBox(
                 width: constraints.maxWidth * .42,
-                child: const _CourseCover(height: 170),
+                child: CourseCover(course: course, height: 170),
               ),
               const SizedBox(width: 12),
               Expanded(child: copy),
@@ -620,7 +584,7 @@ class _ContinueCard extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const _CourseCover(height: 132),
+            CourseCover(course: course, height: 132),
             const SizedBox(height: 12),
             copy,
           ],
@@ -664,7 +628,7 @@ class _CourseRail extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const _CourseCover(height: 95),
+                        CourseCover(course: course, height: 95),
                         const SizedBox(height: 8),
                         Text(
                           course.title,

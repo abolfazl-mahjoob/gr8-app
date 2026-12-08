@@ -7,6 +7,9 @@ enum LibraryAccess { allowed, denied, expired }
 
 enum LibraryFilter { all, active, completed }
 
+/// Reviewed presentation category; absent means neutral artwork.
+enum CourseCoverKind { technology, language, design }
+
 enum LessonKind { video, audio, document, text, assessment, live, other }
 
 enum SubscriptionStatus { active, pending, expired, cancelled }
@@ -32,6 +35,9 @@ final class LibraryCourse {
     required this.access,
     this.progressPercent,
     this.instructor,
+    this.coverKind,
+    this.categoryLabel,
+    this.durationLabel,
   });
 
   final CourseRef ref;
@@ -42,6 +48,9 @@ final class LibraryCourse {
   /// Server-reported display value; never an authorization or completion rule.
   final int? progressPercent;
   final String? instructor;
+  final CourseCoverKind? coverKind;
+  final String? categoryLabel;
+  final String? durationLabel;
 }
 
 final class LibraryPageData {

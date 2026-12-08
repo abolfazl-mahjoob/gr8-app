@@ -12,12 +12,17 @@ const sampleCourse = LibraryCourse(
   access: LibraryAccess.allowed,
   progressPercent: 35,
   instructor: 'مدرس نمونه',
+  coverKind: CourseCoverKind.design,
+  categoryLabel: 'هنر و طراحی',
+  durationLabel: '۶ ساعت',
 );
 const lockedCourse = LibraryCourse(
   ref: lockedRef,
   title: 'طراحی محصول پیشرفته',
   subtitle: 'دسترسی این دوره منقضی شده است.',
   access: LibraryAccess.expired,
+  coverKind: CourseCoverKind.technology,
+  categoryLabel: 'برنامه‌نویسی',
 );
 const sampleLesson = LibraryLesson(
   ref: lessonRef,
