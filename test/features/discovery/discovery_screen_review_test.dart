@@ -102,7 +102,10 @@ void main() {
       expect(find.byKey(const Key('home-resume')), findsOneWidget);
       final bottom = find.byKey(const Key('gr8-bottom-navigation'));
       for (final label in ['خانه', 'دوره‌ها', 'یادداشت‌ها', 'چالش‌ها', 'من']) {
-        expect(find.descendant(of: bottom, matching: find.text(label)), findsOneWidget);
+        expect(
+          find.descendant(of: bottom, matching: find.text(label)),
+          findsOneWidget,
+        );
       }
       await _save(tester, '01-home-mobile');
 
@@ -178,7 +181,10 @@ void main() {
       expect(find.text('نیاز به خرید'), findsOneWidget);
       await _save(tester, '06-paths-desktop');
       await _tap(tester, find.byKey(const ValueKey('path-fixture-path-2')));
-      expect(find.text('ترتیب مراحل این مسیر هنوز از کاتالوگ دریافت نشده است.'), findsOneWidget);
+      expect(
+        find.text('ترتیب مراحل این مسیر هنوز از کاتالوگ دریافت نشده است.'),
+        findsOneWidget,
+      );
       await _tap(tester, find.byKey(const ValueKey('path-fixture-path')));
       await tester.binding.setSurfaceSize(const Size(390, 844));
       await tester.pumpAndSettle();

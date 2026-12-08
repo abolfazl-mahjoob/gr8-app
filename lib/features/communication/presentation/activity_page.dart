@@ -104,7 +104,8 @@ class _ActivityPageState extends State<ActivityPage>
         widget.settingsOnly
             ? '/settings'
             : switch (_section) {
-                ActivitySection.notifications => '/activity?section=notifications',
+                ActivitySection.notifications =>
+                  '/activity?section=notifications',
                 ActivitySection.messages => '/activity?section=messages',
                 _ => '/activity',
               },

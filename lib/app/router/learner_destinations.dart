@@ -50,10 +50,8 @@ List<Gr8Destination> learnerDestinations(
     return [
       if (features.library)
         entry('/library', 'کتابخانه', Gr8Glyph.library, bottom: true),
-      if (features.offline)
-        entry('/downloads', 'دانلودها', Gr8Glyph.download),
-      if (features.activity)
-        entry('/activity', 'فعالیت‌ها', Gr8Glyph.mail),
+      if (features.offline) entry('/downloads', 'دانلودها', Gr8Glyph.download),
+      if (features.activity) entry('/activity', 'فعالیت‌ها', Gr8Glyph.mail),
       entry('/account', 'من', Gr8Glyph.user, bottom: true),
     ];
   }
@@ -69,8 +67,20 @@ List<Gr8Destination> learnerDestinations(
       enabled: features.library,
       bottom: true,
     ),
-    entry('/notes', 'یادداشت‌ها', Gr8Glyph.bookOpen, enabled: false, bottom: true),
-    entry('/challenges', 'چالش‌ها', Gr8Glyph.star, enabled: false, bottom: true),
+    entry(
+      '/notes',
+      'یادداشت‌ها',
+      Gr8Glyph.bookOpen,
+      enabled: false,
+      bottom: true,
+    ),
+    entry(
+      '/challenges',
+      'چالش‌ها',
+      Gr8Glyph.star,
+      enabled: false,
+      bottom: true,
+    ),
     entry('/account', 'من', Gr8Glyph.user, bottom: true),
     entry('/paths', 'مسیرها و سطح‌ها', Gr8Glyph.compass),
     entry(

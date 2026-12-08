@@ -346,7 +346,9 @@ class _BottomNavigation extends StatelessWidget {
                               Gr8Icon(
                                 item.glyph,
                                 color: item.onTap == null
-                                    ? colors.onSurfaceVariant.withValues(alpha: .55)
+                                    ? colors.onSurfaceVariant.withValues(
+                                        alpha: .55,
+                                      )
                                     : item.selected
                                     ? colors.primary
                                     : colors.onSurfaceVariant,
@@ -359,7 +361,9 @@ class _BottomNavigation extends StatelessWidget {
                                   fontSize: 11,
                                   fontWeight: FontWeight.w600,
                                   color: item.onTap == null
-                                      ? colors.onSurfaceVariant.withValues(alpha: .55)
+                                      ? colors.onSurfaceVariant.withValues(
+                                          alpha: .55,
+                                        )
                                       : item.selected
                                       ? colors.primary
                                       : colors.onSurfaceVariant,

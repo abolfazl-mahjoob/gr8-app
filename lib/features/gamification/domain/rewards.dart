@@ -30,7 +30,9 @@ final class RewardSummary {
     Iterable<DailyQuest>? dailyQuests,
     Iterable<Achievement> achievements = const [],
   }) : achievements = List.unmodifiable(achievements),
-       dailyQuests = dailyQuests == null ? null : List.unmodifiable(dailyQuests);
+       dailyQuests = dailyQuests == null
+           ? null
+           : List.unmodifiable(dailyQuests);
 
   final int xp;
   final int level;
