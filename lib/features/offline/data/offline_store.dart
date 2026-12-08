@@ -247,29 +247,12 @@ final class OfflineStore {
         throw const OfflineFailure(OfflineProblem.corrupt);
       }
       final name = entity.uri.pathSegments.where((part) => part.isNotEmpty).last;
-      if (!RegExp(r'^[0-9a-f]{64}
-    if (_active.isNotEmpty) {
-      throw const OfflineFailure(OfflineProblem.unavailable);
-    }
-    await _directory(root);
-    await for (final entity in root.list(followLinks: false)) {
-      if (entity is! Directory) {
-        throw const OfflineFailure(OfflineProblem.corrupt);
-      }
-      await for (final file in entity.list(followLinks: false)) {
-        if (file is! File) throw const OfflineFailure(OfflineProblem.corrupt);
-        if (file.path.endsWith('.part')) await file.delete();
-        _usedBytes = null;
-      }
-    }
-  }
-}
-).hasMatch(name)) {
+      if (!RegExp(r'^[0-9a-f]{64}$').hasMatch(name)) {
         throw const OfflineFailure(OfflineProblem.corrupt);
       }
       if (!keep.contains(name)) await entity.delete(recursive: true);
-      _usedBytes = null;
     }
+    _usedBytes = null;
   }
 
   Future<void> recover() async {
@@ -286,5 +269,6 @@ final class OfflineStore {
         if (file.path.endsWith('.part')) await file.delete();
       }
     }
+    _usedBytes = null;
   }
 }
