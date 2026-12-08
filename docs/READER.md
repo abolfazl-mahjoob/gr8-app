@@ -41,3 +41,22 @@ has no published authorized word layer, annotation SDK or offline document
 license. Text reflow, native original-PDF support, scanned-document OCR,
 two-page spread, installed accessibility and full visual acceptance are
 not asserted. The original source remains private.
+
+## Development handoff (2026-12-08)
+
+PR #16 merged as `97000dfe26a81713bc637402fc269bffd8dae268`,
+matching candidate merge tree `9a9d9419c4830320c42c5f947348abec893a7957`.
+Client CI [48044585738](https://github.com/abolfazl-mahjoob/gr8-app/actions/runs/48044585738)
+passed 115 software tests, static analysis, SDK/native contract checks and the
+responsive reader review. All three native encrypted HLS probes passed in the
+separate capability step (online video, offline video and audio). All five
+native development targets passed [48044585757](https://github.com/abolfazl-mahjoob/gr8-app/actions/runs/48044585757).
+The reader screenshot artifact is available from the Client CI run. It is not
+a substitute for owner visual approval or installed device acceptance.
+
+Main verification [48049314068](https://github.com/abolfazl-mahjoob/gr8-app/actions/runs/48049314068)
+was queued at handoff. No backend/server change or production feature activation.
+P07 development handoff does not assert completion of live text extraction,
+annotation sync, offline documents, two-page spread or reflow. Carry the
+published SDK and real acceptance gates forward; do not activate unreviewed
+content adapters.
