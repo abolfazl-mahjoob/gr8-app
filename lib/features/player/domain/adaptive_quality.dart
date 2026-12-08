@@ -32,9 +32,9 @@ final class AdaptiveQualityPolicy {
         sinceSwitch >= const Duration(seconds: 8) &&
         (frame.buffering || buffer < const Duration(seconds: 8)) &&
         budget < sorted[index].bitrate * 1.3) {
-      final lower = sorted.take(index).where(
-        (value) => value.bitrate * 1.3 <= budget,
-      );
+      final lower = sorted
+          .take(index)
+          .where((value) => value.bitrate * 1.3 <= budget);
       return lower.isEmpty ? sorted.first.id : lower.last.id;
     }
     if (index + 1 < sorted.length &&

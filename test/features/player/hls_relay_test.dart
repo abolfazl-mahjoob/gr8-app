@@ -127,7 +127,9 @@ void main() {
     final source = _Source();
     var cancelled = false;
     final chunks = StreamController<List<int>>(
-      onCancel: () => cancelled = true,
+      onCancel: () {
+        cancelled = true;
+      },
     );
     source.keyStream = () => chunks.stream;
     final relay = await HlsRelay.start(source);

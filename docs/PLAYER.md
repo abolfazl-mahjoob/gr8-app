@@ -112,6 +112,31 @@ quality disables adaptation; switching is suppressed while paused, near the
 end, or without fresh samples. Policy and native segment measurement tests
 are required. Real-device throttled-network acceptance is still open.
 
+## Development handoff gates
+
+PR #14 builds on the verified main baseline. At 93653fb, Client CI
+48021772984 passed static analysis, 98 Flutter tests, the separate visual
+review and native Linux probe; only Dart formatting failed. Later commits
+must pass the complete affected checks before merge. Native build planning
+skips compilation for Dart-only changes; prior five-target builds do not
+prove installation or playback for this candidate.
+
+The development handoff requires safe startup, manual and automatic quality
+policy, expiry/revocation, bounded media reads, idle controls, and successful
+affected CI including native encrypted playback. Final owner font and visual
+polish was explicitly deferred. Do not mark live acceptance complete.
+
+The following depend on external capabilities and remain explicit gates:
+approved learner grant/key SDK and live protected HLS interoperability;
+native screen/fullscreen, remote focus and installed playback across targets
+(P11); release licensing, screen/recording policy and brand packaging (P12).
+Subtitles, chapters and authorized thumbnail metadata remain unavailable until
+the corresponding approved media contracts exist. No fake controls or data.
+The automatic quality implementation reopens a validated rendition and may
+briefly interrupt playback; seamless segment-level ABR and throttled-device
+acceptance remain open. P06 may build on the protected player port without
+enabling production playback or weakening the entitlement boundary.
+
 ## Remaining work / acceptance
 
 1. Reconcile secure transport with approved native projection; verify no

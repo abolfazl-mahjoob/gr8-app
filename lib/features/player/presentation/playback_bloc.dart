@@ -163,8 +163,11 @@ final class PlaybackBloc extends Cubit<PlaybackState> {
         (_) => unawaited(block(PlaybackProblem.unavailable)),
         onError: (Object _) => unawaited(block(PlaybackProblem.unavailable)),
       );
-      await engine.open(relay);
+      await engine.open(relay).timeout(const Duration(seconds: 30));
       if (_terminal) return;
+      if (!relay.isOpen) {
+        throw const PlaybackFailure(PlaybackProblem.unavailable);
+      }
       if (engine is PlaybackQualityDriver) {
         _selectedRendition = relay.initialRendition?.id;
         _qualityClock.start();

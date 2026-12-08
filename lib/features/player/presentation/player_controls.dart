@@ -296,7 +296,8 @@ class _PlayerControlsState extends State<PlayerControls> {
                 MenuItemButton(
                   leadingIcon: SizedBox(
                     width: 20,
-                    child: !widget.automaticQuality &&
+                    child:
+                        !widget.automaticQuality &&
                             rendition.id == widget.selectedRendition
                         ? const Gr8Icon(Gr8Glyph.check)
                         : null,

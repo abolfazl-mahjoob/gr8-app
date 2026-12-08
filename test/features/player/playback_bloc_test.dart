@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -49,6 +50,7 @@ class _Source implements AuthorizedPlaybackSource {
   final events = StreamController<PlaybackProblem>.broadcast();
   bool closed = false;
   int renewals = 0;
+  bool qualityFixture = false;
   @override
   DateTime expiresAt = DateTime.now().add(const Duration(minutes: 5));
   @override
@@ -62,8 +64,16 @@ class _Source implements AuthorizedPlaybackSource {
   }
 
   @override
-  Stream<List<int>> read(String object, PlaybackObjectKind kind) =>
-      throw UnimplementedError();
+  Stream<List<int>> read(String object, PlaybackObjectKind kind) async* {
+    if (!qualityFixture || kind != PlaybackObjectKind.manifest) {
+      throw const PlaybackFailure(PlaybackProblem.denied);
+    }
+    yield utf8.encode(
+      '#EXTM3U\n'
+      '#EXT-X-STREAM-INF:BANDWIDTH=400000\nlow/index.m3u8\n'
+      '#EXT-X-STREAM-INF:BANDWIDTH=800000\nhigh/index.m3u8\n',
+    );
+  }
   @override
   Future<void> close() async {
     if (closed) return;
@@ -132,7 +142,54 @@ class _Driver implements PlaybackDriver {
   }
 }
 
+class _QualityDriver extends _Driver implements PlaybackQualityDriver {
+  final selections = <int>[];
+
+  @override
+  Future<void> open(HlsRelay relay) async {
+    await relay.prepare();
+    await super.open(relay);
+  }
+
+  @override
+  Future<void> selectRendition(HlsRelay relay, int id) async {
+    relay.renditionEntry(id);
+    selections.add(id);
+  }
+}
+
 void main() {
+  test('quality selection validates the manifest and manual override', () async {
+    final access = _Access()..source.qualityFixture = true;
+    final driver = _QualityDriver();
+    final bloc = PlaybackBloc(
+      library: _Library(),
+      access: access,
+      lesson: ref,
+      driver: () => driver,
+    );
+    addTearDown(bloc.close);
+    await bloc.start();
+    expect(bloc.state.automaticQuality, isTrue);
+    expect(bloc.state.selectedRendition, 0);
+    expect(bloc.state.renditions.length, 2);
+    await bloc.selectRendition(999);
+    expect(driver.selections, isEmpty);
+    expect(bloc.state.automaticQuality, isTrue);
+    await bloc.selectRendition(1);
+    expect(driver.selections, [1]);
+    expect(bloc.state.selectedRendition, 1);
+    expect(bloc.state.automaticQuality, isFalse);
+    await bloc.selectRendition(null);
+    expect(bloc.state.automaticQuality, isTrue);
+    expect(driver.selections, [1]);
+    await bloc.block(PlaybackProblem.denied);
+    await bloc.selectRendition(0);
+    expect(driver.selections, [1]);
+    expect(driver.disposed, isTrue);
+  });
+
+
   test('denied metadata cannot issue a playback grant', () async {
     final library = _Library()..access = LibraryAccess.denied;
     final access = _Access();
