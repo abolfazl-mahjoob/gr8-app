@@ -84,6 +84,59 @@ of rendered Flutter screenshots is still required. Prior exact CI
 headless AES-128/rotating-key seek probe on Linux. No change to encryption,
 authorization, SDK contract or deployment in this visual iteration.
 
+## P05 hardening candidate
+
+The initial UI and engine candidate was merged in PR #13 at 528d45f,
+with Client CI 48011412581, native build 48011412629 attempt 2 and
+post-merge Main CI 48016121665 successful. The owner deferred final font
+and visual polish. Linux headless encrypted playback and seek passed;
+native compilation is not installed playback proof.
+
+The next candidate closes the relay on upstream or manifest failure and
+signals the route controller before waiting on native socket shutdown.
+It rejects altered immutable manifests and reused segment IVs, bounds
+manifest memory, and times out native commands. Controls fade without
+changing the video rectangle and remain visible during buffering.
+The playback source now exposes a chunk stream. The relay enforces object
+limits during collection, uses one total read deadline and cancels outstanding
+subscriptions on close. The real authorized adapter must preserve backpressure
+and abort its underlying request on cancellation. No plaintext file cache.
+Manual quality uses only admitted master renditions, with real bandwidth and
+optional resolution labels. Reopening the same relay restores position, rate,
+volume and play/pause state; native CI must prove both fixture resolutions.
+The automatic mode starts at the lowest validated rendition and uses recent
+authorized segment transfer samples, playback rate, buffer headroom and
+asymmetric cooldowns (8 seconds down, 20 seconds up). It switches via the
+same verified reopen/restore path, not seamless segment-level ABR. Manual
+quality disables adaptation; switching is suppressed while paused, near the
+end, or without fresh samples. Policy and native segment measurement tests
+are required. Real-device throttled-network acceptance is still open.
+
+## Development handoff gates
+
+PR #14 builds on the verified main baseline. At 93653fb, Client CI
+48021772984 passed static analysis, 98 Flutter tests, the separate visual
+review and native Linux probe; only Dart formatting failed. Later commits
+must pass the complete affected checks before merge. Native build planning
+skips compilation for Dart-only changes; prior five-target builds do not
+prove installation or playback for this candidate.
+
+The development handoff requires safe startup, manual and automatic quality
+policy, expiry/revocation, bounded media reads, idle controls, and successful
+affected CI including native encrypted playback. Final owner font and visual
+polish was explicitly deferred. Do not mark live acceptance complete.
+
+The following depend on external capabilities and remain explicit gates:
+approved learner grant/key SDK and live protected HLS interoperability;
+native screen/fullscreen, remote focus and installed playback across targets
+(P11); release licensing, screen/recording policy and brand packaging (P12).
+Subtitles, chapters and authorized thumbnail metadata remain unavailable until
+the corresponding approved media contracts exist. No fake controls or data.
+The automatic quality implementation reopens a validated rendition and may
+briefly interrupt playback; seamless segment-level ABR and throttled-device
+acceptance remain open. P06 may build on the protected player port without
+enabling production playback or weakening the entitlement boundary.
+
 ## Remaining work / acceptance
 
 1. Reconcile secure transport with approved native projection; verify no

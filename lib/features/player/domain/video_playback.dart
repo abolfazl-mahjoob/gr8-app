@@ -21,6 +21,23 @@ abstract interface class AuthorizedPlaybackSource implements PlaybackSource {
   Future<void> renew();
 }
 
+/// A manifest-advertised quality. IDs are local to the authorized relay.
+final class PlaybackRendition {
+  const PlaybackRendition({
+    required this.id,
+    required this.bitrate,
+    this.height,
+  });
+
+  final int id;
+  final int bitrate;
+  final int? height;
+
+  String get label => height == null
+      ? '${(bitrate / 1000).round()} kbps'
+      : '${height}p · ${(bitrate / 1000).round()} kbps';
+}
+
 final class PlaybackFrame {
   const PlaybackFrame({
     this.position = Duration.zero,

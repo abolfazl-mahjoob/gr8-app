@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 
+import '../domain/playback.dart';
 import '../domain/video_playback.dart';
 import 'hls_relay.dart';
 import 'playback_driver.dart';
@@ -16,7 +17,7 @@ const gr8PlayerConfiguration = PlayerConfiguration(
 );
 
 /// Native decoding/rendering only; all transport is scoped by HlsRelay.
-final class MediaKitEngine implements PlaybackDriver {
+final class MediaKitEngine implements PlaybackDriver, PlaybackQualityDriver {
   MediaKitEngine._(this._player, this._controller) {
     final stream = _player.stream;
     _subscriptions.addAll([
@@ -74,9 +75,18 @@ final class MediaKitEngine implements PlaybackDriver {
   @override
   Future<void> open(HlsRelay relay) async {
     if (!relay.isOpen) throw StateError('Playback unavailable');
-    await _player.open(Media(relay.entry.toString()), play: false);
+    await relay.prepare();
+    final initial = relay.initialRendition;
+    final uri = initial == null
+        ? relay.entry
+        : relay.renditionEntry(initial.id);
+    await _player.open(Media(uri.toString()), play: false);
     _emit();
   }
+
+  @override
+  Future<void> selectRendition(HlsRelay relay, int id) =>
+      switchProtectedRendition(_player, relay, id);
 
   @override
   Future<void> play() => _player.play();
@@ -107,4 +117,50 @@ final class MediaKitEngine implements PlaybackDriver {
     await _frames.close();
     await _failures.close();
   }
+}
+
+/// Reopen only an admitted rendition on the existing relay. Keep the grant,
+/// playback position, rate and volume; fail closed if restoration fails.
+/// Used by the same native capability probe as the production engine.
+Future<void> switchProtectedRendition(
+  Player player,
+  HlsRelay relay,
+  int id,
+) async {
+  final uri = relay.renditionEntry(id);
+  final previous = player.state;
+  await player.pause();
+  await player.open(Media(uri.toString()), play: false);
+  final deadline = DateTime.now().add(const Duration(seconds: 12));
+  Future<void> waitFor(bool Function() predicate) async {
+    while (!predicate()) {
+      if (!relay.isOpen || DateTime.now().isAfter(deadline)) {
+        throw const PlaybackFailure(PlaybackProblem.unavailable);
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    }
+    if (!relay.isOpen) {
+      throw const PlaybackFailure(PlaybackProblem.expired);
+    }
+  }
+
+  await waitFor(() => player.state.duration > Duration.zero);
+  final duration = player.state.duration.inMilliseconds;
+  final target = Duration(
+    milliseconds: previous.position.inMilliseconds.clamp(0, duration).toInt(),
+  );
+  if (target > Duration.zero) {
+    await player.seek(target);
+    await waitFor(
+      () =>
+          (player.state.position - target).abs() <=
+          const Duration(milliseconds: 500),
+    );
+  }
+  await player.setRate(previous.rate);
+  await player.setVolume(previous.volume);
+  if (!relay.isOpen) {
+    throw const PlaybackFailure(PlaybackProblem.expired);
+  }
+  if (previous.playing && !previous.completed) await player.play();
 }

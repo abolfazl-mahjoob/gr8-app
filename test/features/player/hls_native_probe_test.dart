@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gr8_app/features/player/data/hls_relay.dart';
@@ -19,9 +18,9 @@ class _Fixture implements PlaybackSource {
   @override
   Stream<PlaybackProblem> get invalidations => events.stream;
   @override
-  Future<Uint8List> read(String object, PlaybackObjectKind kind) async {
+  Stream<List<int>> read(String object, PlaybackObjectKind kind) {
     requests.add((object, kind));
-    return File('build/player-probe/$object').readAsBytes();
+    return File('build/player-probe/$object').openRead();
   }
 
   @override
@@ -64,8 +63,11 @@ void main() {
         failures.add(message.replaceAll(relay.entry.toString(), '[fixture]'));
       });
       addTearDown(errors.cancel);
+      await relay.prepare();
+      final initial = relay.initialRendition!;
+      expect(initial.id, 0);
       await player
-          .open(Media(relay.entry.toString()), play: true)
+          .open(Media(relay.renditionEntry(initial.id).toString()), play: true)
           .timeout(const Duration(seconds: 25));
       await _until(
         () => player.state.position >= const Duration(seconds: 2),
@@ -97,8 +99,30 @@ void main() {
       );
       expect(failures.length, 0);
       await player.pause();
+      expect(relay.renditions.length, 2);
+      expect(relay.initialRendition?.id, 0);
+      expect(relay.bandwidthSamples, greaterThanOrEqualTo(3));
+      expect(relay.estimatedBitsPerSecond, greaterThan(0));
+      await switchProtectedRendition(player, relay, 0);
+      await _until(
+        () => player.state.videoParams.h == 180,
+        () => 'low rendition height=${player.state.videoParams.h}',
+      );
+      expect(player.state.playing, isFalse);
+      final saved = player.state.position;
+      await switchProtectedRendition(player, relay, 1);
+      await _until(
+        () => player.state.videoParams.h == 270,
+        () => 'high rendition height=${player.state.videoParams.h}',
+      );
+      expect(
+        (player.state.position - saved).abs(),
+        lessThanOrEqualTo(const Duration(milliseconds: 500)),
+      );
+      expect(player.state.playing, isFalse);
+      expect(failures, isEmpty);
     },
     skip: !enabled,
-    timeout: const Timeout(Duration(seconds: 100)),
+    timeout: const Timeout(Duration(seconds: 150)),
   );
 }

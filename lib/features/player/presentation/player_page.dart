@@ -74,6 +74,7 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
           onSeek: (value) => unawaited(_bloc.seek(value)),
           onRate: (value) => unawaited(_bloc.setRate(value)),
           onVolume: (value) => unawaited(_bloc.setVolume(value)),
+          onQuality: (value) => unawaited(_bloc.selectRendition(value)),
           onResume: () => unawaited(_bloc.resume()),
           onRetry: () => unawaited(_retry()),
         ),
@@ -92,6 +93,7 @@ class PlayerExperience extends StatefulWidget {
     required this.onVolume,
     required this.onResume,
     required this.onRetry,
+    this.onQuality,
     super.key,
   });
 
@@ -103,6 +105,7 @@ class PlayerExperience extends StatefulWidget {
   final ValueChanged<double> onVolume;
   final VoidCallback onResume;
   final VoidCallback onRetry;
+  final ValueChanged<int?>? onQuality;
 
   @override
   State<PlayerExperience> createState() => _PlayerExperienceState();
@@ -112,6 +115,7 @@ class _PlayerExperienceState extends State<PlayerExperience> {
   bool _focusMode = false;
   bool _controls = true;
   bool _deckFocused = false;
+  bool _keyboardMode = false;
   bool _interacting = false;
   Timer? _hide;
   Timer? _move;
@@ -138,8 +142,11 @@ class _PlayerExperienceState extends State<PlayerExperience> {
   void didUpdateWidget(covariant PlayerExperience oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.state.frame.playing != oldWidget.state.frame.playing ||
+        widget.state.frame.buffering != oldWidget.state.frame.buffering ||
         widget.state.stage != oldWidget.state.stage) {
-      if (!widget.state.frame.playing) _controls = true;
+      if (!widget.state.frame.playing || widget.state.frame.buffering) {
+        _controls = true;
+      }
       if (widget.state.stage != PlaybackStage.ready) {
         _interacting = false;
         _deckFocused = false;
@@ -150,9 +157,13 @@ class _PlayerExperienceState extends State<PlayerExperience> {
 
   void _schedule() {
     _hide?.cancel();
-    if (widget.state.frame.playing && !_deckFocused && !_interacting) {
+    if (widget.state.stage == PlaybackStage.ready &&
+        widget.state.frame.playing &&
+        !widget.state.frame.buffering &&
+        !(_deckFocused && _keyboardMode) &&
+        !_interacting) {
       _hide = Timer(const Duration(seconds: 4), () {
-        if (mounted && !_deckFocused && !_interacting) {
+        if (mounted && !(_deckFocused && _keyboardMode) && !_interacting) {
           setState(() => _controls = false);
         }
       });
@@ -162,6 +173,11 @@ class _PlayerExperienceState extends State<PlayerExperience> {
   void _reveal() {
     if (!_controls) setState(() => _controls = true);
     _schedule();
+  }
+
+  void _pointerActivity() {
+    _keyboardMode = false;
+    _reveal();
   }
 
   void _toggleFocus() {
@@ -199,6 +215,10 @@ class _PlayerExperienceState extends State<PlayerExperience> {
           child: CallbackShortcuts(
             bindings: ready
                 ? {
+                    const SingleActivator(LogicalKeyboardKey.keyK): () {
+                      _reveal();
+                      widget.onToggle();
+                    },
                     const SingleActivator(LogicalKeyboardKey.keyJ): () =>
                         _skip(-10),
                     const SingleActivator(LogicalKeyboardKey.keyL): () =>
@@ -213,7 +233,10 @@ class _PlayerExperienceState extends State<PlayerExperience> {
             child: Focus(
               autofocus: true,
               onKeyEvent: (_, event) {
-                if (ready && event is KeyDownEvent) _reveal();
+                if (ready && event is KeyDownEvent) {
+                  _keyboardMode = true;
+                  _reveal();
+                }
                 return KeyEventResult.ignored;
               },
               child: Column(
@@ -251,14 +274,14 @@ class _PlayerExperienceState extends State<PlayerExperience> {
       child: LayoutBuilder(
         builder: (context, constraints) {
           return MouseRegion(
-            onHover: (_) => _reveal(),
+            onHover: (_) => _pointerActivity(),
             child: Stack(
               fit: StackFit.expand,
               children: [
                 widget.surface,
                 GestureDetector(
                   behavior: HitTestBehavior.translucent,
-                  onTap: _reveal,
+                  onTap: _pointerActivity,
                   onDoubleTapDown: (details) {
                     _skip(
                       details.localPosition.dx < constraints.maxWidth / 2
@@ -319,8 +342,27 @@ class _PlayerExperienceState extends State<PlayerExperience> {
                       ),
                     ),
                   ),
-                if (_controls)
-                  Align(alignment: Alignment.bottomCenter, child: _deck(state)),
+                Align(
+                  alignment: Alignment.bottomCenter,
+                  child: IgnorePointer(
+                    ignoring: !_controls,
+                    child: ExcludeSemantics(
+                      excluding: !_controls,
+                      child: ExcludeFocus(
+                        excluding: !_controls,
+                        child: AnimatedOpacity(
+                          key: const Key('player-controls-opacity'),
+                          opacity: _controls ? 1 : 0,
+                          duration: const Duration(milliseconds: 180),
+                          child: Listener(
+                            onPointerDown: (_) => _pointerActivity(),
+                            child: _deck(state),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               ],
             ),
           );
@@ -345,6 +387,11 @@ class _PlayerExperienceState extends State<PlayerExperience> {
       onSeek: widget.onSeek,
       onRate: widget.onRate,
       onVolume: widget.onVolume,
+      renditions: state.renditions,
+      selectedRendition: state.selectedRendition,
+      automaticQuality: state.automaticQuality,
+      switchingQuality: state.switchingQuality,
+      onQuality: widget.onQuality,
       onFocus: _toggleFocus,
       focusMode: _focusMode,
       resume: state.resume,
