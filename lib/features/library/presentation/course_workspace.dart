@@ -8,6 +8,11 @@ import '../../../app/router/learner_destinations.dart';
 import '../../../design_system/components/gr8_brand_mark.dart';
 import '../../../design_system/components/gr8_icon.dart';
 import '../../../design_system/theme/brand_theme_control.dart';
+import '../../assessment/domain/assessment.dart';
+import '../../assessment/presentation/assessment_bloc.dart';
+import '../../assessment/presentation/assessment_page.dart';
+import '../../learning/domain/learning.dart';
+import '../../learning/presentation/learning_bloc.dart';
 import '../../documents/domain/document.dart';
 import '../../documents/presentation/reader_bloc.dart';
 import '../../documents/presentation/reader_page.dart';
@@ -47,6 +52,8 @@ class CourseWorkspacePage extends StatelessWidget {
     this.video,
     this.audio,
     this.documents,
+    this.learning,
+    this.assessment,
     super.key,
   });
 
@@ -56,6 +63,8 @@ class CourseWorkspacePage extends StatelessWidget {
   final MediaPlaybackAccess? video;
   final MediaPlaybackAccess? audio;
   final DocumentAccess? documents;
+  final LearningAccess? learning;
+  final AssessmentAccess? assessment;
 
   @override
   Widget build(BuildContext context) => BlocProvider(
@@ -83,6 +92,8 @@ class CourseWorkspacePage extends StatelessWidget {
                 video: video,
                 audio: audio,
                 documents: documents,
+                learning: learning,
+                assessment: assessment,
               );
             }
             return Scaffold(
@@ -134,6 +145,8 @@ class _Workspace extends StatefulWidget {
     this.video,
     this.audio,
     this.documents,
+    this.learning,
+    this.assessment,
     super.key,
   });
   final LibraryCourseDetail data;
@@ -142,12 +155,16 @@ class _Workspace extends StatefulWidget {
   final MediaPlaybackAccess? video;
   final MediaPlaybackAccess? audio;
   final DocumentAccess? documents;
+  final LearningAccess? learning;
+  final AssessmentAccess? assessment;
 
   @override
   State<_Workspace> createState() => _WorkspaceState();
 }
 
-class _WorkspaceState extends State<_Workspace> {
+class _WorkspaceState extends State<_Workspace> with WidgetsBindingObserver {
+  LearningBloc? _learning;
+  StreamSubscription<LearningState>? _learningStates;
   LibraryLesson? _selected;
   bool _focus = false;
   final _collapsed = <String>{};
@@ -159,6 +176,8 @@ class _WorkspaceState extends State<_Workspace> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _startLearning();
     final initial = widget.initialLesson;
     if (initial != null) {
       for (final lesson in _lessons) {
@@ -167,6 +186,49 @@ class _WorkspaceState extends State<_Workspace> {
         }
       }
     }
+  }
+
+  void _startLearning() {
+    final access = widget.learning;
+    if (access == null) return;
+    final bloc = LearningBloc(access, widget.data.course.ref, _lessons);
+    _learning = bloc;
+    _learningStates = bloc.stream.listen((state) {
+      if (mounted) setState(() {});
+    });
+    unawaited(bloc.start());
+  }
+
+  Future<void> _retryLearning() async {
+    final previous = _learning;
+    if (previous == null || previous.state.stage != LearningStage.blocked) return;
+    _learning = null;
+    await _learningStates?.cancel();
+    await previous.close();
+    if (!mounted) return;
+    setState(_startLearning);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      unawaited(_learning?.block(LearningProblem.unavailable));
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    unawaited(_learningStates?.cancel());
+    unawaited(_learning?.close());
+    super.dispose();
+  }
+
+  void _sync() {
+    final bloc = _learning;
+    if (bloc != null) unawaited(bloc.sync());
   }
 
   void _select(LibraryLesson lesson) {
@@ -178,6 +240,7 @@ class _WorkspaceState extends State<_Workspace> {
       return;
     }
     if (_selected?.ref == lesson.ref) return;
+    _sync();
     setState(() {
       _selected = lesson;
       _focus = false;
@@ -187,6 +250,7 @@ class _WorkspaceState extends State<_Workspace> {
   void _toggleFocus() => setState(() => _focus = !_focus);
 
   Future<void> _exit() async {
+    _sync();
     if (!await Navigator.of(context).maybePop() && mounted) {
       context.go('/library');
     }
@@ -196,6 +260,7 @@ class _WorkspaceState extends State<_Workspace> {
     if (_focus) {
       _toggleFocus();
     } else if (compact && _selected != null) {
+      _sync();
       setState(() => _selected = null);
     } else {
       unawaited(_exit());
@@ -226,6 +291,8 @@ class _WorkspaceState extends State<_Workspace> {
             data: widget.data,
             selected: _selected?.ref,
             onSelect: (lesson) => Navigator.pop(context, lesson),
+            learning: _learning,
+            onRetryLearning: _retryLearning,
           ),
         ),
       ),
@@ -331,6 +398,8 @@ class _WorkspaceState extends State<_Workspace> {
                                 selected: selected?.ref,
                                 onSelect: _select,
                                 collapsed: _collapsed,
+                                learning: _learning,
+                                onRetryLearning: _retryLearning,
                               ),
                             )
                           : null,
@@ -342,6 +411,8 @@ class _WorkspaceState extends State<_Workspace> {
                               selected: null,
                               onSelect: _select,
                               collapsed: _collapsed,
+                                learning: _learning,
+                                onRetryLearning: _retryLearning,
                             )
                           : selected == null
                           ? _welcome()
@@ -413,7 +484,7 @@ class _WorkspaceState extends State<_Workspace> {
     LibraryLesson? next;
     for (final lesson in _lessons) {
       if (lesson.access == LibraryAccess.allowed &&
-          (next == null || lesson.ref == widget.data.resume)) {
+          (next == null || lesson.ref == (_learning?.state.snapshot?.next ?? widget.data.resume))) {
         next = lesson;
       }
     }
@@ -447,6 +518,12 @@ class _WorkspaceState extends State<_Workspace> {
   }
 
   Widget _content(LibraryLesson lesson) {
+    if (lesson.kind == LessonKind.assessment && widget.assessment != null) {
+      return AssessmentPage(
+        createBloc: () => AssessmentBloc(widget.library, widget.assessment!, lesson.ref),
+        onResult: _sync,
+      );
+    }
     if (lesson.kind == LessonKind.document && widget.documents != null) {
       return ReaderPage(
         createBloc: () =>
@@ -470,6 +547,7 @@ class _WorkspaceState extends State<_Workspace> {
           access: access,
           lesson: lesson.ref,
           kind: lesson.kind,
+          onPosition: (position) => _learning?.observe(lesson.ref, position),
           driver: audio ? MediaKitEngine.createAudio : MediaKitEngine.create,
         ),
       );
@@ -505,11 +583,15 @@ class _Syllabus extends StatefulWidget {
     required this.selected,
     required this.onSelect,
     this.collapsed,
+    this.learning,
+    this.onRetryLearning,
   });
   final LibraryCourseDetail data;
   final LessonRef? selected;
   final ValueChanged<LibraryLesson> onSelect;
   final Set<String>? collapsed;
+  final LearningBloc? learning;
+  final VoidCallback? onRetryLearning;
 
   @override
   State<_Syllabus> createState() => _SyllabusState();
@@ -521,8 +603,18 @@ class _SyllabusState extends State<_Syllabus> {
 
   @override
   Widget build(BuildContext context) {
+    final bloc = widget.learning;
+    if (bloc == null) return _build(context, null);
+    return BlocBuilder<LearningBloc, LearningState>(
+      bloc: bloc,
+      builder: (context, state) => _build(context, state),
+    );
+  }
+
+  Widget _build(BuildContext context, LearningState? learning) {
     final theme = Theme.of(context);
-    final progress = widget.data.course.progressPercent;
+    final snapshot = learning?.snapshot;
+    final progress = learning == null ? widget.data.course.progressPercent : snapshot?.percent;
     return ListView(
       key: const Key('course-syllabus'),
       padding: const EdgeInsets.all(12),
@@ -536,6 +628,8 @@ class _SyllabusState extends State<_Syllabus> {
           const SizedBox(height: 6),
           LinearProgressIndicator(value: progress / 100),
         ],
+        if (learning != null)
+          _LearningSummary(state: learning, bloc: widget.learning!, onRetry: widget.onRetryLearning),
         const SizedBox(height: 18),
         Text('سرفصل‌ها', style: theme.textTheme.titleMedium),
         const SizedBox(height: 8),
@@ -561,6 +655,7 @@ class _SyllabusState extends State<_Syllabus> {
                     _LessonTile(
                       key: ValueKey(lesson.ref),
                       lesson: lesson,
+                      progress: snapshot?.progress(lesson.ref),
                       selected: widget.selected == lesson.ref,
                       onSelect: () => widget.onSelect(lesson),
                     ),
@@ -580,9 +675,11 @@ class _LessonTile extends StatelessWidget {
     required this.lesson,
     required this.selected,
     required this.onSelect,
+    this.progress,
     super.key,
   });
   final LibraryLesson lesson;
+  final LessonProgress? progress;
   final bool selected;
   final VoidCallback onSelect;
 
@@ -607,13 +704,77 @@ class _LessonTile extends StatelessWidget {
             if (!allowed) 'دسترسی محدود',
           ].join(' · '),
         ),
-        trailing: lesson.completed == true
+        trailing: (progress?.completed ?? lesson.completed) == true
             ? Gr8Icon(Gr8Glyph.check, color: colors.primary)
             : selected
             ? Gr8Icon(Gr8Glyph.chevronLeft, color: colors.primary)
             : null,
         enabled: allowed,
         onTap: allowed ? onSelect : null,
+      ),
+    );
+  }
+}
+
+class _LearningSummary extends StatelessWidget {
+  const _LearningSummary({required this.state, required this.bloc, this.onRetry});
+  final LearningState state;
+  final LearningBloc bloc;
+  final VoidCallback? onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final snapshot = state.snapshot;
+    if (snapshot == null) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: state.stage == LearningStage.blocked
+            ? OutlinedButton(onPressed: onRetry, child: const Text('بررسی دوباره پیشرفت'))
+            : const LinearProgressIndicator(),
+      );
+    }
+    final certificate = snapshot.certificate;
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('${snapshot.completedCount} از ${snapshot.requiredCount} درس الزامی'),
+              if (state.syncing) const LinearProgressIndicator(),
+              if (state.pending) const Text('موقعیت مطالعه در انتظار همگام‌سازی است.'),
+              if (state.problem != null) Text(learningProblemLabel(state.problem)),
+              for (final lesson in state.conflicts) ...[
+                const Text('موقعیت جدیدتری در سرور ثبت شده است.'),
+                TextButton(onPressed: state.syncing ? null : () => bloc.acknowledgeConflict(lesson), child: const Text('پذیرش موقعیت سرور')),
+              ],
+              OutlinedButton.icon(
+                onPressed: state.syncing ? null : bloc.sync,
+                icon: const Gr8Icon(Gr8Glyph.refreshCw, size: 16),
+                label: const Text('همگام‌سازی پیشرفت'),
+              ),
+              const Divider(),
+              Row(children: [
+                const Gr8Icon(Gr8Glyph.shieldCheck),
+                const SizedBox(width: 8),
+                Expanded(child: Text(switch (certificate.stage) {
+                  CertificateStage.issued => 'گواهینامه صادر شده',
+                  CertificateStage.eligible => 'واجد شرایط دریافت گواهینامه',
+                  CertificateStage.revoked => 'گواهینامه لغو شده',
+                  CertificateStage.unavailable => 'شرایط گواهینامه هنوز تکمیل نشده',
+                })),
+              ]),
+              if (certificate.stage == CertificateStage.issued) ...[
+                const SizedBox(height: 8),
+                Text(certificate.title!),
+                Text(MaterialLocalizations.of(context).formatCompactDate(certificate.issuedAt!.toLocal())),
+                SelectableText(certificate.reference!),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }

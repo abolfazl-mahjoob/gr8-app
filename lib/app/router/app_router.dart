@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/assessment/domain/assessment.dart';
+import '../../features/learning/domain/learning.dart';
 import '../../features/auth/presentation/account_page.dart';
 import '../../features/auth/presentation/identity_bloc.dart';
 import '../../features/auth/presentation/identity_page.dart';
@@ -47,11 +49,13 @@ GoRouter createRouter(
   VideoPlaybackAccess? playback,
   MediaPlaybackAccess? audio,
   DocumentAccess? documents,
+  LearningAccess? learning,
+  AssessmentAccess? assessment,
   OfflineDownloads? offline,
 }) {
   final workspace =
       features.library &&
-      (playback != null || audio != null || documents != null);
+      (playback != null || audio != null || documents != null || learning != null || assessment != null);
   return GoRouter(
     refreshListenable: refresh,
     redirect: (context, state) {
@@ -177,6 +181,8 @@ GoRouter createRouter(
                 video: playback,
                 audio: audio,
                 documents: documents,
+                learning: learning,
+                assessment: assessment,
               )
             : LibraryCoursePage(
                 source: library,
@@ -196,6 +202,8 @@ GoRouter createRouter(
                   video: playback,
                   audio: audio,
                   documents: documents,
+                learning: learning,
+                assessment: assessment,
                 )
               : LibraryLessonPage(source: library, lesson: lesson);
         },

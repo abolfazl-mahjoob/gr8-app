@@ -202,7 +202,7 @@ class _AssessmentPageState extends State<AssessmentPage> with WidgetsBindingObse
                                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10), side: BorderSide(color: theme.colorScheme.outlineVariant)),
                                   selected: state.answers[question.id]?.option == option.id,
                                   selectedTileColor: theme.colorScheme.primaryContainer,
-                                  leading: Gr8Icon(state.answers[question.id]?.option == option.id ? Gr8Glyph.check : Gr8Glyph.circle),
+                                  leading: Gr8Icon(state.answers[question.id]?.option == option.id ? Gr8Glyph.check : Gr8Glyph.circleAlert),
                                   title: Text(option.label),
                                   enabled: editable,
                                   onTap: editable ? () => _bloc.answer(LearnerAnswer(question.id, option: option.id)) : null,

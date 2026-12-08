@@ -48,7 +48,9 @@ final class PlaybackBloc extends Cubit<PlaybackState> {
     required LessonRef lesson,
     required PlaybackDriver Function() driver,
     LessonKind kind = LessonKind.video,
-  }) : _kind = kind,
+    void Function(Duration)? onPosition,
+  }) : _onPosition = onPosition,
+       _kind = kind,
        _library = library,
        _access = access,
        _offlineAccess = null,
@@ -60,7 +62,8 @@ final class PlaybackBloc extends Cubit<PlaybackState> {
     required OfflinePlaybackAccess access,
     required LessonRef lesson,
     required PlaybackDriver Function() driver,
-  }) : _kind = LessonKind.video,
+  }) : _onPosition = null,
+       _kind = LessonKind.video,
        _library = null,
        _access = null,
        _offlineAccess = access,
@@ -68,6 +71,8 @@ final class PlaybackBloc extends Cubit<PlaybackState> {
        _createDriver = driver,
        super(const PlaybackState(PlaybackStage.loading));
 
+  final void Function(Duration)? _onPosition;
+  bool _positionActive = false;
   final LessonKind _kind;
   final LibrarySource? _library;
   final VideoPlaybackAccess? _access;
@@ -241,6 +246,15 @@ final class PlaybackBloc extends Cubit<PlaybackState> {
       unawaited(block(PlaybackProblem.expired));
       return;
     }
+    if (!_switching && frame.duration > Duration.zero &&
+        (frame.playing || _positionActive) && _resume == null) {
+      _positionActive = true;
+      try {
+        _onPosition?.call(frame.position);
+      } catch (_) {
+        // Resume reporting must not interrupt protected playback.
+      }
+    }
     emit(
       PlaybackState(
         PlaybackStage.ready,
@@ -344,6 +358,7 @@ final class PlaybackBloc extends Cubit<PlaybackState> {
     _resume = null;
     final end = driver.frame.duration.inMilliseconds;
     if (end <= 0) return;
+    _positionActive = true;
     await driver.seek(
       Duration(milliseconds: position.inMilliseconds.clamp(0, end).toInt()),
     );
