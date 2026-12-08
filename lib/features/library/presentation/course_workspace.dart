@@ -37,10 +37,10 @@ Gr8Glyph lessonGlyph(LessonKind kind) => switch (kind) {
 
 String lessonKindLabel(LessonKind kind) => switch (kind) {
   LessonKind.video => 'ویدیو',
-  LessonKind.audio => 'صوت',
-  LessonKind.document => 'سند',
+  LessonKind.audio => 'پادکست',
+  LessonKind.document => 'جزوه / سند',
   LessonKind.text => 'متن',
-  LessonKind.assessment => 'ارزیابی',
+  LessonKind.assessment => 'آزمون',
   LessonKind.live => 'کلاس زنده',
   LessonKind.other => 'درس',
 };
