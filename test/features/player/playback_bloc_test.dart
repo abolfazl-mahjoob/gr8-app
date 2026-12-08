@@ -74,6 +74,7 @@ class _Source implements AuthorizedPlaybackSource {
       '#EXT-X-STREAM-INF:BANDWIDTH=800000\nhigh/index.m3u8\n',
     );
   }
+
   @override
   Future<void> close() async {
     if (closed) return;
@@ -159,36 +160,38 @@ class _QualityDriver extends _Driver implements PlaybackQualityDriver {
 }
 
 void main() {
-  test('quality selection validates the manifest and manual override', () async {
-    final access = _Access()..source.qualityFixture = true;
-    final driver = _QualityDriver();
-    final bloc = PlaybackBloc(
-      library: _Library(),
-      access: access,
-      lesson: ref,
-      driver: () => driver,
-    );
-    addTearDown(bloc.close);
-    await bloc.start();
-    expect(bloc.state.automaticQuality, isTrue);
-    expect(bloc.state.selectedRendition, 0);
-    expect(bloc.state.renditions.length, 2);
-    await bloc.selectRendition(999);
-    expect(driver.selections, isEmpty);
-    expect(bloc.state.automaticQuality, isTrue);
-    await bloc.selectRendition(1);
-    expect(driver.selections, [1]);
-    expect(bloc.state.selectedRendition, 1);
-    expect(bloc.state.automaticQuality, isFalse);
-    await bloc.selectRendition(null);
-    expect(bloc.state.automaticQuality, isTrue);
-    expect(driver.selections, [1]);
-    await bloc.block(PlaybackProblem.denied);
-    await bloc.selectRendition(0);
-    expect(driver.selections, [1]);
-    expect(driver.disposed, isTrue);
-  });
-
+  test(
+    'quality selection validates the manifest and manual override',
+    () async {
+      final access = _Access()..source.qualityFixture = true;
+      final driver = _QualityDriver();
+      final bloc = PlaybackBloc(
+        library: _Library(),
+        access: access,
+        lesson: ref,
+        driver: () => driver,
+      );
+      addTearDown(bloc.close);
+      await bloc.start();
+      expect(bloc.state.automaticQuality, isTrue);
+      expect(bloc.state.selectedRendition, 0);
+      expect(bloc.state.renditions.length, 2);
+      await bloc.selectRendition(999);
+      expect(driver.selections, isEmpty);
+      expect(bloc.state.automaticQuality, isTrue);
+      await bloc.selectRendition(1);
+      expect(driver.selections, [1]);
+      expect(bloc.state.selectedRendition, 1);
+      expect(bloc.state.automaticQuality, isFalse);
+      await bloc.selectRendition(null);
+      expect(bloc.state.automaticQuality, isTrue);
+      expect(driver.selections, [1]);
+      await bloc.block(PlaybackProblem.denied);
+      await bloc.selectRendition(0);
+      expect(driver.selections, [1]);
+      expect(driver.disposed, isTrue);
+    },
+  );
 
   test('denied metadata cannot issue a playback grant', () async {
     final library = _Library()..access = LibraryAccess.denied;

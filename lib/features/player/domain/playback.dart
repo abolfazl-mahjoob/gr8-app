@@ -13,6 +13,7 @@ final class PlaybackFailure implements Exception {
 abstract interface class PlaybackSource {
   DateTime get expiresAt;
   Stream<PlaybackProblem> get invalidations;
+
   /// Backpressure-aware, bounded chunks; cancelling the stream must abort
   /// its underlying request. Never prebuffer the whole upstream response.
   Stream<List<int>> read(String object, PlaybackObjectKind kind);

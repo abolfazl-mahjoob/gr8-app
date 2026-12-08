@@ -138,7 +138,9 @@ void main() {
     addTearDown(() => client.close(force: true));
     addTearDown(chunks.close);
     await relay.prepare();
-    final variant = await (await client.getUrl(relay.renditionEntry(0))).close();
+    final variant = await (await client.getUrl(
+      relay.renditionEntry(0),
+    )).close();
     await variant.drain<void>();
     final failed = relay.failures.first;
     chunks.add(Uint8List(16));
