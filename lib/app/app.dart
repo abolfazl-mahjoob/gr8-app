@@ -40,7 +40,12 @@ class _Gr8AppState extends State<Gr8App> with WidgetsBindingObserver {
   }
 
   Future<void> _saveTheme(ThemeMode mode, int revision) async {
-    final saved = await services<ThemePreferences>().save(mode);
+    var saved = false;
+    try {
+      saved = await services<ThemePreferences>().save(mode);
+    } catch (_) {
+      // Appearance still works for the current process.
+    }
     if (mounted && revision == _themeRevision) {
       setState(() => _themeSaved = saved);
     }
@@ -48,7 +53,12 @@ class _Gr8AppState extends State<Gr8App> with WidgetsBindingObserver {
 
   Future<void> _restoreTheme() async {
     final revision = _themeRevision;
-    final mode = await services<ThemePreferences>().load();
+    ThemeMode? mode;
+    try {
+      mode = await services<ThemePreferences>().load();
+    } catch (_) {
+      return;
+    }
     if (mounted && revision == _themeRevision && mode != null) {
       setState(() => _themeMode = mode);
     }

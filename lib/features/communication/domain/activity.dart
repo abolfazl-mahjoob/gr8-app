@@ -76,6 +76,14 @@ final class ActivitySnapshot {
 
 enum ActivityAction { send, readConversation, readNotice, preference }
 
+enum ActivityWindow { conversations, notices, olderMessages }
+
+typedef ActivityPageRequest = ({
+  ActivityWindow window,
+  String target,
+  int expectedRevision,
+});
+
 /// Immutable, idempotent application intent, not an HTTP request format.
 typedef ActivityCommand = ({
   String id,
@@ -93,6 +101,11 @@ abstract interface class ActivitySession {
   SessionIdentity get binding;
   Stream<void> get invalidations;
   Future<ActivitySnapshot> read();
+
+  /// Expand the authorized recent window using the server cursor owned by
+  /// this session. Existing rows must remain present; the client bounds the
+  /// expanded view. A full history cursor contract is still required.
+  Future<ActivitySnapshot> expand(ActivityPageRequest request);
 
   /// The adapter must bind commands to the exact authenticated session,
   /// authorize thread/notice IDs and deduplicate the exact command ID.

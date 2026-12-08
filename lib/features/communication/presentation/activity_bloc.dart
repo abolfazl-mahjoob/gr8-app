@@ -132,20 +132,20 @@ final class ActivityBloc extends Cubit<ActivityState> {
         (!value.moreConversations || threads != null) &&
         (!value.moreNotices || notices != null) &&
         (threads == null ||
-            (threads.length <= 50 &&
+            (threads.length <= 200 &&
                 _unique(threads.map((t) => t.id)) &&
                 threads.every(
                   (t) =>
                       _text(t.title, 160) &&
                       t.unread >= 0 &&
-                      t.recent.length <= 50 &&
+                      t.recent.length <= 200 &&
                       _unique(t.recent.map((m) => m.id)) &&
                       t.recent.every(
                         (m) => _text(m.author, 160) && _text(m.text, 4000),
                       ),
                 ))) &&
         (notices == null ||
-            (notices.length <= 100 &&
+            (notices.length <= 300 &&
                 _unique(notices.map((n) => n.id)) &&
                 notices.every(
                   (n) => _text(n.title, 160) && _text(n.body, 4000),
@@ -178,6 +178,80 @@ final class ActivityBloc extends Cubit<ActivityState> {
     }
   }
 
+  Future<void> expand(ActivityWindow window, {String target = ''}) async {
+    final source = _source;
+    final value = state.snapshot;
+    if (!_admitted() ||
+        _busy ||
+        _pending != null ||
+        source == null ||
+        value == null) {
+      return;
+    }
+    final allowed = switch (window) {
+      ActivityWindow.conversations =>
+        value.moreConversations && (value.conversations?.length ?? 0) < 200,
+      ActivityWindow.notices =>
+        value.moreNotices && (value.notices?.length ?? 0) < 300,
+      ActivityWindow.olderMessages =>
+        value.conversations?.any(
+              (t) => t.id == target && t.hasOlder && t.recent.length < 200,
+            ) ??
+            false,
+    };
+    if (!allowed) return;
+    _busy = true;
+    emit(ActivityState(ActivityStage.ready, snapshot: value, busy: true));
+    try {
+      final result = await source.expand((
+        window: window,
+        target: target,
+        expectedRevision: value.revision,
+      ));
+      if (!_admitted()) return;
+      if (!_validate(result) || !_retainsWindow(value, result, window, target)) {
+        block(ActivityProblem.invalid);
+        return;
+      }
+      _accept(result);
+    } on ActivityFailure catch (failure) {
+      block(failure.problem);
+    } catch (_) {
+      block(ActivityProblem.unavailable);
+    } finally {
+      _busy = false;
+    }
+  }
+
+  bool _retainsWindow(
+    ActivitySnapshot previous,
+    ActivitySnapshot next,
+    ActivityWindow window,
+    String target,
+  ) {
+    switch (window) {
+      case ActivityWindow.conversations:
+        final before = previous.conversations!;
+        final after = next.conversations;
+        return after != null &&
+            (after.length > before.length || !next.moreConversations) &&
+            before.every((t) => after.any((n) => n.id == t.id));
+      case ActivityWindow.notices:
+        final before = previous.notices!;
+        final after = next.notices;
+        return after != null &&
+            (after.length > before.length || !next.moreNotices) &&
+            before.every((n) => after.any((a) => a.id == n.id));
+      case ActivityWindow.olderMessages:
+        final before = previous.conversations!.firstWhere((t) => t.id == target);
+        final matches = next.conversations?.where((t) => t.id == target);
+        if (matches == null || matches.isEmpty) return false;
+        final after = matches.single;
+        return (after.recent.length > before.recent.length || !after.hasOlder) &&
+            before.recent.every((m) => after.recent.any((n) => n.id == m.id));
+    }
+  }
+
   String _newId() {
     final random = Random.secure();
     return List.generate(
@@ -186,7 +260,7 @@ final class ActivityBloc extends Cubit<ActivityState> {
     ).join();
   }
 
-  Future<void> perform(
+  Future<bool> perform(
     ActivityAction action, {
     String target = '',
     String text = '',
@@ -194,7 +268,9 @@ final class ActivityBloc extends Cubit<ActivityState> {
     bool? enabled,
   }) async {
     final snapshot = state.snapshot;
-    if (!_admitted() || _busy || _pending != null || snapshot == null) return;
+    if (!_admitted() || _busy || _pending != null || snapshot == null) {
+      return false;
+    }
     final threads = snapshot.conversations;
     final allowed = switch (action) {
       ActivityAction.send =>
@@ -209,7 +285,7 @@ final class ActivityBloc extends Cubit<ActivityState> {
             enabled != null &&
             (snapshot.preferences?.values.containsKey(preference) ?? false),
     };
-    if (!allowed) return;
+    if (!allowed) return false;
     _pending = (
       id: _newId(),
       expectedRevision: snapshot.revision,
@@ -220,6 +296,7 @@ final class ActivityBloc extends Cubit<ActivityState> {
       enabled: enabled,
     );
     await retry();
+    return true;
   }
 
   Future<void> retry() async {
