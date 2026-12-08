@@ -18,6 +18,7 @@ final class OfflineStore {
   final Directory root;
   final int quotaBytes;
   final _active = <String>{};
+  int? _usedBytes;
 
   String _hash(String value) => sha256.convert(utf8.encode(value)).toString();
 
@@ -63,7 +64,8 @@ final class OfflineStore {
 
   /// Startup recovery: only committed objects count; interrupted temp files
   /// are removed. A second process must never own this root simultaneously.
-  Future<int> usage() async {
+  Future<int> usage({bool refresh = false}) async {
+    if (!refresh && _usedBytes != null) return _usedBytes!;
     await _directory(root);
     var total = 0;
     await for (final entity in root.list(followLinks: false)) {
@@ -80,7 +82,7 @@ final class OfflineStore {
         total += await object.length();
       }
     }
-    return total;
+    return _usedBytes = total;
   }
 
   Future<Uint8List?> read(
@@ -131,6 +133,7 @@ final class OfflineStore {
     File? temporary;
     IOSink? sink;
     StreamIterator<List<int>>? iterator;
+    void Function()? detach;
     try {
       final file = await _file(package.binding, object);
       if (await read(package.binding, object) != null) return;
@@ -141,7 +144,9 @@ final class OfflineStore {
       }
       cancellation.check();
       sink = temporary.openWrite();
-      iterator = StreamIterator(source());
+      final reader = StreamIterator(source());
+      iterator = reader;
+      detach = cancellation.listen(() => unawaited(reader.cancel()));
       var received = 0;
       final deadline = Stopwatch()..start();
       while (true) {
@@ -150,13 +155,10 @@ final class OfflineStore {
         if (remaining <= Duration.zero) {
           throw const OfflineFailure(OfflineProblem.unavailable);
         }
-        final moved = await Future.any<bool>([
-          iterator.moveNext().timeout(remaining),
-          cancellation.signal.then<bool>((_) => false),
-        ]);
+        final moved = await reader.moveNext().timeout(remaining);
         cancellation.check();
         if (!moved) break;
-        final chunk = iterator.current;
+        final chunk = reader.current;
         if (chunk.length > object.bytes - received) {
           throw const OfflineFailure(OfflineProblem.corrupt);
         }
@@ -174,9 +176,11 @@ final class OfflineStore {
       }
       cancellation.check();
       await temporary.rename(file.path);
+      _usedBytes = (_usedBytes ?? 0) + object.bytes;
       temporary = null;
     } finally {
       try {
+        detach?.call();
         await iterator?.cancel();
         await sink?.close();
       } finally {
@@ -201,6 +205,7 @@ final class OfflineStore {
     final type = await FileSystemEntity.type(directory.path, followLinks: false);
     if (type == FileSystemEntityType.directory) {
       await directory.delete(recursive: true);
+      _usedBytes = null;
     } else if (type != FileSystemEntityType.notFound) {
       throw const OfflineFailure(OfflineProblem.corrupt);
     }
@@ -231,6 +236,7 @@ final class OfflineStore {
       await for (final file in entity.list(followLinks: false)) {
         if (file is! File) throw const OfflineFailure(OfflineProblem.corrupt);
         if (file.path.endsWith('.part')) await file.delete();
+        _usedBytes = null;
       }
     }
   }
@@ -239,6 +245,7 @@ final class OfflineStore {
         throw const OfflineFailure(OfflineProblem.corrupt);
       }
       if (!keep.contains(name)) await entity.delete(recursive: true);
+      _usedBytes = null;
     }
   }
 

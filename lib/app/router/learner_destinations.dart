@@ -12,10 +12,12 @@ final class LearnerFeatures {
     required this.discovery,
     required this.library,
     this.video = false,
+    this.offline = false,
   });
   final bool discovery;
   final bool library;
   final bool video;
+  final bool offline;
 }
 
 List<Gr8Destination> learnerDestinations(
@@ -34,6 +36,7 @@ List<Gr8Destination> learnerDestinations(
         ('/paths', 'مسیرها', Gr8Glyph.compass),
         ('/recommendations', 'پیشنهادها', Gr8Glyph.bookOpen),
       ],
+      if (features.offline) ('/downloads', 'دانلودها', Gr8Glyph.download),
       ('/account', 'من', Gr8Glyph.user),
     ])
       Gr8Destination(
@@ -41,7 +44,8 @@ List<Gr8Destination> learnerDestinations(
         glyph: entry.$3,
         selected: selected == entry.$1,
         showInBottomNavigation:
-            entry.$1 != '/recommendations' || !features.library,
+            entry.$1 != '/downloads' &&
+            (entry.$1 != '/recommendations' || !features.library),
         onTap: () => context.go(entry.$1),
       ),
   ];

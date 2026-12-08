@@ -41,7 +41,8 @@ final class OfflineDownloads {
       throw const OfflineFailure(OfflineProblem.denied);
     }
     final now = await authority.trustedNow();
-    if (!now.isBefore(package.expiresAt)) {
+    if (!now.isBefore(package.expiresAt) ||
+        package.expiresAt.difference(now) > const Duration(hours: 24)) {
       throw const OfflineFailure(OfflineProblem.expired);
     }
     return package;
@@ -180,7 +181,7 @@ final class OfflineDownloads {
         received = await store.verifiedBytes(package);
         if (cancelled()) throw const OfflineFailure(OfflineProblem.cancelled);
         _publish(DownloadState(package, DownloadStage.downloading, received: received));
-        if (await store.usage() + package.totalBytes - received > store.quotaBytes) {
+        if (await store.usage(refresh: true) + package.totalBytes - received > store.quotaBytes) {
           throw const OfflineFailure(OfflineProblem.quota);
         }
         received = 0;

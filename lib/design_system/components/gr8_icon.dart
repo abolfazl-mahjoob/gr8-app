@@ -9,6 +9,7 @@ enum Gr8Glyph {
   compass,
   bookOpen,
   library,
+  download,
   wallet,
   play,
   pause,
@@ -92,6 +93,25 @@ class _LucidePainter extends CustomPainter {
       ..strokeJoin = StrokeJoin.round;
     final fill = Paint()..color = color;
     switch (glyph) {
+      case Gr8Glyph.download:
+        canvas.drawPath(
+          Path()
+            ..moveTo(21, 15)
+            ..lineTo(21, 19)
+            ..quadraticBezierTo(21, 21, 19, 21)
+            ..lineTo(5, 21)
+            ..quadraticBezierTo(3, 21, 3, 19)
+            ..lineTo(3, 15),
+          paint,
+        );
+        canvas.drawLine(const Offset(12, 3), const Offset(12, 15), paint);
+        canvas.drawPath(
+          Path()
+            ..moveTo(7, 10)
+            ..lineTo(12, 15)
+            ..lineTo(17, 10),
+          paint,
+        );
       case Gr8Glyph.library:
         canvas.drawLine(const Offset(16, 6), const Offset(20, 20), paint);
         canvas.drawLine(const Offset(12, 6), const Offset(12, 20), paint);

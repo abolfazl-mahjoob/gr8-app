@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import '../../library/domain/library.dart';
 import '../../player/domain/playback.dart';
 
@@ -176,12 +174,27 @@ final class DownloadState {
 
 /// A cancellation signal shared by the queue and its current object read.
 final class DownloadCancellation {
-  final _signal = Completer<void>();
-  bool get cancelled => _signal.isCompleted;
-  Future<void> get signal => _signal.future;
+  final _listeners = <void Function()>{};
+  bool _cancelled = false;
+  bool get cancelled => _cancelled;
+
+  void Function() listen(void Function() listener) {
+    if (_cancelled) {
+      listener();
+      return () {};
+    }
+    _listeners.add(listener);
+    return () => _listeners.remove(listener);
+  }
 
   void cancel() {
-    if (!cancelled) _signal.complete();
+    if (_cancelled) return;
+    _cancelled = true;
+    final listeners = _listeners.toList();
+    _listeners.clear();
+    for (final listener in listeners) {
+      listener();
+    }
   }
 
   void check() {

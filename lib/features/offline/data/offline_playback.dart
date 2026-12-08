@@ -109,7 +109,9 @@ final class _StoredPlaybackSource implements OfflineAuthorizedPlaybackSource {
       if (fresh.binding != _package.binding) {
         throw const OfflineFailure(OfflineProblem.denied);
       }
-      if (!now.isBefore(expiresAt) || !now.isBefore(fresh.expiresAt)) {
+      if (!now.isBefore(expiresAt) ||
+          !now.isBefore(fresh.expiresAt) ||
+          fresh.expiresAt.difference(now) > const Duration(hours: 24)) {
         throw const OfflineFailure(OfflineProblem.expired);
       }
       if (fresh.entry != entryName ||
