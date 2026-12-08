@@ -11,6 +11,8 @@ import '../../features/auth/data/sdk_identity_gateway.dart';
 import '../../features/auth/presentation/identity_bloc.dart';
 import '../../features/discovery/domain/discovery.dart';
 import '../../features/documents/domain/document.dart';
+import '../../features/communication/domain/activity.dart';
+import '../../features/settings/data/theme_preferences.dart';
 import '../../features/library/domain/library.dart';
 import '../../features/live/presentation/live_page.dart';
 import '../../features/offline/data/offline_downloads.dart';
@@ -31,6 +33,8 @@ void configureDependencies({
   AssessmentAccess? assessment,
   LiveClient? live,
   OfflineDownloads? offline,
+  ActivityAccess? activity,
+  ThemePreferences? themePreferences,
   String apiOrigin = const String.fromEnvironment('GR8_API_ORIGIN'),
 }) {
   if (identity == null && apiOrigin.isNotEmpty) {
@@ -60,8 +64,12 @@ void configureDependencies({
     library: library is! UnavailableLibrarySource,
     video: playback != null && library is! UnavailableLibrarySource,
     offline: offline != null,
+    activity: activity != null && identity != null,
   );
   services.registerSingleton<LearnerFeatures>(features);
+  services.registerSingleton<ThemePreferences>(
+    themePreferences ?? NativeThemePreferences(),
+  );
   if (offline != null) {
     services.registerSingleton<OfflineDownloads>(
       offline,
@@ -104,6 +112,8 @@ void configureDependencies({
       assessment: assessment,
       live: live,
       offline: offline,
+      activity: activity,
+      currentIdentity: () => identity?.identity,
     ),
     dispose: (router) => router.dispose(),
   );

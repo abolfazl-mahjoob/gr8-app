@@ -1,0 +1,107 @@
+import '../../auth/domain/identity.dart';
+import '../../gamification/domain/rewards.dart';
+import '../../settings/domain/learner_preferences.dart';
+
+enum ActivitySection { rewards, messages, notifications, settings }
+
+enum ActivityProblem { unavailable, denied, expired, conflict, invalid }
+
+final class ActivityFailure implements Exception {
+  const ActivityFailure(this.problem);
+
+  final ActivityProblem problem;
+}
+
+typedef LearnerMessage = ({
+  String id,
+  String author,
+  String text,
+  DateTime sentAt,
+  bool mine,
+});
+
+final class LearnerConversation {
+  LearnerConversation({
+    required this.id,
+    required this.title,
+    required this.unread,
+    required this.canReply,
+    required Iterable<LearnerMessage> recent,
+    this.hasOlder = false,
+  }) : recent = List.unmodifiable(recent);
+
+  final String id;
+  final String title;
+  final int unread;
+  final bool canReply;
+  final bool hasOlder;
+  final List<LearnerMessage> recent;
+}
+
+enum NoticeKind { learning, classReminder, message, security, general }
+
+typedef LearnerNotice = ({
+  String id,
+  String title,
+  String body,
+  DateTime sentAt,
+  NoticeKind kind,
+  bool read,
+});
+
+final class ActivitySnapshot {
+  ActivitySnapshot({
+    required this.revision,
+    required this.binding,
+    this.rewards,
+    Iterable<LearnerConversation>? conversations,
+    Iterable<LearnerNotice>? notices,
+    this.preferences,
+    this.moreConversations = false,
+    this.moreNotices = false,
+  }) : conversations = conversations == null
+           ? null
+           : List.unmodifiable(conversations),
+       notices = notices == null ? null : List.unmodifiable(notices);
+
+  final int revision;
+  final SessionIdentity binding;
+  final RewardSummary? rewards;
+  final List<LearnerConversation>? conversations;
+  final List<LearnerNotice>? notices;
+  final LearnerPreferences? preferences;
+  final bool moreConversations;
+  final bool moreNotices;
+}
+
+enum ActivityAction { send, readConversation, readNotice, preference }
+
+/// Immutable, idempotent application intent, not an HTTP request format.
+typedef ActivityCommand = ({
+  String id,
+  int expectedRevision,
+  ActivityAction action,
+  String target,
+  String text,
+  LearnerPreference? preference,
+  bool? enabled,
+});
+
+typedef ActivityReceipt = ({String commandId, ActivitySnapshot snapshot});
+
+abstract interface class ActivitySession {
+  SessionIdentity get binding;
+  Stream<void> get invalidations;
+  Future<ActivitySnapshot> read();
+
+  /// The adapter must bind commands to the exact authenticated session,
+  /// authorize thread/notice IDs and deduplicate the exact command ID.
+  Future<ActivityReceipt> perform(ActivityCommand command);
+
+  /// Revoke access at entry. No pending task may resurrect a closed session.
+  Future<void> close();
+}
+
+abstract interface class ActivityAccess {
+  Future<ActivitySession> authorize(SessionIdentity identity);
+}

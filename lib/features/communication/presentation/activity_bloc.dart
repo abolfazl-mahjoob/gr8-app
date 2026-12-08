@@ -1,0 +1,305 @@
+import 'dart:async';
+import 'dart:math';
+
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../auth/domain/identity.dart';
+import '../../settings/domain/learner_preferences.dart';
+import '../domain/activity.dart';
+
+enum ActivityStage { loading, ready, blocked }
+
+final class ActivityState {
+  const ActivityState(
+    this.stage, {
+    this.snapshot,
+    this.busy = false,
+    this.pending = false,
+    this.problem,
+  });
+
+  final ActivityStage stage;
+  final ActivitySnapshot? snapshot;
+  final bool busy;
+  final bool pending;
+  final ActivityProblem? problem;
+}
+
+final class ActivityBloc extends Cubit<ActivityState> {
+  ActivityBloc(this.access, this.currentIdentity)
+    : super(const ActivityState(ActivityStage.loading));
+
+  final ActivityAccess access;
+  final SessionIdentity? Function() currentIdentity;
+  ActivitySession? _source;
+  SessionIdentity? _binding;
+  StreamSubscription<void>? _invalidations;
+  ActivityCommand? _pending;
+  bool _terminal = false;
+  bool _started = false;
+  bool _busy = false;
+  int _revision = -1;
+  Timer? _expiry;
+
+  bool get _valid => !_terminal && !isClosed;
+
+  bool _same(SessionIdentity value) {
+    final active = currentIdentity();
+    return active != null &&
+        active.sameSession(value) &&
+        active.expiresAt.isAfter(DateTime.now()) &&
+        value.expiresAt.isAfter(DateTime.now());
+  }
+
+  bool _admitted() {
+    final binding = _binding;
+    if (!_valid) return false;
+    if (binding != null && _same(binding)) return true;
+    block(ActivityProblem.denied);
+    return false;
+  }
+
+  Future<void> start() async {
+    if (_started || !_valid) return;
+    _started = true;
+    final identity = currentIdentity();
+    if (identity == null || !_same(identity)) {
+      block(ActivityProblem.denied);
+      return;
+    }
+    _binding = identity;
+    try {
+      final source = await access.authorize(identity);
+      if (!_admitted()) {
+        unawaited(_release(source));
+        return;
+      }
+      _source = source;
+      if (!identity.sameSession(source.binding) || !_same(source.binding)) {
+        block(ActivityProblem.denied);
+        return;
+      }
+      final expiry = source.binding.expiresAt.isBefore(identity.expiresAt)
+          ? source.binding.expiresAt
+          : identity.expiresAt;
+      _expiry = Timer(
+        expiry.difference(DateTime.now()),
+        () => block(ActivityProblem.expired),
+      );
+      _invalidations = source.invalidations.listen(
+        (_) => block(ActivityProblem.denied),
+        onError: (Object _) => block(ActivityProblem.unavailable),
+        onDone: () => block(ActivityProblem.unavailable),
+      );
+      await refresh();
+    } on ActivityFailure catch (failure) {
+      block(failure.problem);
+    } catch (_) {
+      block(ActivityProblem.unavailable);
+    }
+  }
+
+  bool _id(String value) =>
+      value.isNotEmpty && value.length <= 160 && value.trim() == value;
+
+  bool _text(String value, int limit) =>
+      value.trim().isNotEmpty && value.length <= limit;
+
+  bool _unique(Iterable<String> values) {
+    final ids = <String>{};
+    return values.every((id) => _id(id) && ids.add(id));
+  }
+
+  bool _validate(ActivitySnapshot value) {
+    final rewards = value.rewards;
+    final threads = value.conversations;
+    final notices = value.notices;
+    return _binding!.sameSession(value.binding) &&
+        _same(value.binding) &&
+        value.revision >= _revision &&
+        value.revision >= 0 &&
+        (rewards == null ||
+            (rewards.xp >= 0 &&
+                rewards.level >= 0 &&
+                _text(rewards.levelTitle, 160) &&
+                (rewards.nextLevelXp == null ||
+                    rewards.nextLevelXp! > rewards.xp) &&
+                rewards.achievements.length <= 200 &&
+                _unique(rewards.achievements.map((a) => a.id)) &&
+                rewards.achievements.every(
+                  (a) => _text(a.title, 160) && _text(a.description, 1000),
+                ))) &&
+        (!value.moreConversations || threads != null) &&
+        (!value.moreNotices || notices != null) &&
+        (threads == null ||
+            (threads.length <= 50 &&
+                _unique(threads.map((t) => t.id)) &&
+                threads.every(
+                  (t) =>
+                      _text(t.title, 160) &&
+                      t.unread >= 0 &&
+                      t.recent.length <= 50 &&
+                      _unique(t.recent.map((m) => m.id)) &&
+                      t.recent.every(
+                        (m) => _text(m.author, 160) && _text(m.text, 4000),
+                      ),
+                ))) &&
+        (notices == null ||
+            (notices.length <= 100 &&
+                _unique(notices.map((n) => n.id)) &&
+                notices.every(
+                  (n) => _text(n.title, 160) && _text(n.body, 4000),
+                )));
+  }
+
+  void _accept(ActivitySnapshot value) {
+    if (!_admitted()) return;
+    if (!_validate(value)) {
+      block(ActivityProblem.invalid);
+      return;
+    }
+    _revision = value.revision;
+    emit(ActivityState(ActivityStage.ready, snapshot: value));
+  }
+
+  Future<void> refresh() async {
+    final source = _source;
+    if (!_admitted() || source == null || _busy || _pending != null) return;
+    _busy = true;
+    emit(const ActivityState(ActivityStage.loading));
+    try {
+      _accept(await source.read());
+    } on ActivityFailure catch (failure) {
+      block(failure.problem);
+    } catch (_) {
+      block(ActivityProblem.unavailable);
+    } finally {
+      _busy = false;
+    }
+  }
+
+  String _newId() {
+    final random = Random.secure();
+    return List.generate(
+      16,
+      (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0'),
+    ).join();
+  }
+
+  Future<void> perform(
+    ActivityAction action, {
+    String target = '',
+    String text = '',
+    LearnerPreference? preference,
+    bool? enabled,
+  }) async {
+    final snapshot = state.snapshot;
+    if (!_admitted() || _busy || _pending != null || snapshot == null) return;
+    final threads = snapshot.conversations;
+    final allowed = switch (action) {
+      ActivityAction.send =>
+        _text(text, 4000) &&
+            (threads?.any((t) => t.id == target && t.canReply) ?? false),
+      ActivityAction.readConversation =>
+        threads?.any((t) => t.id == target && t.unread > 0) ?? false,
+      ActivityAction.readNotice =>
+        snapshot.notices?.any((n) => n.id == target && !n.read) ?? false,
+      ActivityAction.preference =>
+        preference != null &&
+            enabled != null &&
+            (snapshot.preferences?.values.containsKey(preference) ?? false),
+    };
+    if (!allowed) return;
+    _pending = (
+      id: _newId(),
+      expectedRevision: snapshot.revision,
+      action: action,
+      target: target,
+      text: text,
+      preference: preference,
+      enabled: enabled,
+    );
+    await retry();
+  }
+
+  Future<void> retry() async {
+    final source = _source;
+    final command = _pending;
+    final snapshot = state.snapshot;
+    if (!_admitted() ||
+        _busy ||
+        source == null ||
+        command == null ||
+        snapshot == null) {
+      return;
+    }
+    _busy = true;
+    emit(
+      ActivityState(
+        ActivityStage.ready,
+        snapshot: snapshot,
+        busy: true,
+        pending: true,
+      ),
+    );
+    try {
+      final receipt = await source.perform(command);
+      if (!_admitted()) return;
+      if (receipt.commandId != command.id ||
+          receipt.snapshot.revision <= command.expectedRevision) {
+        block(ActivityProblem.invalid);
+        return;
+      }
+      _pending = null;
+      _accept(receipt.snapshot);
+    } on ActivityFailure catch (failure) {
+      if (!_admitted()) return;
+      if (failure.problem == ActivityProblem.unavailable) {
+        _uncertain(snapshot);
+      } else {
+        block(failure.problem);
+      }
+    } catch (_) {
+      if (_admitted()) _uncertain(snapshot);
+    } finally {
+      _busy = false;
+    }
+  }
+
+  void _uncertain(ActivitySnapshot snapshot) => emit(
+    ActivityState(
+      ActivityStage.ready,
+      snapshot: snapshot,
+      pending: true,
+      problem: ActivityProblem.unavailable,
+    ),
+  );
+
+  void block(ActivityProblem problem) {
+    if (!_valid) return;
+    _terminal = true;
+    _expiry?.cancel();
+    _pending = null;
+    final source = _source;
+    _source = null;
+    final invalidations = _invalidations;
+    _invalidations = null;
+    emit(ActivityState(ActivityStage.blocked, problem: problem));
+    if (invalidations != null) unawaited(invalidations.cancel());
+    if (source != null) unawaited(_release(source));
+  }
+
+  Future<void> _release(ActivitySession source) async {
+    try {
+      await source.close();
+    } catch (_) {
+      // The adapter must revoke access at entry even if teardown fails.
+    }
+  }
+
+  @override
+  Future<void> close() async {
+    block(ActivityProblem.denied);
+    await super.close();
+  }
+}

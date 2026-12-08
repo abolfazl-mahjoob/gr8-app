@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -6,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import '../design_system/theme/app_theme.dart';
 import '../design_system/theme/brand_theme_control.dart';
 import '../features/auth/presentation/identity_bloc.dart';
+import '../features/settings/data/theme_preferences.dart';
 import 'bootstrap/app_bloc.dart';
 import 'bootstrap/dependencies.dart';
 import 'router/learner_destinations.dart';
@@ -20,15 +23,42 @@ class Gr8App extends StatefulWidget {
 class _Gr8AppState extends State<Gr8App> with WidgetsBindingObserver {
   late final IdentityBloc _identity;
   ThemeMode _themeMode = ThemeMode.system;
+  int _themeRevision = 0;
+  bool _themeSaved = true;
 
-  void _toggleTheme(Brightness current) => setState(() {
-    _themeMode = current == Brightness.dark ? ThemeMode.light : ThemeMode.dark;
-  });
+  void _toggleTheme(Brightness current) => _setTheme(
+    current == Brightness.dark ? ThemeMode.light : ThemeMode.dark,
+  );
+
+  void _setTheme(ThemeMode mode) {
+    final revision = ++_themeRevision;
+    setState(() {
+      _themeMode = mode;
+      _themeSaved = false;
+    });
+    unawaited(_saveTheme(mode, revision));
+  }
+
+  Future<void> _saveTheme(ThemeMode mode, int revision) async {
+    final saved = await services<ThemePreferences>().save(mode);
+    if (mounted && revision == _themeRevision) {
+      setState(() => _themeSaved = saved);
+    }
+  }
+
+  Future<void> _restoreTheme() async {
+    final revision = _themeRevision;
+    final mode = await services<ThemePreferences>().load();
+    if (mounted && revision == _themeRevision && mode != null) {
+      setState(() => _themeMode = mode);
+    }
+  }
 
   @override
   void initState() {
     super.initState();
     _identity = services<IdentityBloc>();
+    unawaited(_restoreTheme());
     WidgetsBinding.instance.addObserver(this);
   }
 
@@ -59,7 +89,13 @@ class _Gr8AppState extends State<Gr8App> with WidgetsBindingObserver {
         themeMode: _themeMode,
         builder: (context, child) => RepositoryProvider.value(
           value: services<LearnerFeatures>(),
-          child: BrandThemeControl(onToggle: _toggleTheme, child: child!),
+          child: BrandThemeControl(
+            onToggle: _toggleTheme,
+            mode: _themeMode,
+            onSelect: _setTheme,
+            saved: _themeSaved,
+            child: child!,
+          ),
         ),
         theme: buildAppTheme(),
         darkTheme: buildAppTheme(Brightness.dark),

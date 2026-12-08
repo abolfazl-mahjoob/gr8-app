@@ -34,7 +34,7 @@ Native targets are generated from the pinned Flutter SDK and committed. Initial 
 
 ## Project status
 
-P01–P08 development handoffs are closed. P09 learner live room is in progress. See the [roadmap](docs/ROADMAP.md) and [reader handoff](docs/READER.md). Live API and document/annotation SDK integration, installed-device acceptance and licensed release packaging remain required; platform targets are not a claim of released or certified binaries.
+P01–P09 development handoffs are merged. P10 learner activity and settings is in progress. See the [roadmap](docs/ROADMAP.md) and [reader handoff](docs/READER.md). Live API and document/annotation SDK integration, installed-device acceptance and licensed release packaging remain required; platform targets are not a claim of released or certified binaries.
 
 ## Security
 
