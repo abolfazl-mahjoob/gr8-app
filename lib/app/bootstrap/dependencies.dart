@@ -8,6 +8,7 @@ import '../../features/auth/data/native_refresh_vault.dart';
 import '../../features/auth/data/sdk_identity_gateway.dart';
 import '../../features/auth/presentation/identity_bloc.dart';
 import '../../features/discovery/domain/discovery.dart';
+import '../../features/documents/domain/document.dart';
 import '../../features/library/domain/library.dart';
 import '../../features/offline/data/offline_downloads.dart';
 import '../../features/player/domain/video_playback.dart';
@@ -21,6 +22,8 @@ void configureDependencies({
   DiscoverySource discovery = const UnavailableDiscoverySource(),
   LibrarySource library = const UnavailableLibrarySource(),
   VideoPlaybackAccess? playback,
+  MediaPlaybackAccess? audio,
+  DocumentAccess? documents,
   OfflineDownloads? offline,
   String apiOrigin = const String.fromEnvironment('GR8_API_ORIGIN'),
 }) {
@@ -89,6 +92,8 @@ void configureDependencies({
       library,
       features,
       playback: playback,
+      audio: audio,
+      documents: documents,
       offline: offline,
     ),
     dispose: (router) => router.dispose(),

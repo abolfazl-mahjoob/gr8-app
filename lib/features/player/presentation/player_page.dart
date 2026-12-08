@@ -14,7 +14,17 @@ import 'playback_bloc.dart';
 import 'player_controls.dart';
 
 class PlayerPage extends StatefulWidget {
-  const PlayerPage({required this.createBloc, super.key});
+  const PlayerPage({
+    required this.createBloc,
+    this.embedded = false,
+    this.audio = false,
+    this.onFocus,
+    super.key,
+  });
+
+  final bool embedded;
+  final bool audio;
+  final VoidCallback? onFocus;
 
   final PlaybackBloc Function() createBloc;
 
@@ -68,6 +78,9 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
         bloc: _bloc,
         builder: (context, state) => PlayerExperience(
           key: ObjectKey(_bloc),
+          embedded: widget.embedded,
+          audio: widget.audio,
+          externalFocus: widget.onFocus,
           state: state,
           surface: _bloc.driver?.surface() ?? const SizedBox.expand(),
           onToggle: () => unawaited(_bloc.toggle()),
@@ -94,9 +107,15 @@ class PlayerExperience extends StatefulWidget {
     required this.onResume,
     required this.onRetry,
     this.onQuality,
+    this.embedded = false,
+    this.audio = false,
+    this.externalFocus,
     super.key,
   });
 
+  final bool embedded;
+  final bool audio;
+  final VoidCallback? externalFocus;
   final PlaybackState state;
   final Widget surface;
   final VoidCallback onToggle;
@@ -157,7 +176,8 @@ class _PlayerExperienceState extends State<PlayerExperience> {
 
   void _schedule() {
     _hide?.cancel();
-    if (widget.state.stage == PlaybackStage.ready &&
+    if (!widget.audio &&
+        widget.state.stage == PlaybackStage.ready &&
         widget.state.frame.playing &&
         !widget.state.frame.buffering &&
         !(_deckFocused && _keyboardMode) &&
@@ -182,6 +202,7 @@ class _PlayerExperienceState extends State<PlayerExperience> {
 
   void _toggleFocus() {
     setState(() => _focusMode = !_focusMode);
+    widget.externalFocus?.call();
     _reveal();
   }
 
@@ -241,7 +262,7 @@ class _PlayerExperienceState extends State<PlayerExperience> {
               },
               child: Column(
                 children: [
-                  if (!_focusMode || !ready)
+                  if (!widget.embedded && (!_focusMode || !ready))
                     _PlayerHeader(title: ready ? state.title : 'پلیر GR8'),
                   Expanded(
                     child: Center(
@@ -265,7 +286,9 @@ class _PlayerExperienceState extends State<PlayerExperience> {
 
   Widget _stage(PlaybackState state) {
     final frame = state.frame;
-    final aspect = frame.aspectRatio.isFinite && frame.aspectRatio > 0
+    final aspect = widget.audio
+        ? 1.15
+        : frame.aspectRatio.isFinite && frame.aspectRatio > 0
         ? frame.aspectRatio.clamp(0.25, 4).toDouble()
         : 16 / 9;
     return AspectRatio(
@@ -278,7 +301,48 @@ class _PlayerExperienceState extends State<PlayerExperience> {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                widget.surface,
+                if (widget.audio)
+                  DecoratedBox(
+                    decoration: const BoxDecoration(
+                      gradient: RadialGradient(
+                        colors: [Color(0xFF254E9F), Color(0xFF0C1426)],
+                        radius: 1.1,
+                      ),
+                    ),
+                    child: Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(28),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Gr8Icon(
+                              Gr8Glyph.headphones,
+                              color: Colors.white,
+                              size: 60,
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              state.title,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 16,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            const Text(
+                              'درس صوتی',
+                              style: TextStyle(color: Colors.white60),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  )
+                else
+                  widget.surface,
                 GestureDetector(
                   behavior: HitTestBehavior.translucent,
                   onTap: _pointerActivity,
@@ -325,7 +389,7 @@ class _PlayerExperienceState extends State<PlayerExperience> {
                 ),
                 if (frame.buffering)
                   const Center(child: CircularProgressIndicator())
-                else if (_controls && !frame.playing)
+                else if (_controls && !frame.playing && !widget.audio)
                   Center(
                     child: IconButton(
                       tooltip: 'شروع یا ادامه پخش',

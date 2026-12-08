@@ -47,7 +47,9 @@ final class PlaybackBloc extends Cubit<PlaybackState> {
     required VideoPlaybackAccess access,
     required LessonRef lesson,
     required PlaybackDriver Function() driver,
-  }) : _library = library,
+    LessonKind kind = LessonKind.video,
+  }) : _kind = kind,
+       _library = library,
        _access = access,
        _offlineAccess = null,
        _lesson = lesson,
@@ -58,13 +60,15 @@ final class PlaybackBloc extends Cubit<PlaybackState> {
     required OfflinePlaybackAccess access,
     required LessonRef lesson,
     required PlaybackDriver Function() driver,
-  }) : _library = null,
+  }) : _kind = LessonKind.video,
+       _library = null,
        _access = null,
        _offlineAccess = access,
        _lesson = lesson,
        _createDriver = driver,
        super(const PlaybackState(PlaybackStage.loading));
 
+  final LessonKind _kind;
   final LibrarySource? _library;
   final VideoPlaybackAccess? _access;
   final OfflinePlaybackAccess? _offlineAccess;
@@ -98,6 +102,7 @@ final class PlaybackBloc extends Cubit<PlaybackState> {
   bool get _valid =>
       !_terminal &&
       _source != null &&
+      (_relay?.isOpen ?? true) &&
       DateTime.now().isBefore(_source!.expiresAt);
 
   String _watermark(AuthorizedPlaybackSource source) {
@@ -142,7 +147,8 @@ final class PlaybackBloc extends Cubit<PlaybackState> {
           );
         }
         final lesson = detail.lesson!;
-        if (lesson.kind != LessonKind.video) {
+        if ((_kind != LessonKind.video && _kind != LessonKind.audio) ||
+            lesson.kind != _kind) {
           throw const PlaybackFailure(PlaybackProblem.invalidMedia);
         }
         _title = lesson.title;

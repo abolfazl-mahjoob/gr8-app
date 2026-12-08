@@ -243,4 +243,13 @@ void main() {
       );
     },
   );
+  test('logout serializes cleanup with an already admitted removal', () async {
+    await download();
+    final removing = downloads.remove(offlineBinding);
+    await downloads.lockSession();
+    await removing;
+    expect(downloads.available, isFalse);
+    expect(downloads.states, isEmpty);
+    expect(await store.usage(refresh: true), 0);
+  });
 }

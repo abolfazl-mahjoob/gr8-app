@@ -42,8 +42,14 @@ final class MediaKitEngine implements PlaybackDriver, PlaybackQualityDriver {
     return MediaKitEngine._(player, VideoController(player));
   }
 
+  factory MediaKitEngine.createAudio() {
+    MediaKit.ensureInitialized();
+    final player = Player(configuration: gr8PlayerConfiguration);
+    return MediaKitEngine._(player, null);
+  }
+
   final Player _player;
-  final VideoController _controller;
+  final VideoController? _controller;
   final _frames = StreamController<PlaybackFrame>.broadcast();
   final _failures = StreamController<void>.broadcast();
   final _subscriptions = <StreamSubscription<Object?>>[];
@@ -75,6 +81,9 @@ final class MediaKitEngine implements PlaybackDriver, PlaybackQualityDriver {
   @override
   Future<void> open(HlsRelay relay) async {
     if (!relay.isOpen) throw StateError('Playback unavailable');
+    if (_controller == null && _player.platform is NativePlayer) {
+      await (_player.platform as NativePlayer).setProperty('vid', 'no');
+    }
     await relay.prepare();
     final initial = relay.initialRendition;
     final uri = initial == null
@@ -104,7 +113,12 @@ final class MediaKitEngine implements PlaybackDriver, PlaybackQualityDriver {
   Future<void> setVolume(double volume) => _player.setVolume(volume);
 
   @override
-  Widget surface() => Video(controller: _controller, controls: null);
+  Widget surface() {
+    final controller = _controller;
+    return controller == null
+        ? const SizedBox.expand()
+        : Video(controller: controller, controls: null);
+  }
 
   @override
   Future<void> dispose() async {
