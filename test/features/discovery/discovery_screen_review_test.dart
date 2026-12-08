@@ -9,6 +9,7 @@ import 'package:gr8_app/features/discovery/domain/discovery.dart';
 
 import '../../support/brand_review.dart';
 import '../auth/support/test_identity.dart';
+import '../library/support/review_library_source.dart';
 import 'support/review_source.dart';
 
 const _capture = bool.fromEnvironment('GR8_CAPTURE_DISCOVERY');
@@ -62,6 +63,7 @@ void main() {
           now: () => gateway.now,
         ),
         discovery: source,
+        library: ReviewLibrarySource(),
       );
       await tester.pumpWidget(
         const RepaintBoundary(key: _surface, child: Gr8App()),
@@ -81,7 +83,14 @@ void main() {
       await _tap(tester, find.byKey(const Key('identity-verify')));
       expect(find.text('یادگیری‌ات را ادامه بده.'), findsOneWidget);
       expect(find.byKey(const Key('gr8-bottom-navigation')), findsOneWidget);
-      expect(source.requests.last.mode, DiscoveryMode.browse);
+      expect(source.requests, isEmpty);
+      expect(find.text('مأموریت‌های امروز'), findsOneWidget);
+      expect(find.text('ادامه دوره'), findsWidgets);
+      expect(find.byKey(const Key('home-resume')), findsOneWidget);
+      final bottom = find.byKey(const Key('gr8-bottom-navigation'));
+      for (final label in ['خانه', 'دوره‌ها', 'یادداشت‌ها', 'چالش‌ها', 'من']) {
+        expect(find.descendant(of: bottom, matching: find.text(label)), findsOneWidget);
+      }
       await _save(tester, '01-home-mobile');
 
       await tester.binding.setSurfaceSize(const Size(1440, 900));

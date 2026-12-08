@@ -12,13 +12,15 @@ class Gr8Destination {
     required this.onTap,
     this.selected = false,
     this.showInBottomNavigation = true,
+    this.showInSidebar = true,
   });
 
   final String label;
   final Gr8Glyph glyph;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   final bool selected;
   final bool showInBottomNavigation;
+  final bool showInSidebar;
 }
 
 /// Shared shell for the learning experience. Destinations are supplied by
@@ -29,6 +31,7 @@ class Gr8Workspace extends StatelessWidget {
     required this.child,
     this.leading,
     this.actions = const [],
+    this.trailingActions = const [],
     this.destinations = const [],
     super.key,
   });
@@ -37,6 +40,7 @@ class Gr8Workspace extends StatelessWidget {
   final Widget child;
   final Widget? leading;
   final List<Widget> actions;
+  final List<Widget> trailingActions;
   final List<Gr8Destination> destinations;
 
   @override
@@ -62,10 +66,12 @@ class Gr8Workspace extends StatelessWidget {
                       for (final item in destinations)
                         _DestinationTile(
                           item: item,
-                          onTap: () {
-                            Navigator.of(context).pop();
-                            item.onTap();
-                          },
+                          onTap: item.onTap == null
+                              ? null
+                              : () {
+                                  Navigator.of(context).pop();
+                                  item.onTap!();
+                                },
                         ),
                     ],
                   ),
@@ -105,6 +111,7 @@ class Gr8Workspace extends StatelessWidget {
                                   Theme.of(context).brightness,
                                 ),
                               ),
+                            ...trailingActions,
                             if (destinations.isNotEmpty)
                               Gr8IconAction(
                                 glyph: Gr8Glyph.menu,
@@ -213,7 +220,7 @@ class _SideNavigation extends StatelessWidget {
         children: [
           Center(child: Gr8BrandMark(width: expanded ? 88 : 54)),
           const SizedBox(height: 16),
-          for (final item in destinations)
+          for (final item in destinations.where((item) => item.showInSidebar))
             Padding(
               padding: const EdgeInsets.only(bottom: 6),
               child: _DestinationTile(item: item, iconOnly: !expanded),
@@ -239,8 +246,13 @@ class _DestinationTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final color = item.selected ? colors.primary : colors.onSurfaceVariant;
+    final color = item.onTap == null
+        ? colors.onSurfaceVariant.withValues(alpha: .55)
+        : item.selected
+        ? colors.primary
+        : colors.onSurfaceVariant;
     return Semantics(
+      enabled: item.onTap != null,
       selected: item.selected,
       button: true,
       label: item.label,
@@ -301,6 +313,7 @@ class _BottomNavigation extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 2),
                 child: Semantics(
+                  enabled: item.onTap != null,
                   selected: item.selected,
                   button: true,
                   child: Material(

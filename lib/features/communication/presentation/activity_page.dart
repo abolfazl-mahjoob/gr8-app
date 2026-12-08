@@ -19,6 +19,7 @@ class ActivityPage extends StatefulWidget {
     this.currentIdentity,
     this.identityChanges,
     this.settingsOnly = false,
+    this.initialSection = ActivitySection.rewards,
     super.key,
   });
 
@@ -26,6 +27,7 @@ class ActivityPage extends StatefulWidget {
   final SessionIdentity? Function()? currentIdentity;
   final Stream<void>? identityChanges;
   final bool settingsOnly;
+  final ActivitySection initialSection;
 
   @override
   State<ActivityPage> createState() => _ActivityPageState();
@@ -34,7 +36,7 @@ class ActivityPage extends StatefulWidget {
 class _ActivityPageState extends State<ActivityPage>
     with WidgetsBindingObserver {
   ActivityBloc? _bloc;
-  ActivitySection _section = ActivitySection.rewards;
+  late ActivitySection _section;
   String? _thread;
   String? _recipient;
   String _query = '';
@@ -43,6 +45,7 @@ class _ActivityPageState extends State<ActivityPage>
   @override
   void initState() {
     super.initState();
+    _section = widget.initialSection;
     WidgetsBinding.instance.addObserver(this);
     _open();
   }
@@ -98,7 +101,13 @@ class _ActivityPageState extends State<ActivityPage>
       title: widget.settingsOnly ? 'تنظیمات' : 'فعالیت‌های من',
       destinations: learnerDestinations(
         context,
-        widget.settingsOnly ? '/account' : '/activity',
+        widget.settingsOnly
+            ? '/settings'
+            : switch (_section) {
+                ActivitySection.notifications => '/activity?section=notifications',
+                ActivitySection.messages => '/activity?section=messages',
+                _ => '/activity',
+              },
       ),
       leading: Gr8IconAction(
         glyph: Gr8Glyph.arrowRight,

@@ -4,6 +4,13 @@ import 'package:flutter/material.dart';
 
 enum Gr8Glyph {
   user,
+  star,
+  flame,
+  zap,
+  gem,
+  clock,
+  graduationCap,
+  users,
   trophy,
   bell,
   messageSquare,
@@ -108,6 +115,108 @@ class _LucidePainter extends CustomPainter {
       ..strokeJoin = StrokeJoin.round;
     final fill = Paint()..color = color;
     switch (glyph) {
+      case Gr8Glyph.star:
+        canvas.drawPath(
+          Path()
+            ..moveTo(12, 2)
+            ..lineTo(15, 8.5)
+            ..lineTo(22, 9.5)
+            ..lineTo(17, 14.5)
+            ..lineTo(18, 22)
+            ..lineTo(12, 18.5)
+            ..lineTo(6, 22)
+            ..lineTo(7, 14.5)
+            ..lineTo(2, 9.5)
+            ..lineTo(9, 8.5)
+            ..close(),
+          paint,
+        );
+      case Gr8Glyph.flame:
+        canvas.drawPath(
+          Path()
+            ..moveTo(12, 3)
+            ..cubicTo(12.5, 5.5, 14, 7.5, 16, 9.5)
+            ..cubicTo(18, 11, 19, 13, 19, 15)
+            ..cubicTo(19, 19, 16, 22, 12, 22)
+            ..cubicTo(8, 22, 5, 19, 5, 15)
+            ..quadraticBezierTo(5, 13, 6, 11.5)
+            ..cubicTo(5, 15, 11, 16, 11, 12)
+            ..cubicTo(11, 10, 7, 8, 12, 3)
+            ..close(),
+          paint,
+        );
+      case Gr8Glyph.zap:
+        canvas.drawPath(
+          Path()
+            ..moveTo(13, 2)
+            ..lineTo(3, 14)
+            ..lineTo(11, 14)
+            ..lineTo(10, 22)
+            ..lineTo(21, 10)
+            ..lineTo(13, 10)
+            ..close(),
+          paint,
+        );
+      case Gr8Glyph.gem:
+        canvas.drawPath(
+          Path()
+            ..moveTo(6, 3)
+            ..lineTo(18, 3)
+            ..lineTo(22, 9)
+            ..lineTo(12, 22)
+            ..lineTo(2, 9)
+            ..close()
+            ..moveTo(2, 9)
+            ..lineTo(22, 9)
+            ..moveTo(11, 3)
+            ..lineTo(8, 9)
+            ..lineTo(12, 22)
+            ..lineTo(16, 9)
+            ..lineTo(13, 3),
+          paint,
+        );
+      case Gr8Glyph.clock:
+        canvas.drawCircle(const Offset(12, 12), 10, paint);
+        canvas.drawPath(
+          Path()
+            ..moveTo(12, 6)
+            ..lineTo(12, 12)
+            ..lineTo(16, 14),
+          paint,
+        );
+      case Gr8Glyph.graduationCap:
+        canvas.drawPath(
+          Path()
+            ..moveTo(2, 10)
+            ..lineTo(12, 5)
+            ..lineTo(22, 10)
+            ..lineTo(12, 15)
+            ..close()
+            ..moveTo(6, 12)
+            ..lineTo(6, 16)
+            ..quadraticBezierTo(12, 22, 18, 16)
+            ..lineTo(18, 12)
+            ..moveTo(22, 10)
+            ..lineTo(22, 16),
+          paint,
+        );
+      case Gr8Glyph.users:
+        canvas.drawCircle(const Offset(9, 7), 4, paint);
+        canvas.drawPath(
+          Path()
+            ..moveTo(2, 21)
+            ..lineTo(2, 19)
+            ..quadraticBezierTo(2, 15, 6, 15)
+            ..lineTo(12, 15)
+            ..quadraticBezierTo(16, 15, 16, 19)
+            ..lineTo(16, 21)
+            ..moveTo(16, 3)
+            ..cubicTo(21, 4, 21, 10, 16, 11)
+            ..moveTo(22, 21)
+            ..lineTo(22, 19)
+            ..quadraticBezierTo(22, 16, 19, 15),
+          paint,
+        );
       case Gr8Glyph.trophy:
         canvas.drawPath(
           Path()

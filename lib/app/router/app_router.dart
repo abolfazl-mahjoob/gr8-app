@@ -167,6 +167,10 @@ GoRouter createRouter(
             key: ValueKey(state.uri.path),
             source: discovery,
             mode: entry.$2,
+            library: features.library ? library : null,
+            activity: features.activity ? activity : null,
+            currentIdentity: currentIdentity,
+            identityChanges: bloc.stream.map<void>((_) {}),
           ),
         ),
       GoRoute(
@@ -284,8 +288,14 @@ GoRouter createRouter(
       ),
       GoRoute(
         path: '/activity',
-        builder: (_, _) => features.activity && activity != null
+        builder: (_, state) => features.activity && activity != null
             ? ActivityPage(
+                key: ValueKey(state.uri.toString()),
+                initialSection: switch (state.uri.queryParameters['section']) {
+                  'notifications' => ActivitySection.notifications,
+                  'messages' => ActivitySection.messages,
+                  _ => ActivitySection.rewards,
+                },
                 access: activity,
                 currentIdentity: currentIdentity,
                 identityChanges: bloc.stream.map<void>((_) {}),

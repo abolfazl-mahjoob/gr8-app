@@ -87,7 +87,7 @@ void main() {
       final bottom = find.byKey(const Key('gr8-bottom-navigation'));
       expect(bottom, findsOneWidget);
       expect(
-        find.descendant(of: bottom, matching: find.text('کتابخانه')),
+        find.descendant(of: bottom, matching: find.text('دوره‌ها')),
         findsOneWidget,
       );
       expect(

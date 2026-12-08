@@ -27,30 +27,75 @@ List<Gr8Destination> learnerDestinations(
   String selected,
 ) {
   final features = context.read<LearnerFeatures>();
+
+  Gr8Destination entry(
+    String route,
+    String label,
+    Gr8Glyph glyph, {
+    bool enabled = true,
+    bool bottom = false,
+    bool sidebar = true,
+  }) => Gr8Destination(
+    label: label,
+    glyph: glyph,
+    selected: selected == route,
+    showInBottomNavigation: bottom,
+    showInSidebar: sidebar,
+    onTap: enabled ? () => context.go(route) : null,
+  );
+
+  // Retain the independent authenticated-account/library entry when the
+  // approved discovery adapter has not been installed.
+  if (!features.discovery) {
+    return [
+      if (features.library)
+        entry('/library', 'کتابخانه', Gr8Glyph.library, bottom: true),
+      if (features.offline)
+        entry('/downloads', 'دانلودها', Gr8Glyph.download),
+      if (features.activity)
+        entry('/activity', 'فعالیت‌ها', Gr8Glyph.mail),
+      entry('/account', 'من', Gr8Glyph.user, bottom: true),
+    ];
+  }
+
+  // The reference's five compact slots and desktop order stay fixed even
+  // while a server contract is unpublished. Unavailable slots cannot route.
   return [
-    for (final entry in [
-      if (features.discovery) ...[
-        ('/home', 'خانه', Gr8Glyph.house),
-        ('/search', 'جست‌وجو', Gr8Glyph.search),
-      ],
-      if (features.library) ('/library', 'کتابخانه', Gr8Glyph.library),
-      if (features.discovery) ...[
-        ('/paths', 'مسیرها', Gr8Glyph.compass),
-        ('/recommendations', 'پیشنهادها', Gr8Glyph.bookOpen),
-      ],
-      if (features.offline) ('/downloads', 'دانلودها', Gr8Glyph.download),
-      if (features.activity) ('/activity', 'فعالیت‌ها', Gr8Glyph.mail),
-      ('/account', 'من', Gr8Glyph.user),
-    ])
-      Gr8Destination(
-        label: entry.$2,
-        glyph: entry.$3,
-        selected: selected == entry.$1,
-        showInBottomNavigation:
-            entry.$1 != '/downloads' &&
-            entry.$1 != '/activity' &&
-            (entry.$1 != '/recommendations' || !features.library),
-        onTap: () => context.go(entry.$1),
+    entry('/home', 'خانه', Gr8Glyph.house, bottom: true),
+    entry(
+      '/library',
+      'دوره‌ها',
+      Gr8Glyph.bookOpen,
+      enabled: features.library,
+      bottom: true,
+    ),
+    entry('/notes', 'یادداشت‌ها', Gr8Glyph.bookOpen, enabled: false, bottom: true),
+    entry('/challenges', 'چالش‌ها', Gr8Glyph.star, enabled: false, bottom: true),
+    entry('/account', 'من', Gr8Glyph.user, bottom: true),
+    entry('/paths', 'مسیرها و سطح‌ها', Gr8Glyph.compass),
+    entry(
+      '/activity?section=notifications',
+      'اطلاعیه‌ها',
+      Gr8Glyph.bell,
+      enabled: features.activity,
+    ),
+    entry('/activity', 'دستاوردها', Gr8Glyph.star, enabled: features.activity),
+    entry('/settings', 'یادآوری یادگیری', Gr8Glyph.bell),
+    entry('/rewards', 'فروشگاه پاداش', Gr8Glyph.gem, enabled: false),
+    entry('/league', 'لیگ هفتگی', Gr8Glyph.trophy, enabled: false),
+    entry('/friends', 'چالش دوستانه', Gr8Glyph.users, enabled: false),
+    entry('/settings', 'تنظیمات', Gr8Glyph.settings2),
+    // Native extensions remain available in the drawer, not the five tabs.
+    entry('/search', 'کشف دوره‌ها', Gr8Glyph.search, sidebar: false),
+    entry('/recommendations', 'پیشنهادها', Gr8Glyph.compass, sidebar: false),
+    if (features.offline)
+      entry('/downloads', 'دانلودها', Gr8Glyph.download, sidebar: false),
+    if (features.activity)
+      entry(
+        '/activity?section=messages',
+        'پیام‌ها',
+        Gr8Glyph.messageSquare,
+        sidebar: false,
       ),
   ];
 }

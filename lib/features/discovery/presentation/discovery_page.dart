@@ -5,26 +5,43 @@ import 'package:go_router/go_router.dart';
 import '../../../app/router/learner_destinations.dart';
 import '../../../design_system/components/gr8_icon.dart';
 import '../../../design_system/layouts/gr8_workspace.dart';
-import '../../../design_system/tokens/brand_assets.dart';
-import '../../../design_system/tokens/brand_colors.dart';
-import '../../../design_system/tokens/brand_metrics.dart';
+import '../../auth/domain/identity.dart';
+import '../../communication/domain/activity.dart';
+import '../../library/domain/library.dart';
 import '../domain/discovery.dart';
 import 'discovery_bloc.dart';
+import 'learning_home_page.dart';
 
 class DiscoveryPage extends StatelessWidget {
   const DiscoveryPage({
     required this.source,
     required this.mode,
     this.anchor,
+    this.library,
+    this.activity,
+    this.currentIdentity,
+    this.identityChanges,
     super.key,
   });
 
   final DiscoverySource source;
   final DiscoveryMode mode;
   final DiscoveryEntry? anchor;
+  final LibrarySource? library;
+  final ActivityAccess? activity;
+  final SessionIdentity? Function()? currentIdentity;
+  final Stream<void>? identityChanges;
 
   @override
   Widget build(BuildContext context) {
+    if (mode == DiscoveryMode.browse) {
+      return LearningHomePage(
+        library: library,
+        activity: activity,
+        currentIdentity: currentIdentity,
+        identityChanges: identityChanges,
+      );
+    }
     final query = DiscoveryQuery(
       mode: mode,
       kind: mode == DiscoveryMode.paths
@@ -98,31 +115,7 @@ class _DiscoveryScreenState extends State<_DiscoveryScreen> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (widget.mode == DiscoveryMode.browse) ...[
-          const _HomeHero(),
-          const SizedBox(height: 16),
-          _DiscoveryLink(
-            glyph: Gr8Glyph.compass,
-            title: 'مسیرها و سطح‌های یادگیری',
-            subtitle: 'از دوره‌های مستقل تا مسیرهای چنددوره‌ای',
-            onTap: () => context.go('/paths'),
-          ),
-          const SizedBox(height: 10),
-          _DiscoveryLink(
-            glyph: Gr8Glyph.bookOpen,
-            title: 'برای یادگیری بعدی',
-            subtitle: 'پیشنهاد بر اساس موضوع و سطح انتخابی تو',
-            onTap: () => context.go('/recommendations'),
-          ),
-          const SizedBox(height: 20),
-          _SectionHeading(
-            title: 'کشف دوره‌ها',
-            action: TextButton(
-              onPressed: () => context.go('/search'),
-              child: const Text('مشاهده همه'),
-            ),
-          ),
-        ] else if (widget.mode == DiscoveryMode.related) ...[
+        if (widget.mode == DiscoveryMode.related) ...[
           _BackToSearch(),
           const SizedBox(height: 12),
           _PageHeading(
@@ -141,7 +134,7 @@ class _DiscoveryScreenState extends State<_DiscoveryScreen> {
             title: _title,
             subtitle: switch (widget.mode) {
               DiscoveryMode.paths =>
-                'موضوعی را پیدا کن و مسیر یادگیری‌ات را انتخاب کن.',
+                'از یک مهارت تا مجموعه‌ای از دوره‌های به‌هم‌پیوسته؛ با پیشرفت مستقل هر دوره.',
               DiscoveryMode.recommendations =>
                 'موضوع و سطح را انتخاب کن؛ پیشنهادها بر همین انتخاب‌ها استوارند.',
               _ => 'دوره، مدرس یا مسیر آموزشی مورد نظرت را پیدا کن.',
@@ -253,93 +246,6 @@ String _levelLabel(DiscoveryLevel level) => switch (level) {
   DiscoveryLevel.advanced => 'پیشرفته',
 };
 
-class _HomeHero extends StatelessWidget {
-  const _HomeHero();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: BrandColors.ink,
-        borderRadius: BorderRadius.circular(BrandMetrics.radiusLarge),
-        border: Border.all(color: BrandColors.darkLine),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: LayoutBuilder(
-          builder: (context, constraints) => Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'فضای شخصی یادگیری',
-                      style: theme.textTheme.labelLarge?.copyWith(
-                        color: BrandColors.darkMuted,
-                      ),
-                    ),
-                    const SizedBox(height: 7),
-                    Text(
-                      'یادگیری‌ات را ادامه بده.',
-                      style: theme.textTheme.headlineSmall?.copyWith(
-                        color: Colors.white,
-                        fontSize: constraints.maxWidth >= 600 ? 33 : 24,
-                        fontWeight: FontWeight.w700,
-                        fontFamily: BrandAssets.enabled
-                            ? BrandAssets.displayFamily
-                            : null,
-                      ),
-                    ),
-                    const SizedBox(height: 7),
-                    Text(
-                      'دوره و مسیر آموزشی بعدی‌ات را پیدا کن.',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: BrandColors.darkMuted,
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    FilledButton(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: BrandColors.accent,
-                        foregroundColor: BrandColors.ink,
-                      ),
-                      onPressed: () => context.go('/search'),
-                      child: const Text('کشف دوره‌ها'),
-                    ),
-                  ],
-                ),
-              ),
-              if (constraints.maxWidth >= 400 &&
-                  MediaQuery.textScalerOf(context).scale(16) <= 24) ...[
-                const SizedBox(width: 14),
-                Container(
-                  width: constraints.maxWidth >= 700 ? 112 : 84,
-                  height: constraints.maxWidth >= 700 ? 112 : 84,
-                  decoration: BoxDecoration(
-                    color: BrandColors.darkSurface,
-                    border: Border.all(color: BrandColors.darkLine),
-                    borderRadius: BorderRadius.circular(18),
-                  ),
-                  child: const Center(
-                    child: Gr8Icon(
-                      Gr8Glyph.compass,
-                      size: 42,
-                      color: BrandColors.darkAccent,
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _PageHeading extends StatelessWidget {
   const _PageHeading({
     required this.glyph,
@@ -374,23 +280,6 @@ class _PageHeading extends StatelessWidget {
       ],
     );
   }
-}
-
-class _SectionHeading extends StatelessWidget {
-  const _SectionHeading({required this.title, required this.action});
-
-  final String title;
-  final Widget action;
-
-  @override
-  Widget build(BuildContext context) => Wrap(
-    alignment: WrapAlignment.spaceBetween,
-    crossAxisAlignment: WrapCrossAlignment.center,
-    children: [
-      Text(title, style: Theme.of(context).textTheme.titleLarge),
-      action,
-    ],
-  );
 }
 
 class _GlyphTile extends StatelessWidget {

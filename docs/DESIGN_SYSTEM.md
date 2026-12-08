@@ -19,3 +19,5 @@ Review the real reference states and native captures at matching viewport
 sizes and themes, including increased text scale and RTL. Widget tests and
 synthetic screenshots are development evidence, not visual parity or
 installed-device acceptance. Do not copy unlicensed fonts or artwork.
+
+The learner navigation now uses the reference's five compact slots and ordered side navigation when discovery is available; disabled slots are intentional until their actual feature capability exists. Discovery and recommendations remain reachable via the drawer/header. The independent account/library entry remains valid while the approved discovery source is absent. See DISCOVERY.md for the 2026-12-08 reference correction. Do not equate development captures with a branded visual match.
