@@ -18,6 +18,9 @@ dependencies:
   url_launcher: 6.3.2
   dio: 5.11.1
   flutter_secure_storage: 10.3.2
+  media_kit: 1.2.6
+  media_kit_video: 2.0.1
+  media_kit_libs_video: 1.0.7
   gr8_api_client:
     path: packages/gr8_api_client
 

@@ -575,7 +575,21 @@ class LibraryLessonPage extends StatelessWidget {
                       Text('آخرین موقعیت ثبت‌شده: $seconds ثانیه'),
                     ],
                     const SizedBox(height: 12),
-                    const Text('نمایش محتوای درس در این نسخه در دسترس نیست.'),
+                    if (metadata.kind == LessonKind.video &&
+                        context.read<LearnerFeatures>().video)
+                      FilledButton(
+                        onPressed: () async {
+                          await context.push<void>('/player', extra: lesson);
+                          if (context.mounted) {
+                            await context
+                                .read<LibraryLoadBloc<LibraryLessonDetail>>()
+                                .load();
+                          }
+                        },
+                        child: const Text('مشاهده ویدیو'),
+                      )
+                    else
+                      const Text('نمایش محتوای درس در این نسخه در دسترس نیست.'),
                   ],
                 ),
               ),

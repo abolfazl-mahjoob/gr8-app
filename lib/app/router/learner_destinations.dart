@@ -8,9 +8,14 @@ import '../../design_system/layouts/gr8_workspace.dart';
 /// One composition-root capability snapshot shared by routing and navigation.
 /// Presence of an approved source enables a feature, not any content access.
 final class LearnerFeatures {
-  const LearnerFeatures({required this.discovery, required this.library});
+  const LearnerFeatures({
+    required this.discovery,
+    required this.library,
+    this.video = false,
+  });
   final bool discovery;
   final bool library;
+  final bool video;
 }
 
 List<Gr8Destination> learnerDestinations(

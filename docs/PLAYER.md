@@ -1,0 +1,106 @@
+# P05 Video — initial development candidate
+
+Owner approved media_kit and a new original, restrained, content-first player
+design on 2026-12-07. One Flutter presentation across mobile, desktop and TV;
+native engine capability is verified per target. No vendor DRM. Standard
+protected HLS, backend-controlled entitlement and AES key delivery remain the
+authority. Do not copy unpublished private backend routes, schemas or secrets
+into this public repository.
+
+## First slice
+
+- Pinned media_kit engine, video surface without stock controls, initial
+  branded dark control deck with timeline, playback, skips, speed and focus
+  callback. These are components, not yet a full connected product screen.
+- Candidate per-playback IPv4 loopback relay with random capability, restricted
+  relative HLS object paths, manifest-derived admission and no arbitrary
+  upstream URL/credential forwarding. Port receives typed objects only.
+  No persistent cache. Current parser deliberately restricts playback to a
+  reviewed simple encrypted MPEG-TS VOD subset. Do not activate it until
+  exact manifest interoperability, expiry, cancellation and security tests.
+- No production source, route, or fabricated entitlement. The generated SDK
+  currently cannot issue learner playback grants. The eventual adapter must
+  consume only the approved projection, separate key and segment authority,
+  bind immutable generation/account/session/device, renew single-flight and
+  fail closed on revocation. Never expose raw content keys in logs or storage.
+- Dependency lock must be resolved by pinned Flutter; do not merge until
+  lockfile, format, analyzer, tests, licenses and affected native builds pass.
+
+## Second slice: immersive experience and lifecycle
+
+- Route and lesson CTA require both the existing Library capability and an
+  explicitly configured authorized playback adapter. Default remains unavailable.
+  The controller re-reads lesson metadata, rejects mismatches/denials, obtains
+  a fresh scoped session, and controls the native engine through one route owner.
+- Renewal is single-flight, jittered 45–75 seconds before expiry; expiry,
+  invalidation, route disposal and backgrounding block the visible surface and
+  release the relay/engine. No raw errors or media credentials in presentation.
+- Adaptive dark video stage, shared brand mark, moving visible watermark,
+  focus mode, timeline/skip/speed/volume, resume, J/L/F keyboard shortcuts,
+  touch reveal and double-tap. Focus mode stays within the Flutter surface;
+  native system fullscreen and TV installed behavior remain unverified.
+- First slice exact Client CI and all five native development targets passed;
+  macOS required an independent dispatch on the same commit. Second slice
+  requires its own CI evidence. The SDK adapter and real HLS tests remain open.
+
+## Evidence planned for the second slice
+
+CI captures the Flutter stage using synthetic visual fixtures (no video frame
+or device claim) at mobile, landscape, desktop and TV layout sizes. The
+affected Linux CI step generates two synthetic FFmpeg renditions with
+AES-128 per-segment IVs and multiple period keys, and exercises headless
+libmpv playback plus a seek across periods using the same engine options.
+This does not prove texture rendering, ABR switching or device playback.
+Native engine capability must be measured, not inferred from library support:
+mpv's hls-bitrate selection alone is not network-adaptive ABR. Keep quality
+controls unavailable until a tested policy and capability are established.
+The authorized source must enforce byte limits while reading, not only after
+allocation, and cancel every outstanding operation on close.
+
+## Owner-approved visual direction
+
+Use the compact overlay wireframe approved in the design discussion: thin
+timeline and single control row inside the real video rectangle, no duplicate
+title or separate control card. White transport, blue progress from the GR8
+palette; no yellow emphasis. Touch targets stay 48 logical pixels. Settings
+use anchored submenus, not an expanding panel. Expose actual buffer position,
+local scrub preview and one seek per drag; hover previews time only until
+an authorized thumbnail contract exists. Focus stays on the same video
+surface and watermark. Portrait, landscape, desktop and TV center the video in the available
+viewport below the header. The timeline and menu use the shared brand
+font rules with Latin fallback; public CI still uses an approved fallback
+font, not the private Dana/Nunito assets. Owner visual acceptance requires
+an authorized branded build. The lesson header explicitly selects Dana Regular
+in that build, at 16 logical pixels, with shared mixed-script fallback. Public
+review selects a mixed-script DejaVu Sans fallback and checks Persian, Latin,
+numeric and punctuation coverage before rendering. This avoids missing-glyph
+boxes and does not constitute brand parity. Player glyphs use the shared Lucide geometry,
+with filled play/pause and vector ten-second skip labels.
+
+Quality/ABR, subtitle tracks, chapter markers and thumbnail images remain
+capability-gated; never simulate these in the shipped player. Visual acceptance
+of rendered Flutter screenshots is still required. Prior exact CI
+47912230433 and native build 47912230211 passed at 20b864c, including the
+headless AES-128/rotating-key seek probe on Linux. No change to encryption,
+authorization, SDK contract or deployment in this visual iteration.
+
+## Remaining work / acceptance
+
+1. Reconcile secure transport with approved native projection; verify no
+   cross-origin credential leakage, redirects, path traversal, replay, range
+   bypass, stale responses, excessive memory or unsafe local access.
+2. Real synthetic encrypted VOD fixture with rotating keys/IVs, seek across
+   periods, quality selection and measured ABR, renewal, deny/expiry, no
+   plaintext persistence, actual native engine tests per supported target.
+   Verify libmpv/FFmpeg distribution terms and Linux dependencies before release.
+3. Full immersive adaptive page and controller, fullscreen/focus, moving
+   watermark, gestures, keyboard/remote navigation, volume, buffering,
+   errors, capability-gated options. No fabricated subtitles or chapter data.
+   Use shared Lucide geometry; temporary player control icons require parity.
+4. Integration with authorized library route and generated SDK; actual
+   protected learner playback, owner visual acceptance and installed evidence.
+   No API activation, backend mutation, server deployment or DRM purchase.
+
+The local relay is a candidate, not an accepted security mechanism. If native
+engine behavior prevents bounded secure playback, retain a common UX and
+review platform-specific transport; do not weaken the backend contract.

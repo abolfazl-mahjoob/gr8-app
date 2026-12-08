@@ -79,6 +79,8 @@ void main() {
       expect(find.byKey(const Key('identity-address')), findsOneWidget);
       expect(source.lessonReads, isEmpty);
       await _login(tester);
+      await _go(tester, '/player', extra: lessonRef);
+      expect(find.text('کتابخانه یادگیری من'), findsOneWidget);
       await _go(tester, '/library');
       expect(find.text('کتابخانه یادگیری من'), findsOneWidget);
       expect(find.text('35٪'), findsOneWidget);

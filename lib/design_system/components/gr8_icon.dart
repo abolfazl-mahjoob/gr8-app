@@ -11,6 +11,16 @@ enum Gr8Glyph {
   library,
   wallet,
   play,
+  pause,
+  rotateCcw,
+  rotateCw,
+  skipBack10,
+  skipForward10,
+  maximize,
+  minimize,
+  settings2,
+  volume2,
+  volumeX,
   check,
   smartphone,
   shieldCheck,
@@ -33,11 +43,18 @@ enum Gr8Glyph {
 }
 
 class Gr8Icon extends StatelessWidget {
-  const Gr8Icon(this.glyph, {this.size = 20, this.color, super.key});
+  const Gr8Icon(
+    this.glyph, {
+    this.size = 20,
+    this.color,
+    this.filled = false,
+    super.key,
+  });
 
   final Gr8Glyph glyph;
   final double size;
   final Color? color;
+  final bool filled;
 
   @override
   Widget build(BuildContext context) => Center(
@@ -50,16 +67,18 @@ class Gr8Icon extends StatelessWidget {
         color ??
             IconTheme.of(context).color ??
             Theme.of(context).colorScheme.onSurface,
+        filled,
       ),
     ),
   );
 }
 
 class _LucidePainter extends CustomPainter {
-  const _LucidePainter(this.glyph, this.color);
+  const _LucidePainter(this.glyph, this.color, this.filled);
 
   final Gr8Glyph glyph;
   final Color color;
+  final bool filled;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -85,8 +104,152 @@ class _LucidePainter extends CustomPainter {
             ..lineTo(20, 12)
             ..lineTo(6, 21)
             ..close(),
+          filled ? fill : paint,
+        );
+      case Gr8Glyph.pause:
+        for (final x in [6.0, 14.0]) {
+          canvas.drawRRect(
+            RRect.fromRectAndRadius(
+              Rect.fromLTWH(x, 4, 4, 16),
+              const Radius.circular(1),
+            ),
+            filled ? fill : paint,
+          );
+        }
+      case Gr8Glyph.rotateCcw:
+      case Gr8Glyph.rotateCw:
+      case Gr8Glyph.skipBack10:
+      case Gr8Glyph.skipForward10:
+        final reverse =
+            glyph == Gr8Glyph.rotateCcw || glyph == Gr8Glyph.skipBack10;
+        canvas.save();
+        if (reverse) {
+          canvas.translate(24, 0);
+          canvas.scale(-1, 1);
+        }
+        canvas.drawPath(
+          Path()
+            ..moveTo(21, 12)
+            ..arcTo(const Rect.fromLTWH(3, 3, 18, 18), 0, 4.71238898, false)
+            ..cubicTo(14.52, 3, 16.93, 4, 18.74, 5.74)
+            ..lineTo(21, 8),
           paint,
         );
+        canvas.drawPath(
+          Path()
+            ..moveTo(21, 3)
+            ..lineTo(21, 8)
+            ..lineTo(16, 8),
+          paint,
+        );
+        canvas.restore();
+        if (glyph == Gr8Glyph.skipBack10 || glyph == Gr8Glyph.skipForward10) {
+          final digits = Paint()
+            ..color = color
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.35
+            ..strokeCap = StrokeCap.round
+            ..strokeJoin = StrokeJoin.round;
+          canvas.drawPath(
+            Path()
+              ..moveTo(8, 11)
+              ..lineTo(9.5, 10)
+              ..lineTo(9.5, 16),
+            digits,
+          );
+          canvas.drawRRect(
+            RRect.fromRectAndRadius(
+              const Rect.fromLTWH(12, 10, 4.2, 6),
+              const Radius.circular(1.7),
+            ),
+            digits,
+          );
+        }
+      case Gr8Glyph.maximize:
+        canvas.drawPath(
+          Path()
+            ..moveTo(8, 3)
+            ..lineTo(5, 3)
+            ..quadraticBezierTo(3, 3, 3, 5)
+            ..lineTo(3, 8),
+          paint,
+        );
+        canvas.drawPath(
+          Path()
+            ..moveTo(16, 3)
+            ..lineTo(19, 3)
+            ..quadraticBezierTo(21, 3, 21, 5)
+            ..lineTo(21, 8),
+          paint,
+        );
+        canvas.drawPath(
+          Path()
+            ..moveTo(21, 16)
+            ..lineTo(21, 19)
+            ..quadraticBezierTo(21, 21, 19, 21)
+            ..lineTo(16, 21),
+          paint,
+        );
+        canvas.drawPath(
+          Path()
+            ..moveTo(8, 21)
+            ..lineTo(5, 21)
+            ..quadraticBezierTo(3, 21, 3, 19)
+            ..lineTo(3, 16),
+          paint,
+        );
+      case Gr8Glyph.minimize:
+        canvas.drawPath(
+          Path()
+            ..moveTo(3, 8)
+            ..lineTo(8, 8)
+            ..lineTo(8, 3)
+            ..moveTo(16, 3)
+            ..lineTo(16, 8)
+            ..lineTo(21, 8)
+            ..moveTo(21, 16)
+            ..lineTo(16, 16)
+            ..lineTo(16, 21)
+            ..moveTo(8, 21)
+            ..lineTo(8, 16)
+            ..lineTo(3, 16),
+          paint,
+        );
+      case Gr8Glyph.settings2:
+        canvas.drawLine(const Offset(20, 7), const Offset(11, 7), paint);
+        canvas.drawLine(const Offset(14, 17), const Offset(5, 17), paint);
+        canvas.drawCircle(const Offset(17, 17), 3, paint);
+        canvas.drawCircle(const Offset(7, 7), 3, paint);
+      case Gr8Glyph.volume2:
+      case Gr8Glyph.volumeX:
+        canvas.drawPath(
+          Path()
+            ..moveTo(11, 5)
+            ..lineTo(6, 9)
+            ..lineTo(3, 9)
+            ..lineTo(3, 15)
+            ..lineTo(6, 15)
+            ..lineTo(11, 19)
+            ..close(),
+          paint,
+        );
+        if (glyph == Gr8Glyph.volumeX) {
+          canvas.drawLine(const Offset(16, 9), const Offset(22, 15), paint);
+          canvas.drawLine(const Offset(22, 9), const Offset(16, 15), paint);
+        } else {
+          canvas.drawPath(
+            Path()
+              ..moveTo(15.5, 8.5)
+              ..quadraticBezierTo(19, 12, 15.5, 15.5),
+            paint,
+          );
+          canvas.drawPath(
+            Path()
+              ..moveTo(19, 5)
+              ..quadraticBezierTo(26, 12, 19, 19),
+            paint,
+          );
+        }
       case Gr8Glyph.check:
         canvas.drawPath(
           Path()
@@ -589,5 +752,7 @@ class _LucidePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_LucidePainter oldDelegate) =>
-      oldDelegate.glyph != glyph || oldDelegate.color != color;
+      oldDelegate.glyph != glyph ||
+      oldDelegate.color != color ||
+      oldDelegate.filled != filled;
 }

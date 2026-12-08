@@ -40,7 +40,13 @@ jobs:
         run: python3 -m unittest discover -s tools -p 'test_*.py'
       - name: Dart formatting
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
-        run: dart format --output=none --set-exit-if-changed lib test
+        run: |
+          if ! dart format --output=none --set-exit-if-changed lib test; then
+            dart format lib test
+            git diff -- lib test
+            git restore -- lib test
+            exit 1
+          fi
       - name: Static analysis
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: flutter analyze --no-pub --fatal-infos
@@ -64,7 +70,7 @@ jobs:
       - name: Capture affected identity review
         if: ${{ !cancelled() && steps.identity-review.outputs.capture == 'true' }}
         run: |
-          export GR8_REVIEW_FONT="$(fc-match -f '%{file}' 'sans:lang=fa')"
+          export GR8_REVIEW_FONT="$(python3 tools/resolve_review_font.py)"
           test -f "$GR8_REVIEW_FONT"
           flutter_root="$(dirname "$(dirname "$(readlink -f "$(command -v flutter)")")")"
           export GR8_REVIEW_ICONS="$flutter_root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf"
@@ -96,7 +102,7 @@ jobs:
       - name: Capture affected discovery review
         if: ${{ !cancelled() && steps.discovery-review.outputs.capture == 'true' }}
         run: |
-          export GR8_REVIEW_FONT="$(fc-match -f '%{file}' 'sans:lang=fa')"
+          export GR8_REVIEW_FONT="$(python3 tools/resolve_review_font.py)"
           test -f "$GR8_REVIEW_FONT"
           flutter test --no-pub test/features/discovery/discovery_screen_review_test.dart --dart-define=GR8_CAPTURE_DISCOVERY=true
       - name: Upload discovery review screenshots
@@ -125,7 +131,7 @@ jobs:
       - name: Capture affected library review
         if: ${{ !cancelled() && steps.library-review.outputs.capture == 'true' }}
         run: |
-          export GR8_REVIEW_FONT="$(fc-match -f '%{file}' 'sans:lang=fa')"
+          export GR8_REVIEW_FONT="$(python3 tools/resolve_review_font.py)"
           test -f "$GR8_REVIEW_FONT"
           flutter test --no-pub test/features/library/library_screen_review_test.dart --dart-define=GR8_CAPTURE_LIBRARY=true
       - name: Upload library review screenshots
@@ -136,6 +142,43 @@ jobs:
           path: build/library-review/*.png
           if-no-files-found: error
           retention-days: 7
+
+      - name: Select affected player verification
+        id: player-review
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          capture=false
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            git diff --name-only "$BASE" HEAD > "$RUNNER_TEMP/gr8-player-paths"
+            if grep -Eq '^(lib/(app/|features/player/|design_system/)|test/features/player/|tools/create_player_probe.py|test/support/|pubspec\.)' "$RUNNER_TEMP/gr8-player-paths"; then
+              capture=true
+            fi
+          fi
+          echo "capture=$capture" >> "$GITHUB_OUTPUT"
+      - name: Capture affected player review
+        if: ${{ !cancelled() && steps.player-review.outputs.capture == 'true' }}
+        run: |
+          # One mixed-script font, validated before rendering.
+          export GR8_REVIEW_FONT="$(python3 tools/resolve_review_font.py)"
+          test -f "$GR8_REVIEW_FONT"
+          flutter test --no-pub test/features/player/player_screen_review_test.dart --dart-define=GR8_CAPTURE_PLAYER=true
+      - name: Upload player review screenshots
+        if: ${{ !cancelled() && steps.player-review.outputs.capture == 'true' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: gr8-player-review
+          path: build/player-review/*.png
+          if-no-files-found: error
+          retention-days: 7
+      - name: Native encrypted HLS capability probe
+        if: ${{ !cancelled() && steps.player-review.outputs.capture == 'true' }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libmpv2 ffmpeg openssl
+          python3 tools/create_player_probe.py build/player-probe
+          flutter test --no-pub test/features/player/hls_native_probe_test.dart --dart-define=GR8_HLS_PROBE=true
 
   native-contract:
     runs-on: ubuntu-24.04

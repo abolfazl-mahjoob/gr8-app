@@ -9,7 +9,9 @@ rail from 640 and a 230-wide sidebar from 1024; content is capped at 1040.
 Feature routes supply only implemented, authorized destinations.
 
 The brand artwork and typography are separate local build inputs. Development
-and public CI intentionally use a text signature and system font. For an
+and public CI intentionally use a text signature and system font. The visual
+review font resolver verifies Persian and Latin glyph coverage, including
+numbers and separators, before rendering any public screenshots. For an
 approved, privately assembled release, use the [brand build guide](BRAND_BUILD.md).
 No remote asset fetching or private repository dependency is introduced.
 

@@ -1,0 +1,89 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gr8_app/features/player/data/hls_relay.dart';
+import 'package:gr8_app/features/player/domain/playback.dart';
+
+class _Source implements PlaybackSource {
+  final events = StreamController<PlaybackProblem>.broadcast();
+  final requests = <(String, PlaybackObjectKind)>[];
+  @override
+  DateTime expiresAt = DateTime.now().add(const Duration(minutes: 5));
+  @override
+  Stream<PlaybackProblem> get invalidations => events.stream;
+  final objects = <String, Uint8List>{
+    'master.m3u8': Uint8List.fromList(
+      utf8.encode(
+        '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=800000\nlow/index.m3u8\n',
+      ),
+    ),
+    'low/index.m3u8': Uint8List.fromList(
+      utf8.encode(
+        '#EXTM3U\n#EXT-X-KEY:METHOD=AES-128,URI="../keys/first",IV=0x00000000000000000000000000000001\n'
+        '#EXTINF:6.0,\npart.ts\n#EXT-X-ENDLIST\n',
+      ),
+    ),
+    'keys/first': Uint8List(16),
+    'low/part.ts': Uint8List(16),
+  };
+  @override
+  Future<Uint8List> read(String object, PlaybackObjectKind kind) async {
+    requests.add((object, kind));
+    return objects[object] ??
+        (throw const PlaybackFailure(PlaybackProblem.denied));
+  }
+
+  @override
+  Future<void> close() => events.close();
+}
+
+void main() {
+  test('relay admits only manifest-scoped typed requests', () async {
+    final source = _Source();
+    final relay = await HlsRelay.start(source);
+    final client = HttpClient();
+    addTearDown(relay.close);
+    addTearDown(() => client.close(force: true));
+    Future<int> get(Uri uri) async {
+      final response = await (await client.getUrl(uri)).close();
+      await response.drain<void>();
+      return response.statusCode;
+    }
+
+    expect(await get(relay.entry.resolve('keys/first')), 404);
+    expect(await get(relay.entry), 200);
+    expect(await get(relay.entry.resolve('low/index.m3u8')), 200);
+    expect(await get(relay.entry.resolve('keys/first')), 200);
+    expect(await get(relay.entry.resolve('low/part.ts')), 200);
+    expect(await get(relay.entry.resolve('other.ts')), 404);
+    expect(await get(relay.entry.replace(path: '/invalid/master.m3u8')), 403);
+    expect(source.requests, [
+      ('master.m3u8', PlaybackObjectKind.manifest),
+      ('low/index.m3u8', PlaybackObjectKind.manifest),
+      ('keys/first', PlaybackObjectKind.key),
+      ('low/part.ts', PlaybackObjectKind.segment),
+    ]);
+    source.expiresAt = DateTime.now().subtract(const Duration(seconds: 1));
+    expect(await get(relay.entry), 403);
+  });
+
+  test('relay refuses manifests that point outside the local scope', () async {
+    final source = _Source();
+    source.objects['master.m3u8'] = Uint8List.fromList(
+      utf8.encode(
+        '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=800000\nhttps://example.invalid/a.m3u8\n',
+      ),
+    );
+    final relay = await HlsRelay.start(source);
+    final client = HttpClient();
+    addTearDown(relay.close);
+    addTearDown(() => client.close(force: true));
+    final response = await (await client.getUrl(relay.entry)).close();
+    expect(response.statusCode, 503);
+    await response.drain<void>();
+    expect(source.requests.length, 1);
+  });
+}
