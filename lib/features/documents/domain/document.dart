@@ -47,9 +47,10 @@ final class DocumentPageRef {
     required this.number,
     required this.width,
     required this.height,
-    required this.bytes,
-    required this.digest,
-  }) {
+    required int bytes,
+    required String digest,
+  }) : bytes = bytes,
+       digest = digest {
     if (number < 1 ||
         width < 1 ||
         height < 1 ||
@@ -61,11 +62,29 @@ final class DocumentPageRef {
     }
   }
 
+  /// Geometry from the admitted native PDF. No synthetic PNG length/hash.
+  DocumentPageRef.native({
+    required this.number,
+    required this.width,
+    required this.height,
+  }) : bytes = null,
+       digest = null {
+    if (number < 1 ||
+        width < 1 ||
+        height < 1 ||
+        width > 20000 ||
+        height > 20000 ||
+        width * height > 20000000) {
+      throw const DocumentFailure(DocumentProblem.corrupt);
+    }
+  }
+
   final int number;
   final int width;
   final int height;
-  final int bytes;
-  final String digest;
+  final int? bytes;
+  final String? digest;
+  bool get native => bytes == null;
 }
 
 final class DocumentChapter {
@@ -81,6 +100,7 @@ final class DocumentInfo {
     required this.watermark,
     required Iterable<DocumentPageRef> pages,
     Iterable<DocumentChapter> chapters = const [],
+    this.pdfBinding,
   }) : pages = List.unmodifiable(pages),
        chapters = List.unmodifiable(chapters) {
     if (revision.trim().isEmpty ||
@@ -91,6 +111,13 @@ final class DocumentInfo {
         this.pages.isEmpty ||
         this.pages.length > 300 ||
         this.chapters.length > 300) {
+      throw const DocumentFailure(DocumentProblem.corrupt);
+    }
+    if ((pdfBinding != null &&
+            (pdfBinding!.lesson != lesson ||
+                pdfBinding!.revision != revision ||
+                !validPdfBinding(pdfBinding!))) ||
+        this.pages.any((page) => page.native != (pdfBinding != null))) {
       throw const DocumentFailure(DocumentProblem.corrupt);
     }
     for (var index = 0; index < this.pages.length; index++) {
@@ -114,7 +141,36 @@ final class DocumentInfo {
   final String watermark;
   final List<DocumentPageRef> pages;
   final List<DocumentChapter> chapters;
+  final PdfBinding? pdfBinding;
 }
+
+/// The native generation must not inherit raster text anchors silently.
+/// A canonical SDK adapter must authenticate this full identity.
+typedef PdfBinding = ({
+  String account,
+  String device,
+  LessonRef lesson,
+  String asset,
+  String generation,
+  String revision,
+});
+
+bool validPdfBinding(PdfBinding binding) => [
+  binding.account,
+  binding.device,
+  binding.lesson.course.courseId,
+  binding.lesson.course.versionId,
+  binding.lesson.lessonId,
+  binding.asset,
+  binding.generation,
+  binding.revision,
+].every(
+  (id) =>
+      id.isNotEmpty &&
+      id.length <= 200 &&
+      id.trim() == id &&
+      !id.runes.any((rune) => rune < 32 || rune == 127),
+);
 
 enum MarkKind { highlight, underline, note, bookmark, ink }
 

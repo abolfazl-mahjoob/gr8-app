@@ -49,6 +49,7 @@ final class ReaderBloc extends Cubit<ReaderState> {
   int _page = 1;
   int _revision = 0;
   int _searchRevision = 0;
+  int _renderRevision = 0;
   bool _terminal = false;
   bool _started = false;
   bool _saving = false;
@@ -89,7 +90,9 @@ final class ReaderBloc extends Cubit<ReaderState> {
       }
       _source = source;
       _info = source.info;
-      if (_info!.lesson != _lesson || !_valid) {
+      if (_info!.lesson != _lesson ||
+          (_info!.pdfBinding != null && source is! NativePageRenderer) ||
+          !_valid) {
         throw const DocumentFailure(DocumentProblem.denied);
       }
       _invalidations = source.invalidations.listen(
@@ -151,6 +154,7 @@ final class ReaderBloc extends Cubit<ReaderState> {
       return;
     }
     final revision = ++_revision;
+    ++_renderRevision;
     _page = page;
     final old = _image;
     _image = null;
@@ -204,6 +208,50 @@ final class ReaderBloc extends Cubit<ReaderState> {
     }
   }
 
+  /// Keep page-space annotations and the current transform unchanged while
+  /// replacing only the rendered pixels of the same authorized native page.
+  Future<void> sharpen(int width) async {
+    if (!_valid || _image == null || _info!.pdfBinding == null) return;
+    final desired = width.clamp(1, 4096).toInt();
+    if (desired <= _image!.width) return;
+    final revision = _revision;
+    final renderRevision = ++_renderRevision;
+    final page = _page;
+    final operation = _loads.then((_) async {
+      if (!_valid ||
+          revision != _revision ||
+          renderRevision != _renderRevision) {
+        return;
+      }
+      ui.Image? decoded;
+      try {
+        decoded = await readDocumentImage(
+          _source!,
+          _info!.pages[page - 1],
+          renderWidth: desired,
+        );
+        if (!_valid ||
+            revision != _revision ||
+            renderRevision != _renderRevision) {
+          return;
+        }
+        final old = _image;
+        _image = decoded;
+        decoded = null;
+        _emit();
+        old?.dispose();
+      } on DocumentFailure catch (failure) {
+        if (revision == _revision) await block(failure.problem);
+      } catch (_) {
+        if (revision == _revision) await block(DocumentProblem.unavailable);
+      } finally {
+        decoded?.dispose();
+      }
+    });
+    _loads = operation.then<void>((_) {}, onError: (Object _, StackTrace _) {});
+    await operation;
+  }
+
   Future<void> _tick() async {
     if (_terminal) return;
     if (!_valid) {
@@ -224,6 +272,7 @@ final class ReaderBloc extends Cubit<ReaderState> {
               !source.expiresAt.isAfter(previous) ||
               source.info.lesson != _lesson ||
               source.info.revision != _info!.revision ||
+              source.info.pdfBinding != _info!.pdfBinding ||
               source.info.watermark != _info!.watermark)) {
         await block(DocumentProblem.expired);
       }
@@ -452,6 +501,7 @@ final class ReaderBloc extends Cubit<ReaderState> {
       _terminal = true;
       ++_revision;
       ++_searchRevision;
+      ++_renderRevision;
       if (!isClosed) emit(ReaderState(ReaderStage.blocked, problem: problem));
       _image?.dispose();
       _image = null;

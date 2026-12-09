@@ -60,3 +60,9 @@ P07 development handoff does not assert completion of live text extraction,
 annotation sync, offline documents, two-page spread or reflow. Carry the
 published SDK and real acceptance gates forward; do not activate unreviewed
 content adapters.
+
+## P07 PDFium migration candidate — 2026-12-09
+
+Academy ADR-0005 finalized 2026-12-08 supersedes the raster-only target. Preserve ReaderPage/ReaderBloc, note/mark model, route, theme and authorization. Add native page geometry without fake PNG digest/length, exact account/device/lesson/asset/generation/revision binding, and a NativePageRenderer capability on the authorized document. The existing raster adapter is a controlled historical baseline only; native source failure must block, never switch to it. Native pages use bounded in-memory render and rerender on zoom without resetting normalized mark geometry. Full-page prototype is capped at width 4096 and 20M pixels, not a promise of unlimited sharpness; tile rendering and device budgets require PoC evidence. A native session must not reuse raster annotations without explicit validated geometry/anchor migration. Audio remains the same MediaKit/HlsRelay from P05.
+
+The BoundedPdfReader port consumes only owned, authenticated/decrypted blocks from the future approved PDF SDK adapter. It checks exact immutable scope, bounds, expiry, cancellation and fails closed before returning a successful read; clears Dart-owned temporary buffers best-effort, not guaranteed native zeroization. No plaintext file, generic URL, persistent cache, key issuer or private wire schema. Candidate limits (128 MiB document, 256 KiB block, 4 MiB callback, 20-second callback budget) are conservative PoC limits, not accepted production budgets. Backend contract must authenticate ciphertext, length and block index/AAD; no HLS key reuse. See the dedicated PDFium proof workflow and its pinned candidate package versions before production dependency promotion.
