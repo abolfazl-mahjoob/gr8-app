@@ -18,7 +18,14 @@ const binding = (
 
 class _Source implements AuthorizedPdfBytes {
   @override
-  PdfBinding binding = (account: 'fixture-account', device: 'fixture-device', lesson: readerLesson, asset: 'fixture-pdf', generation: 'fixture-generation', revision: 'pdfium-v1-fixture');
+  PdfBinding binding = (
+    account: 'fixture-account',
+    device: 'fixture-device',
+    lesson: readerLesson,
+    asset: 'fixture-pdf',
+    generation: 'fixture-generation',
+    revision: 'pdfium-v1-fixture',
+  );
   @override
   final int blockSize = 4096;
   @override
@@ -53,60 +60,85 @@ class _Source implements AuthorizedPdfBytes {
 }
 
 void main() {
-  test('arbitrary bounded reads cross authenticated block boundaries', () async {
-    final source = _Source();
-    final reader = BoundedPdfReader(source, binding);
-    addTearDown(reader.close);
-    final buffer = Uint8List(5);
-    expect(await reader.read(buffer, 4094, 5), 5);
-    expect(buffer, [1, 1, 2, 2, 2]);
-    expect(source.reads, [0, 1]);
-    expect(source.returned.every((bytes) => bytes.every((byte) => byte == 0)), isTrue);
-    final tail = Uint8List(3);
-    expect(await reader.read(tail, 8191, 3), 3);
-    expect(tail, [2, 3, 3]);
-  });
+  test(
+    'arbitrary bounded reads cross authenticated block boundaries',
+    () async {
+      final source = _Source();
+      final reader = BoundedPdfReader(source, binding);
+      addTearDown(reader.close);
+      final buffer = Uint8List(5);
+      expect(await reader.read(buffer, 4094, 5), 5);
+      expect(buffer, [1, 1, 2, 2, 2]);
+      expect(source.reads, [0, 1]);
+      expect(
+        source.returned.every((bytes) => bytes.every((byte) => byte == 0)),
+        isTrue,
+      );
+      final tail = Uint8List(3);
+      expect(await reader.read(tail, 8191, 3), 3);
+      expect(tail, [2, 3, 3]);
+    },
+  );
 
-  test('a corrupt second block clears earlier bytes and blocks the source', () async {
-    final source = _Source()..overrideRead = (index) async => Uint8List(index == 0 ? 4096 : 1)..fillRange(0, index == 0 ? 4096 : 1, 7);
-    final reader = BoundedPdfReader(source, binding);
-    addTearDown(reader.close);
-    final buffer = Uint8List(4)..fillRange(0, 4, 9);
-    expect(await reader.read(buffer, 4094, 4), 0);
-    expect(buffer, [0, 0, 0, 0]);
-    expect(reader.problem, DocumentProblem.corrupt);
-    await reader.close();
-    expect(source.closed, isTrue);
-  });
+  test(
+    'a corrupt second block clears earlier bytes and blocks the source',
+    () async {
+      final source = _Source()
+        ..overrideRead = (index) async =>
+            Uint8List(index == 0 ? 4096 : 1)
+              ..fillRange(0, index == 0 ? 4096 : 1, 7);
+      final reader = BoundedPdfReader(source, binding);
+      addTearDown(reader.close);
+      final buffer = Uint8List(4)..fillRange(0, 4, 9);
+      expect(await reader.read(buffer, 4094, 4), 0);
+      expect(buffer, [0, 0, 0, 0]);
+      expect(reader.problem, DocumentProblem.corrupt);
+      await reader.close();
+      expect(source.closed, isTrue);
+    },
+  );
 
-  test('revocation while a block is pending never releases late plaintext', () async {
-    final source = _Source();
-    final started = Completer<void>();
-    final response = Completer<Uint8List>();
-    source.overrideRead = (_) {
-      started.complete();
-      return response.future;
-    };
-    final reader = BoundedPdfReader(source, binding);
-    addTearDown(reader.close);
-    final buffer = Uint8List(16);
-    final pending = reader.read(buffer, 0, buffer.length);
-    await started.future;
-    final revoked = reader.invalidations.first;
-    source.events.add(DocumentProblem.denied);
-    expect(await revoked, DocumentProblem.denied);
-    final late = Uint8List(4096)..fillRange(0, 4096, 8);
-    response.complete(late);
-    expect(await pending, 0);
-    expect(buffer.every((byte) => byte == 0), isTrue);
-    expect(late.every((byte) => byte == 0), isTrue);
-  });
+  test(
+    'revocation while a block is pending never releases late plaintext',
+    () async {
+      final source = _Source();
+      final started = Completer<void>();
+      final response = Completer<Uint8List>();
+      source.overrideRead = (_) {
+        started.complete();
+        return response.future;
+      };
+      final reader = BoundedPdfReader(source, binding);
+      addTearDown(reader.close);
+      final buffer = Uint8List(16);
+      final pending = reader.read(buffer, 0, buffer.length);
+      await started.future;
+      final revoked = reader.invalidations.first;
+      source.events.add(DocumentProblem.denied);
+      expect(await revoked, DocumentProblem.denied);
+      final late = Uint8List(4096)..fillRange(0, 4096, 8);
+      response.complete(late);
+      expect(await pending, 0);
+      expect(buffer.every((byte) => byte == 0), isTrue);
+      expect(late.every((byte) => byte == 0), isTrue);
+    },
+  );
 
   test('wrong asset, expiry and out-of-range requests fail closed', () async {
     final wrong = _Source();
     addTearDown(wrong.close);
-    wrong.binding = (account: binding.account, device: binding.device, lesson: binding.lesson, asset: 'wrong', generation: binding.generation, revision: binding.revision);
-    expect(() => BoundedPdfReader(wrong, binding), throwsA(isA<DocumentFailure>()));
+    wrong.binding = (
+      account: binding.account,
+      device: binding.device,
+      lesson: binding.lesson,
+      asset: 'wrong',
+      generation: binding.generation,
+      revision: binding.revision,
+    );
+    expect(
+      () => BoundedPdfReader(wrong, binding),
+      throwsA(isA<DocumentFailure>()),
+    );
     final source = _Source();
     final reader = BoundedPdfReader(source, binding);
     addTearDown(reader.close);
@@ -120,18 +152,45 @@ void main() {
     expect(expired.problem, DocumentProblem.expired);
   });
 
-  test('native metadata cannot silently reuse raster metadata or wrong revision', () {
-    final nativePage = DocumentPageRef.native(number: 1, width: 612, height: 792);
-    expect(nativePage.bytes, isNull);
-    expect(nativePage.digest, isNull);
-    expect(
-      () => DocumentInfo(lesson: readerLesson, revision: 'raster-revision', watermark: 'fixture', pages: [nativePage], pdfBinding: binding),
-      throwsA(isA<DocumentFailure>()),
-    );
-    expect(
-      () => DocumentInfo(lesson: readerLesson, revision: binding.revision, watermark: 'fixture', pages: [nativePage]),
-      throwsA(isA<DocumentFailure>()),
-    );
-    expect(DocumentInfo(lesson: readerLesson, revision: binding.revision, watermark: 'fixture', pages: [nativePage], pdfBinding: binding).pages.single.native, isTrue);
-  });
+  test(
+    'native metadata cannot silently reuse raster metadata or wrong revision',
+    () {
+      final nativePage = DocumentPageRef.native(
+        number: 1,
+        width: 612,
+        height: 792,
+      );
+      expect(nativePage.bytes, isNull);
+      expect(nativePage.digest, isNull);
+      expect(
+        () => DocumentInfo(
+          lesson: readerLesson,
+          revision: 'raster-revision',
+          watermark: 'fixture',
+          pages: [nativePage],
+          pdfBinding: binding,
+        ),
+        throwsA(isA<DocumentFailure>()),
+      );
+      expect(
+        () => DocumentInfo(
+          lesson: readerLesson,
+          revision: binding.revision,
+          watermark: 'fixture',
+          pages: [nativePage],
+        ),
+        throwsA(isA<DocumentFailure>()),
+      );
+      expect(
+        DocumentInfo(
+          lesson: readerLesson,
+          revision: binding.revision,
+          watermark: 'fixture',
+          pages: [nativePage],
+          pdfBinding: binding,
+        ).pages.single.native,
+        isTrue,
+      );
+    },
+  );
 }

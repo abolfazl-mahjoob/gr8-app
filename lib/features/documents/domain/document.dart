@@ -156,22 +156,23 @@ typedef PdfBinding = ({
   String revision,
 });
 
-bool validPdfBinding(PdfBinding binding) => [
-  binding.account,
-  binding.device,
-  binding.lesson.course.courseId,
-  binding.lesson.course.versionId,
-  binding.lesson.lessonId,
-  binding.asset,
-  binding.generation,
-  binding.revision,
-].every(
-  (id) =>
-      id.isNotEmpty &&
-      id.length <= 200 &&
-      id.trim() == id &&
-      !id.runes.any((rune) => rune < 32 || rune == 127),
-);
+bool validPdfBinding(PdfBinding binding) =>
+    [
+      binding.account,
+      binding.device,
+      binding.lesson.course.courseId,
+      binding.lesson.course.versionId,
+      binding.lesson.lessonId,
+      binding.asset,
+      binding.generation,
+      binding.revision,
+    ].every(
+      (id) =>
+          id.isNotEmpty &&
+          id.length <= 200 &&
+          id.trim() == id &&
+          !id.runes.any((rune) => rune < 32 || rune == 127),
+    );
 
 enum MarkKind { highlight, underline, note, bookmark, ink }
 

@@ -736,10 +736,11 @@ class _ReaderSurfaceState extends State<_ReaderSurface> {
           maxScale: 5,
           onInteractionEnd: (details) {
             if (state.info?.pdfBinding != null && _tool == _Tool.read) {
-              final pixels = (width *
-                      MediaQuery.devicePixelRatioOf(context) *
-                      _transform.value.getMaxScaleOnAxis())
-                  .ceil();
+              final pixels =
+                  (width *
+                          MediaQuery.devicePixelRatioOf(context) *
+                          _transform.value.getMaxScaleOnAxis())
+                      .ceil();
               unawaited(bloc.sharpen(pixels));
             }
             if (_tool != _Tool.read ||

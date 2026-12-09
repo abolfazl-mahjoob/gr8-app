@@ -142,7 +142,9 @@ class _Access implements DocumentAccess {
   final _Authority authority;
   @override
   Future<AuthorizedDocument> authorize(LessonRef lesson) async {
-    if (lesson != _binding.lesson) throw const DocumentFailure(DocumentProblem.denied);
+    if (lesson != _binding.lesson) {
+      throw const DocumentFailure(DocumentProblem.denied);
+    }
     return PdfiumDocument.open(authority, _binding);
   }
 }

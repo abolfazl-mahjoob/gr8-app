@@ -96,7 +96,9 @@ final class BoundedPdfReader {
         final absolute = position + copied;
         final index = absolute ~/ blockSize;
         final offset = absolute % blockSize;
-        final expected = (length - index * blockSize).clamp(1, blockSize).toInt();
+        final expected = (length - index * blockSize)
+            .clamp(1, blockSize)
+            .toInt();
         final remaining = const Duration(seconds: 20) - clock.elapsed;
         if (remaining <= Duration.zero) {
           throw const DocumentFailure(DocumentProblem.unavailable);
@@ -104,13 +106,18 @@ final class BoundedPdfReader {
         final pending = _source.readVerifiedBlock(index);
         // A timed-out adapter may still finish; discard its late plaintext.
         var timedOut = false;
-        final block = await pending.then((bytes) {
-          if (timedOut) bytes.fillRange(0, bytes.length, 0);
-          return bytes;
-        }).timeout(remaining, onTimeout: () {
-          timedOut = true;
-          throw const DocumentFailure(DocumentProblem.unavailable);
-        });
+        final block = await pending
+            .then((bytes) {
+              if (timedOut) bytes.fillRange(0, bytes.length, 0);
+              return bytes;
+            })
+            .timeout(
+              remaining,
+              onTimeout: () {
+                timedOut = true;
+                throw const DocumentFailure(DocumentProblem.unavailable);
+              },
+            );
         try {
           ensureOpen();
           if (block.length != expected || offset >= block.length) {
@@ -137,9 +144,7 @@ final class BoundedPdfReader {
   }
 
   Future<void> close() {
-    if (_problem == null) {
-      _problem = DocumentProblem.unavailable;
-    }
+    _problem ??= DocumentProblem.unavailable;
     return _closing ??= _close();
   }
 
