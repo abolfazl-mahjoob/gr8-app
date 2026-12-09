@@ -12,25 +12,39 @@
 
 namespace {
 
+// Windows before 10 version 2004 silently treats exclusion as a
+// monitor-only mask. The runner manifest declares Windows 10/11 support.
+bool SupportsCaptureExclusion() {
+  OSVERSIONINFOEXW minimum = {};
+  minimum.dwOSVersionInfoSize = sizeof(minimum);
+  minimum.dwMajorVersion = 10;
+  minimum.dwMinorVersion = 0;
+  minimum.dwBuildNumber = 19041;
+  DWORDLONG conditions = 0;
+  VER_SET_CONDITION(conditions, VER_MAJORVERSION, VER_GREATER_EQUAL);
+  VER_SET_CONDITION(conditions, VER_MINORVERSION, VER_GREATER_EQUAL);
+  VER_SET_CONDITION(conditions, VER_BUILDNUMBER, VER_GREATER_EQUAL);
+  return ::VerifyVersionInfoW(
+      &minimum, VER_MAJORVERSION | VER_MINORVERSION | VER_BUILDNUMBER,
+      conditions) != FALSE;
+}
+
 bool IsCaptureProtected(HWND hwnd) {
   DWORD affinity = WDA_NONE;
   return ::GetWindowDisplayAffinity(hwnd, &affinity) &&
-         (affinity == WDA_EXCLUDEFROMCAPTURE || affinity == WDA_MONITOR);
+         affinity == WDA_EXCLUDEFROMCAPTURE;
 }
 
 bool EnableCaptureProtection(HWND hwnd) {
-  if (::SetWindowDisplayAffinity(hwnd, WDA_EXCLUDEFROMCAPTURE) &&
-      IsCaptureProtected(hwnd)) {
-    return true;
-  }
-  return ::SetWindowDisplayAffinity(hwnd, WDA_MONITOR) &&
+  return ::SetWindowDisplayAffinity(hwnd, WDA_EXCLUDEFROMCAPTURE) &&
          IsCaptureProtected(hwnd);
 }
 
 // Keep the affinity stable for the lifetime of the top-level window. Avoid
 // recreating the compositor's capture state during route/focus transitions.
 bool EnsureCaptureProtection(HWND hwnd) {
-  return IsCaptureProtected(hwnd) || EnableCaptureProtection(hwnd);
+  return SupportsCaptureExclusion() &&
+         (IsCaptureProtected(hwnd) || EnableCaptureProtection(hwnd));
 }
 
 constexpr UINT kRefreshProtectedWindow = WM_APP + 0x47;

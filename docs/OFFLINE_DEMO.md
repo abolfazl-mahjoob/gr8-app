@@ -25,8 +25,11 @@ The owner reported partial font application and persistent gray rendering after
 capture in the first accepted build. This candidate keeps verified native
 capture affinity active for the whole window lifetime, including navigation
 away from the player, with no WDA_NONE transitions while the window exists.
-The top-level HWND uses WDA_EXCLUDEFROMCAPTURE with WDA_MONITOR fallback;
-the gate checks actual display affinity before admitting learner content.
+The top-level HWND uses only WDA_EXCLUDEFROMCAPTURE, with exact affinity
+readback. The owner accepted disappearance/reappearance but rejected gray
+masking. Explicit monitor-only fallback is removed; Windows 10 version 2004
+(build 19041) or newer is required to avoid the older OS implicit fallback.
+An unsupported OS or failed exclusion keeps the learner gate closed.
 Foreground activation posts a redraw after message handling; deactivation
 no longer forcibly focuses the Flutter child. A failed runtime recheck
 closes the learner gate. No hooks or capture overlays are introduced.
@@ -44,6 +47,6 @@ builds enable GR8_BRAND_ASSETS; no font download is needed at runtime.
 Interactive acceptance: on a supported Windows 10/11 device, test the
 dashboard and video with Print Screen, Win+Shift+S, Escape, repeated capture
 and recording, minimize/restore, and returning from the player. The window
-should not appear in supported captures (blank on older compatible systems)
-and must remain usable on the local monitor. Verify all text surfaces in
+should not appear in supported captures and must remain usable on the local
+monitor. Any gray rendering on the local display is still a defect. Verify all text surfaces in
 light/dark mode. Device acceptance remains pending.

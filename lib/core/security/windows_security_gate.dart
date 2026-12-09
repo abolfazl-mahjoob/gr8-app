@@ -134,7 +134,7 @@ class _WindowsSecurityGateState extends State<WindowsSecurityGate>
                     if (!_checking) ...[
                       const SizedBox(height: 12),
                       const Text(
-                        'برای حفاظت از محتوای آموزشی، ورود تا تأیید امنیت دستگاه ممکن نیست. سیستم‌عامل خود را به‌روزرسانی کنید یا دوباره تلاش کنید.',
+                        'برای حفاظت از محتوای آموزشی، ورود تا تأیید امنیت دستگاه ممکن نیست. ویندوز ۱۰ نسخه ۲۰۰۴ یا جدیدتر لازم است. سیستم‌عامل را به‌روزرسانی کنید یا دوباره تلاش کنید.',
                         textAlign: TextAlign.center,
                       ),
                       const SizedBox(height: 24),
