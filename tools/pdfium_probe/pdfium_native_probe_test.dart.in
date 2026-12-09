@@ -156,15 +156,27 @@ void main() {
   // flutter test has no installed path_provider plugin. Supply only the
   // engine cache directory, and initialize the real native engine before
   // any positive or negative document test can run.
-  late Directory engineCache;
+  Directory? engineCache;
+  var initialized = false;
   setUpAll(() async {
+    final module = Platform.environment['GR8_PDFIUM_TEST_MODULE'];
+    if (module == null || !File(module).existsSync()) {
+      throw StateError('The isolated Linux candidate must provide bundled PDFium');
+    }
     engineCache = await Directory.systemTemp.createTemp('gr8-pdfium-probe-');
-    Pdfrx.cacheDirectoryPath = engineCache.path;
+    Pdfrx.pdfiumModulePath = module;
+    Pdfrx.cacheDirectoryPath = engineCache!.path;
     await pdfrxFlutterInitialize();
+    initialized = true;
   });
   tearDownAll(() async {
-    await PdfrxEntryFunctions.instance.stopBackgroundWorker();
-    await engineCache.delete(recursive: true);
+    try {
+      if (initialized) {
+        await PdfrxEntryFunctions.instance.stopBackgroundWorker();
+      }
+    } finally {
+      await engineCache?.delete(recursive: true);
+    }
   });
 
   test('real PDFium random access, vector zoom, native text and existing reader marks', () async {
