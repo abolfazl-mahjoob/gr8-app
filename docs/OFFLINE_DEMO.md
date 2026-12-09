@@ -124,3 +124,21 @@ adb shell run-as academy.gr8.gr8_app cat code_cache/gr8-offline-demo-diagnostics
 
 Real phone screenshot, recording, ordinary use, and error reproduction remain
 required before Android acceptance.
+
+### Shared focus-independent lifecycle policy
+
+The owner approved removing focus-dependent security and navigation on every
+platform. Inactive/resumed alone initiates neither session nor native window
+checks. A return from hidden/paused/detached rechecks existing authorities
+without emitting loading or replacing a valid route; rejected checks remain
+fail-closed. A single shared policy removes platform branches: hidden alone
+never ends a learner grant; actual mobile paused and detached retain terminal
+grant cleanup. Changing true background termination into reversible playback
+pause is a separate resource-lifecycle change, not part of this focus fix.
+Native Android and Windows capture mechanisms, media/reader invalidation,
+expiry, renewal, logout and route disposal are unchanged. Existing immersive
+focus mode and keyboard navigation remain UI-only. Android _TypeError root
+cause still requires actual diagnostic stack evidence. Test coverage now
+includes focus-only transitions, real foreground checks, failed validation,
+and all Flutter target platform variants. No production merge or device
+acceptance is asserted.

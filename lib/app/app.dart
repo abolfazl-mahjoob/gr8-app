@@ -32,6 +32,7 @@ class _Gr8Content extends StatefulWidget {
 
 class _Gr8AppState extends State<_Gr8Content> with WidgetsBindingObserver {
   late final IdentityBloc _identity;
+  final _foreground = ForegroundReturn();
   ThemeMode _themeMode = ThemeMode.system;
   int _themeRevision = 0;
   bool _themeSaved = true;
@@ -84,8 +85,8 @@ class _Gr8AppState extends State<_Gr8Content> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && !_identity.isClosed) {
-      _identity.add(IdentityResumed(preserveRoute: isWindowsCaptureHost));
+    if (_foreground.observe(state) && !_identity.isClosed) {
+      _identity.add(const IdentityResumed());
     }
   }
 

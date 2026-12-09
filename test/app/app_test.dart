@@ -127,7 +127,7 @@ void main() {
   });
 
   testWidgets(
-    'Windows resume keeps route and denies revoked sessions',
+    'focus is inert and foreground validation keeps the valid route',
     (tester) async {
       final gateway = TestGateway(DateTime.now());
       final vault = TestVault()..token = List.filled(43, 'a').join();
@@ -146,9 +146,16 @@ void main() {
       expect(find.text('دستگاه‌ها و نشست‌ها'), findsOneWidget);
 
       final checks = gateway.currentChecks;
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await tester.pump();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(gateway.currentChecks, checks);
+      expect(find.text('دستگاه‌ها و نشست‌ها'), findsOneWidget);
+
       final barrier = Completer<void>();
       gateway.currentBarrier = barrier;
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
       await tester.pump();
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pump();
@@ -162,7 +169,7 @@ void main() {
       expect(find.text('دستگاه‌ها و نشست‌ها'), findsOneWidget);
 
       gateway.denyCurrent = true;
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
       await tester.pump();
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pumpAndSettle();
@@ -170,6 +177,6 @@ void main() {
       expect(vault.token, isNull);
       expect(tester.takeException(), isNull);
     },
-    variant: TargetPlatformVariant({TargetPlatform.windows}),
+    variant: TargetPlatformVariant(TargetPlatform.values.toSet()),
   );
 }

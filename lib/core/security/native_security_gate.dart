@@ -7,6 +7,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 
 import '../../design_system/components/gr8_brand_mark.dart';
 import '../../design_system/theme/app_theme.dart';
+import 'learner_lifecycle.dart';
 import 'windows_capture_lease.dart';
 
 /// Windows and Android require native window protection before learner UI
@@ -34,6 +35,7 @@ class _NativeSecurityGateState extends State<NativeSecurityGate>
   late final bool _windows;
   late final bool _android;
   bool get _required => _windows || _android;
+  final _foreground = ForegroundReturn();
   bool _admitted = false;
   bool _checking = true;
   int _revision = 0;
@@ -65,9 +67,8 @@ class _NativeSecurityGateState extends State<NativeSecurityGate>
     if (_windows) return WindowsCaptureLease.preflight(windows: true);
     // The Android activity sets FLAG_SECURE before Flutter attaches and
     // returns success only after verifying the native window flag.
-    await const MethodChannel('gr8/content_protection').invokeMethod<void>(
-      'enable',
-    );
+    const channel = MethodChannel('gr8/content_protection');
+    await channel.invokeMethod<void>('enable');
     return true;
   }
 
@@ -89,7 +90,7 @@ class _NativeSecurityGateState extends State<NativeSecurityGate>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (_admitted && state == AppLifecycleState.resumed) {
+    if (_foreground.observe(state) && _admitted) {
       unawaited(_revalidate());
     }
   }

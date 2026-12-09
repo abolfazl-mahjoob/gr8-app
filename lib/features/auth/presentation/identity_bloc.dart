@@ -41,9 +41,7 @@ final class IdentityStarted extends IdentityEvent {
 }
 
 final class IdentityResumed extends IdentityEvent {
-  const IdentityResumed({this.preserveRoute = false});
-
-  final bool preserveRoute;
+  const IdentityResumed();
 }
 
 final class ChallengeRequested extends IdentityEvent {
@@ -140,11 +138,8 @@ final class IdentityBloc extends Bloc<IdentityEvent, IdentityState> {
           );
         case IdentityResumed():
           if (state.stage != IdentityStage.signedIn) return;
-          // Windows already excludes the window from capture. A successful
-          // recheck must not tear down the current route or its grant.
-          if (!event.preserveRoute) {
-            emit(const IdentityState(IdentityStage.loading));
-          }
+          // A successful foreground check must not replace the current route.
+          // Failed checks still lock or sign out the session.
           try {
             await repository.validate();
           } on IdentityFailure {
@@ -157,9 +152,6 @@ final class IdentityBloc extends Bloc<IdentityEvent, IdentityState> {
               ),
             );
             return;
-          }
-          if (!event.preserveRoute) {
-            emit(const IdentityState(IdentityStage.signedIn));
           }
         case ChallengeRequested():
           if (state.stage != IdentityStage.signedOut) return;

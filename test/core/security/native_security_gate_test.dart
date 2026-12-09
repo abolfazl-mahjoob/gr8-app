@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gr8_app/core/security/windows_capture_lease.dart';
 import 'package:gr8_app/core/security/native_security_gate.dart';
+import 'package:gr8_app/core/security/windows_capture_lease.dart';
 
 void main() {
   testWidgets('Windows entry is blocked until preflight succeeds', (
@@ -44,13 +44,18 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('learner content'), findsOneWidget);
-    final gate =
-        tester.state(find.byType(NativeSecurityGate))
-            as WidgetsBindingObserver;
+    final state = tester.state(find.byType(NativeSecurityGate));
+    final gate = state as WidgetsBindingObserver;
+    gate.didChangeAppLifecycleState(AppLifecycleState.hidden);
     gate.didChangeAppLifecycleState(AppLifecycleState.resumed);
     await tester.pumpAndSettle();
     expect(find.text('learner content'), findsOneWidget);
     allowed = false;
+    gate.didChangeAppLifecycleState(AppLifecycleState.inactive);
+    gate.didChangeAppLifecycleState(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(find.text('learner content'), findsOneWidget);
+    gate.didChangeAppLifecycleState(AppLifecycleState.hidden);
     gate.didChangeAppLifecycleState(AppLifecycleState.resumed);
     await tester.pumpAndSettle();
     expect(find.text('learner content'), findsNothing);
@@ -97,8 +102,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('learner content'), findsOneWidget);
     secure = false;
-    final gate =
-        tester.state(find.byType(NativeSecurityGate)) as WidgetsBindingObserver;
+    final state = tester.state(find.byType(NativeSecurityGate));
+    final gate = state as WidgetsBindingObserver;
+    gate.didChangeAppLifecycleState(AppLifecycleState.hidden);
     gate.didChangeAppLifecycleState(AppLifecycleState.resumed);
     await tester.pumpAndSettle();
     expect(find.text('learner content'), findsNothing);
