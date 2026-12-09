@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../design_system/components/gr8_icon.dart';
 import '../../../design_system/tokens/brand_assets.dart';
+import '../../../design_system/tokens/brand_colors.dart';
 import '../domain/game_projection.dart';
 import 'game_components.dart';
 import 'learning_companion.dart';
@@ -31,11 +32,13 @@ class GameHero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final achievement = tone == GameHeroTone.achievement;
+    final compactAchievement = MediaQuery.sizeOf(context).width <= 600;
     final (background, foreground, muted) = switch (tone) {
       GameHeroTone.achievement => (
-        theme.colorScheme.primaryContainer,
-        theme.colorScheme.onPrimaryContainer,
-        theme.colorScheme.onPrimaryContainer,
+        BrandColors.soft,
+        BrandColors.ink,
+        BrandColors.muted,
       ),
       GameHeroTone.social => (
         const Color(0xFFF3EDFB),
@@ -62,38 +65,63 @@ class GameHero extends StatelessWidget {
           children: [
             Text(
               kicker,
-              style: theme.textTheme.bodySmall?.copyWith(color: muted),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: muted,
+                fontSize: achievement ? 10 : null,
+              ),
             ),
             const SizedBox(height: 3),
             Text(
               title,
               style: theme.textTheme.headlineSmall?.copyWith(
                 color: foreground,
-                fontFamily: BrandAssets.enabled
+                fontFamily: !achievement && BrandAssets.enabled
                     ? BrandAssets.displayFamily
                     : null,
-                fontSize: compact ? 20 : 23,
+                fontSize: achievement
+                    ? (compactAchievement ? 20 : 22)
+                    : (compact ? 20 : 23),
+                height: achievement ? 1.6 : null,
                 fontWeight: FontWeight.w700,
               ),
             ),
             Text(
               subtitle,
-              style: theme.textTheme.bodyMedium?.copyWith(color: muted),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: muted,
+                fontSize: achievement ? 11 : null,
+              ),
             ),
             if (progress != null) ...[
-              const SizedBox(height: 9),
-              LinearProgressIndicator(value: progress),
+              SizedBox(height: achievement ? 10 : 9),
+              LinearProgressIndicator(
+                key: achievement
+                    ? const Key('reference-achievement-total-progress')
+                    : null,
+                value: progress,
+                minHeight: achievement ? 7 : null,
+                borderRadius: achievement ? BorderRadius.circular(100) : null,
+                color: achievement ? BrandColors.primary : null,
+                backgroundColor: achievement ? BrandColors.soft : null,
+              ),
             ],
           ],
         );
         final companion = LearningCompanion(
           mood: mood,
-          size: compact || largeText ? 76 : 104,
+          key: achievement
+              ? const Key('reference-achievement-companion')
+              : null,
+          size: achievement
+              ? (compactAchievement ? 80 : 104)
+              : (compact || largeText ? 76 : 104),
         );
         return GameCard(
           color: background,
           radius: tone == GameHeroTone.message ? 19 : 23,
-          padding: compact ? 13 : 17,
+          padding: achievement
+              ? (compactAchievement ? 13 : 17)
+              : (compact ? 13 : 17),
           child: largeText
               ? Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -105,7 +133,9 @@ class GameHero extends StatelessWidget {
               : Row(
                   children: [
                     companion,
-                    const SizedBox(width: 12),
+                    SizedBox(
+                      width: achievement ? (compactAchievement ? 9 : 15) : 12,
+                    ),
                     Expanded(child: copy),
                   ],
                 ),
@@ -215,66 +245,102 @@ class GameMedal extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final compact = MediaQuery.sizeOf(context).width <= 600;
     final (background, foreground, border) = switch (tone) {
       GameTone.lilac => (
         const Color(0xFFE9E2FA),
-        const Color(0xFF554472),
+        frame ? const Color(0xFF554472) : const Color(0xFF8D7AB5),
         const Color(0xFFD5C9EC),
       ),
       GameTone.peach => (
         const Color(0xFFFBE6D7),
-        const Color(0xFF82522F),
+        frame ? const Color(0xFF82522F) : const Color(0xFFB27C53),
         const Color(0xFFEBCCB7),
       ),
       GameTone.butter => (
         const Color(0xFFFAEDC7),
-        const Color(0xFF82602E),
+        frame ? const Color(0xFF82602E) : const Color(0xFFA78A43),
         const Color(0xFFEBDBA5),
       ),
       GameTone.mint => (
-        Theme.of(context).colorScheme.primaryContainer,
-        Theme.of(context).colorScheme.onPrimaryContainer,
-        Theme.of(context).colorScheme.outlineVariant,
+        frame ? Theme.of(context).colorScheme.primaryContainer : BrandColors.soft,
+        frame
+            ? Theme.of(context).colorScheme.onPrimaryContainer
+            : BrandColors.muted,
+        frame ? Theme.of(context).colorScheme.outlineVariant : BrandColors.line,
       ),
     };
-    return Opacity(
-      opacity: earned || frame ? 1 : .65,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Container(
-            width: frame ? 76 : 64,
-            height: frame ? 76 : 64,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: background,
-              border: Border.all(color: border, width: frame ? 4 : 2),
-              borderRadius: BorderRadius.circular(frame ? 26 : 22),
-              boxShadow: [BoxShadow(color: border, offset: const Offset(0, 4))],
+    final medal = Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Container(
+          width: frame ? 76 : (compact ? 58 : 64),
+          height: frame ? 76 : (compact ? 58 : 64),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: background,
+            border: Border.all(color: border, width: frame ? 4 : 2),
+            borderRadius: BorderRadius.circular(
+              frame ? 26 : (compact ? 19 : 22),
             ),
-            child: Gr8Icon(glyph, size: frame ? 36 : 30, color: foreground),
+            boxShadow: [
+              BoxShadow(
+                color: !frame && tone == GameTone.mint
+                    ? BrandColors.darkLine
+                    : border,
+                offset: const Offset(0, 4),
+              ),
+            ],
           ),
-          if (earned && !frame)
-            PositionedDirectional(
-              bottom: -3,
-              end: -3,
-              child: Container(
-                width: 22,
-                height: 22,
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.primary,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white, width: 2),
-                ),
-                child: Gr8Icon(
-                  Gr8Glyph.check,
-                  size: 12,
-                  color: Theme.of(context).colorScheme.onPrimary,
-                ),
+          child: Gr8Icon(glyph, size: frame ? 36 : 30, color: foreground),
+        ),
+        if (earned && !frame)
+          PositionedDirectional(
+            bottom: -5,
+            end: -5,
+            child: Container(
+              width: 22,
+              height: 22,
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.primary,
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.white, width: 2),
+              ),
+              child: Gr8Icon(
+                Gr8Glyph.check,
+                size: 12,
+                color: Theme.of(context).colorScheme.onPrimary,
               ),
             ),
-        ],
-      ),
+          ),
+      ],
+    );
+    if (earned || frame) return medal;
+    // CSS saturate(.42), preserving opacity and the card layout.
+    return ColorFiltered(
+      colorFilter: const ColorFilter.matrix(<double>[
+        .54354,
+        .4147,
+        .04176,
+        0,
+        0,
+        .12354,
+        .8347,
+        .04176,
+        0,
+        0,
+        .12354,
+        .4147,
+        .46176,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+      ]),
+      child: medal,
     );
   }
 }

@@ -157,7 +157,89 @@ void main() {
     await tester.pumpAndSettle();
     await tap(tester, find.byKey(const Key('game-open-achievements')));
     expect(find.text('تالار افتخار من'), findsOneWidget);
+    final achievementHero = find.byKey(
+      const Key('reference-achievement-hero'),
+    );
+    final achievementGrid = find.byKey(
+      const Key('reference-achievement-grid'),
+    );
+    final companion = find.byKey(
+      const Key('reference-achievement-companion'),
+    );
+    final earnedCard = find.byKey(const ValueKey('reference-achievement-a1'));
+    final nextCard = find.byKey(const ValueKey('reference-achievement-a2'));
+    final earnedMedal = find.byKey(const ValueKey('reference-medal-a1'));
+    final nextMedal = find.byKey(const ValueKey('reference-medal-a2'));
+    final earnedBar = find.byKey(
+      const ValueKey('reference-medal-progress-a1'),
+    );
+    final nextBar = find.byKey(const ValueKey('reference-medal-progress-a2'));
+    final totalBar = find.byKey(
+      const Key('reference-achievement-total-progress'),
+    );
+    expect(tester.getSize(companion), const Size(80, 80));
+    expect(tester.getSize(earnedMedal), const Size(58, 58));
+    expect(tester.getSize(nextMedal), const Size(58, 58));
+    expect(tester.getSize(earnedBar).height, 5);
+    expect(tester.getSize(totalBar).height, 7);
+    expect(tester.widget<LinearProgressIndicator>(totalBar).value, .5);
+    expect(tester.widget<LinearProgressIndicator>(earnedBar).value, 1);
+    expect(tester.widget<LinearProgressIndicator>(nextBar).value, 1 / 3);
+    expect(
+      tester.getSize(earnedCard).width,
+      closeTo((tester.getSize(achievementGrid).width - 10) / 2, .01),
+    );
+    expect(tester.getSize(earnedCard).height, tester.getSize(nextCard).height);
+    expect(tester.getTopLeft(earnedBar).dy, tester.getTopLeft(nextBar).dy);
     await save(tester, '08-achievements-mobile');
+    await tester.ensureVisible(earnedCard);
+    await tester.pumpAndSettle();
+    await save(tester, '32-achievements-grid-mobile-dark');
+    tester.binding.platformDispatcher.platformBrightnessTestValue =
+        Brightness.light;
+    await tester.pumpAndSettle();
+    await save(tester, '33-achievements-grid-mobile-light');
+    await tester.ensureVisible(achievementHero);
+    await tester.pumpAndSettle();
+    await save(tester, '34-achievements-mobile-light');
+    tester.view.physicalSize = const Size(600, 900);
+    await tester.pumpAndSettle();
+    expect(tester.getSize(earnedMedal), const Size(58, 58));
+    tester.view.physicalSize = const Size(601, 900);
+    await tester.pumpAndSettle();
+    expect(tester.getSize(earnedMedal), const Size(64, 64));
+    expect(tester.getSize(companion), const Size(104, 104));
+    tester.view.physicalSize = const Size(1023, 900);
+    await tester.pumpAndSettle();
+    expect(
+      tester.getSize(earnedCard).width,
+      closeTo((tester.getSize(achievementGrid).width - 10) / 2, .01),
+    );
+    tester.view.physicalSize = const Size(1024, 900);
+    await tester.pumpAndSettle();
+    expect(
+      tester.getSize(earnedCard).width,
+      closeTo((tester.getSize(achievementGrid).width - 20) / 3, .01),
+    );
+    tester.view.physicalSize = const Size(1440, 900);
+    await tester.pumpAndSettle();
+    await save(tester, '35-achievements-desktop-light');
+    tester.binding.platformDispatcher.platformBrightnessTestValue =
+        Brightness.dark;
+    await tester.pumpAndSettle();
+    await save(tester, '36-achievements-desktop-dark');
+    tester.view.physicalSize = const Size(320, 640);
+    tester.binding.platformDispatcher.textScaleFactorTestValue = 2;
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(
+      tester.getSize(earnedCard).width,
+      closeTo(tester.getSize(achievementGrid).width, .01),
+    );
+    await save(tester, '37-achievements-large-text');
+    tester.binding.platformDispatcher.clearTextScaleFactorTestValue();
+    tester.view.physicalSize = const Size(390, 844);
+    await tester.pumpAndSettle();
     await tap(tester, find.text('کسب‌شده'));
     expect(find.text('مسیر یادگیری'), findsNothing);
     expect(find.text('اولین گام'), findsOneWidget);
