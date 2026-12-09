@@ -29,13 +29,15 @@ Future<void> tap(WidgetTester tester, Finder finder) async {
   await tester.pumpAndSettle();
 }
 
-Widget host(Widget child) => RepaintBoundary(
+Widget host(Widget child, {bool systemTheme = false}) => RepaintBoundary(
   key: surface,
   child: MaterialApp(
     locale: const Locale('fa'),
     supportedLocales: const [Locale('fa')],
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
-    theme: buildAppTheme(Brightness.dark),
+    theme: buildAppTheme(systemTheme ? Brightness.light : Brightness.dark),
+    darkTheme: buildAppTheme(Brightness.dark),
+    themeMode: systemTheme ? ThemeMode.system : ThemeMode.dark,
     home: RepositoryProvider.value(
       value: const LearnerFeatures(
         discovery: true,
@@ -51,11 +53,21 @@ void main() {
   testWidgets('reference game pages and server-confirmed actions', (
     tester,
   ) async {
-    addTearDown(() => tester.binding.setSurfaceSize(null));
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(
+      tester.binding.platformDispatcher.clearPlatformBrightnessTestValue,
+    );
+    addTearDown(
+      tester.binding.platformDispatcher.clearTextScaleFactorTestValue,
+    );
     await prepareReviewFonts(tester, capture: capture);
     final identity = fixtureIdentity();
     final source = FixtureActivity(identity);
-    await tester.binding.setSurfaceSize(const Size(1440, 900));
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.binding.platformDispatcher.platformBrightnessTestValue =
+        Brightness.dark;
     await tester.pumpWidget(
       host(
         ActivityPage(
@@ -63,15 +75,84 @@ void main() {
           currentIdentity: () => identity,
           initialSection: ActivitySection.challenges,
         ),
+        systemTheme: true,
       ),
     );
     await tester.pumpAndSettle();
     expect(find.text('چالش‌های من'), findsOneWidget);
     expect(find.text('مأموریت‌های امروز'), findsOneWidget);
+    final title = find.byKey(const Key('reference-challenge-title-icon'));
+    final missions = find.byKey(const Key('reference-daily-missions'));
+    final shortcuts = find.byKey(
+      const Key('reference-challenge-shortcuts'),
+    );
+    final shop = find.byKey(const Key('game-open-shop'));
+    final league = find.byKey(const Key('game-open-league'));
+    final streak = find.byKey(const Key('reference-challenge-streak'));
+    final flame = find.byKey(const Key('reference-challenge-flame'));
+    final calendar = find.byKey(const Key('reference-challenge-calendar'));
+    final day = find.byKey(const ValueKey('calendar-day-2026-12-08'));
+    final xp = find.byKey(const Key('reference-challenge-xp'));
+    final xpBar = find.byKey(
+      const Key('reference-challenge-xp-progress'),
+    );
+    expect(tester.getSize(title), const Size(39, 39));
+    expect(tester.getSize(flame), const Size(64, 64));
+    expect(tester.getSize(calendar).width, 510);
+    expect(tester.getSize(day).width, closeTo(480 / 7, .01));
+    expect(tester.getSize(day).height, closeTo(480 / 7, .01));
+    expect(tester.getSize(xpBar).height, 7);
+    expect(tester.getTopLeft(shop).dy, tester.getTopLeft(league).dy);
+    expect(tester.getTopLeft(missions).dy, lessThan(tester.getTopLeft(shortcuts).dy));
+    expect(tester.getTopLeft(shortcuts).dy, lessThan(tester.getTopLeft(streak).dy));
+    expect(tester.getTopLeft(streak).dy, lessThan(tester.getTopLeft(xp).dy));
+    expect(source.commands, isEmpty);
     await save(tester, '06-challenges-desktop');
-    await tester.binding.setSurfaceSize(const Size(390, 844));
+    await tester.ensureVisible(calendar);
+    await tester.pumpAndSettle();
+    await save(tester, '21-challenges-calendar-desktop-dark');
+    await tester.ensureVisible(xp);
+    await tester.pumpAndSettle();
+    await save(tester, '22-challenges-xp-desktop-dark');
+    tester.binding.platformDispatcher.platformBrightnessTestValue =
+        Brightness.light;
+    await tester.pumpAndSettle();
+    await save(tester, '23-challenges-xp-desktop-light');
+    await tester.ensureVisible(calendar);
+    await tester.pumpAndSettle();
+    await save(tester, '24-challenges-calendar-desktop-light');
+    await tester.ensureVisible(title);
+    await tester.pumpAndSettle();
+    await save(tester, '25-challenges-desktop-light');
+    tester.view.physicalSize = const Size(390, 844);
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(shop).dy, lessThan(tester.getTopLeft(league).dy));
+    expect(tester.getSize(day).width, closeTo(tester.getSize(day).height, .01));
+    await save(tester, '26-challenges-mobile-light');
+    await tester.ensureVisible(calendar);
+    await tester.pumpAndSettle();
+    await save(tester, '27-challenges-calendar-mobile-light');
+    await tester.ensureVisible(xp);
+    await tester.pumpAndSettle();
+    await save(tester, '28-challenges-xp-mobile-light');
+    tester.binding.platformDispatcher.platformBrightnessTestValue =
+        Brightness.dark;
+    await tester.pumpAndSettle();
+    await save(tester, '29-challenges-xp-mobile-dark');
+    await tester.ensureVisible(calendar);
+    await tester.pumpAndSettle();
+    await save(tester, '30-challenges-calendar-mobile-dark');
+    await tester.ensureVisible(title);
     await tester.pumpAndSettle();
     await save(tester, '07-challenges-mobile');
+    tester.view.physicalSize = const Size(320, 640);
+    tester.binding.platformDispatcher.textScaleFactorTestValue = 2;
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await save(tester, '31-challenges-large-text');
+    tester.binding.platformDispatcher.clearTextScaleFactorTestValue();
+    tester.view.physicalSize = const Size(390, 844);
+    await tester.pumpAndSettle();
     await tap(tester, find.byKey(const Key('game-open-achievements')));
     expect(find.text('تالار افتخار من'), findsOneWidget);
     await save(tester, '08-achievements-mobile');

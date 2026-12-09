@@ -51,10 +51,18 @@ class GameCard extends StatelessWidget {
 }
 
 class GameBadge extends StatelessWidget {
-  const GameBadge(this.glyph, {this.warm = false, super.key});
+  const GameBadge(
+    this.glyph, {
+    this.warm = false,
+    this.mint = false,
+    this.glyphSize = 21,
+    super.key,
+  });
 
   final Gr8Glyph glyph;
   final bool warm;
+  final bool mint;
+  final double glyphSize;
 
   @override
   Widget build(BuildContext context) {
@@ -63,14 +71,22 @@ class GameBadge extends StatelessWidget {
       width: 39,
       height: 39,
       decoration: BoxDecoration(
-        color: warm ? const Color(0xFFFFF6D8) : colors.primaryContainer,
+        color: warm
+            ? const Color(0xFFFFF6D8)
+            : mint
+            ? const Color(0xFFE8F5ED)
+            : colors.primaryContainer,
         borderRadius: BorderRadius.circular(12),
       ),
       alignment: Alignment.center,
       child: Gr8Icon(
         glyph,
-        size: 21,
-        color: warm ? const Color(0xFF795300) : colors.primary,
+        size: glyphSize,
+        color: warm
+            ? const Color(0xFF795300)
+            : mint
+            ? const Color(0xFF146C43)
+            : colors.primary,
       ),
     );
   }
@@ -198,10 +214,16 @@ class RewardHud extends StatelessWidget {
 }
 
 class MissionCard extends StatelessWidget {
-  const MissionCard({this.rewards, this.onQuest, super.key});
+  const MissionCard({
+    this.rewards,
+    this.onQuest,
+    this.showInteractionNote = false,
+    super.key,
+  });
 
   final RewardSummary? rewards;
   final ValueChanged<DailyQuestKind>? onQuest;
+  final bool showInteractionNote;
 
   @override
   Widget build(BuildContext context) {
@@ -214,7 +236,7 @@ class MissionCard extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     return GameCard(
       key: const Key('reference-daily-missions'),
-      padding: 15,
+      padding: MediaQuery.sizeOf(context).width <= 600 ? 12 : 15,
       radius: 21,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -241,7 +263,7 @@ class MissionCard extends StatelessWidget {
                   ],
                 ),
               ),
-              const GameBadge(Gr8Glyph.star, warm: true),
+              const GameBadge(Gr8Glyph.star, warm: true, glyphSize: 25),
             ],
           ),
           if (quests == null)
@@ -286,11 +308,15 @@ class MissionCard extends StatelessWidget {
                     : () => onQuest!(quest.kind),
                 child: Row(
                   children: [
-                    GameBadge(switch (quest.kind) {
-                      DailyQuestKind.practice => Gr8Glyph.clock,
-                      DailyQuestKind.lesson => Gr8Glyph.bookOpen,
-                      DailyQuestKind.note => Gr8Glyph.note,
-                    }, warm: quest.kind == DailyQuestKind.note),
+                    GameBadge(
+                      switch (quest.kind) {
+                        DailyQuestKind.practice => Gr8Glyph.clock,
+                        DailyQuestKind.lesson => Gr8Glyph.bookOpen,
+                        DailyQuestKind.note => Gr8Glyph.note,
+                      },
+                      warm: quest.kind == DailyQuestKind.note,
+                      glyphSize: 22,
+                    ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Column(
@@ -318,10 +344,15 @@ class MissionCard extends StatelessWidget {
                     ),
                     const SizedBox(width: 10),
                     if (quest.progress == quest.target)
-                      Gr8Icon(Gr8Glyph.check, color: colors.onSurfaceVariant)
+                      Gr8Icon(
+                        Gr8Glyph.check,
+                        size: 20,
+                        color: colors.onSurfaceVariant,
+                      )
                     else if (onQuest != null)
                       Gr8Icon(
                         Gr8Glyph.chevronLeft,
+                        size: 20,
                         color: colors.onSurfaceVariant,
                       ),
                   ],
@@ -335,6 +366,12 @@ class MissionCard extends StatelessWidget {
               style: gameMuted(context)?.copyWith(fontSize: 12, height: 1.9),
             ),
           ],
+          if (showInteractionNote)
+            Text(
+              'مأموریت‌ها با انجام تعامل آموزشی کامل می‌شوند، '
+              'نه کلیک مستقیم روی تیک.',
+              style: gameMuted(context)?.copyWith(fontSize: 12, height: 1.9),
+            ),
         ],
       ),
     );
