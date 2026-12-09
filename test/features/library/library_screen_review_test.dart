@@ -49,7 +49,9 @@ void main() {
     'library, entitlement denial, resume, subscriptions and responsive UI',
     (tester) async {
       addTearDown(GetIt.instance.reset);
-      addTearDown(() => tester.binding.setSurfaceSize(null));
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
       addTearDown(
         tester.binding.platformDispatcher.clearPlatformBrightnessTestValue,
       );
@@ -57,7 +59,7 @@ void main() {
         tester.binding.platformDispatcher.clearTextScaleFactorTestValue,
       );
       await prepareReviewFonts(tester, capture: _capture);
-      await tester.binding.setSurfaceSize(const Size(390, 844));
+      tester.view.physicalSize = const Size(390, 844);
       tester.binding.platformDispatcher.platformBrightnessTestValue =
           Brightness.light;
       final gateway = TestGateway(DateTime.now());
@@ -94,11 +96,34 @@ void main() {
         find.descendant(of: bottom, matching: find.text('پیشنهادها')),
         findsNothing,
       );
+      final first = find.byKey(const ValueKey(courseRef));
+      final locked = find.byKey(const ValueKey(lockedRef));
+      final art = find.byKey(const ValueKey(('library-cover', courseRef)));
+      expect(tester.getSize(art), const Size(81, 86));
+      expect(
+        tester.getSize(find.byKey(const Key('reference-library-heading-icon'))),
+        const Size(39, 39),
+      );
+      expect(tester.getTopLeft(first).dy, lessThan(tester.getTopLeft(locked).dy));
       await _save(tester, '01-library-mobile');
+      tester.binding.platformDispatcher.platformBrightnessTestValue =
+          Brightness.dark;
+      await tester.pumpAndSettle();
+      await _save(tester, '14-library-mobile-dark');
+      tester.binding.platformDispatcher.platformBrightnessTestValue =
+          Brightness.light;
+      tester.view.physicalSize = const Size(1023, 900);
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(first).dy, lessThan(tester.getTopLeft(locked).dy));
+      tester.view.physicalSize = const Size(1024, 900);
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(first).dy, tester.getTopLeft(locked).dy);
 
-      await tester.binding.setSurfaceSize(const Size(1440, 900));
+      tester.view.physicalSize = const Size(1440, 900);
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('gr8-side-navigation')), findsOneWidget);
+      expect(tester.getSize(art), const Size(81, 86));
+      expect(tester.getTopLeft(first).dy, tester.getTopLeft(locked).dy);
       await _save(tester, '02-library-desktop-light');
       tester.binding.platformDispatcher.platformBrightnessTestValue =
           Brightness.dark;
@@ -111,7 +136,8 @@ void main() {
         tester,
         find.byKey(const ValueKey('library-filter-completed')),
       );
-      expect(find.text('دوره‌ای پیدا نشد'), findsOneWidget);
+      expect(find.text('دوره‌ای با این فیلتر پیدا نشد.'), findsOneWidget);
+      await _save(tester, '15-library-empty');
       source.failNext = true;
       await _tap(tester, find.byKey(const ValueKey('library-filter-all')));
       expect(find.text('ارتباط با کتابخانه برقرار نیست.'), findsOneWidget);
@@ -122,7 +148,7 @@ void main() {
       expect(source.courseReads.last, courseRef);
       expect(find.text('سرفصل‌ها'), findsOneWidget);
       await _save(tester, '05-course-desktop');
-      await tester.binding.setSurfaceSize(const Size(390, 844));
+      tester.view.physicalSize = const Size(390, 844);
       await tester.pumpAndSettle();
       await _save(tester, '06-course-mobile');
       await _tap(
@@ -143,11 +169,11 @@ void main() {
       );
       expect(lockedPath.onTap, isNull);
       await _save(tester, '12-course-path-mobile');
-      await tester.binding.setSurfaceSize(const Size(1440, 900));
+      tester.view.physicalSize = const Size(1440, 900);
       await tester.pumpAndSettle();
       await _save(tester, '13-course-path-desktop');
       await _tap(tester, find.byKey(const Key('course-path-list')));
-      await tester.binding.setSurfaceSize(const Size(390, 844));
+      tester.view.physicalSize = const Size(390, 844);
       await tester.pumpAndSettle();
       await _tap(tester, find.byKey(const Key('library-resume')));
       expect(source.lessonReads.last, lessonRef);
@@ -185,12 +211,12 @@ void main() {
 
       await _go(tester, '/library-course');
       expect(find.text('کتابخانه یادگیری من'), findsOneWidget);
-      await tester.binding.setSurfaceSize(const Size(320, 640));
+      tester.view.physicalSize = const Size(320, 640);
       tester.binding.platformDispatcher.textScaleFactorTestValue = 2;
       await tester.pumpAndSettle();
       await _save(tester, '11-library-large-text');
       tester.binding.platformDispatcher.clearTextScaleFactorTestValue();
-      await tester.binding.setSurfaceSize(const Size(390, 844));
+      tester.view.physicalSize = const Size(390, 844);
       await tester.pumpAndSettle();
       await _go(tester, '/account');
       await _tap(tester, find.byKey(const Key('identity-logout')));
