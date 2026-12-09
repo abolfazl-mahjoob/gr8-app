@@ -107,12 +107,31 @@ void main() {
           findsOneWidget,
         );
       }
+      final mark = find.byKey(const Key('home-reference-mark'));
+      final art = find.byKey(const Key('home-reference-continue-art'));
+      expect(mark, findsNothing);
+      expect(tester.getSize(art).height, 132);
       await _save(tester, '01-home-mobile');
+      await tester.ensureVisible(find.byKey(const Key('home-reference-stats')));
+      await tester.pumpAndSettle();
+      await _save(tester, '13-home-mobile-stats');
+      await tester.ensureVisible(find.byKey(const Key('home-reference-rail')));
+      await tester.pumpAndSettle();
+      await _save(tester, '14-home-mobile-library');
+      await tester.ensureVisible(find.byKey(const Key('reference-reward-hud')));
+      await tester.pumpAndSettle();
 
       await tester.binding.setSurfaceSize(const Size(1440, 900));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('gr8-side-navigation')), findsOneWidget);
+      expect(tester.getSize(mark), const Size(112, 112));
+      expect(tester.getSize(art).height, 170);
       await _save(tester, '02-home-desktop-light');
+      await tester.ensureVisible(find.byKey(const Key('home-reference-continue')));
+      await tester.pumpAndSettle();
+      await _save(tester, '15-home-desktop-continue');
+      await tester.ensureVisible(find.byKey(const Key('reference-reward-hud')));
+      await tester.pumpAndSettle();
       tester.binding.platformDispatcher.platformBrightnessTestValue =
           Brightness.dark;
       await tester.pumpAndSettle();
@@ -120,6 +139,11 @@ void main() {
       await tester.binding.setSurfaceSize(const Size(390, 844));
       await tester.pumpAndSettle();
       await _save(tester, '12-home-mobile-dark');
+      await tester.ensureVisible(find.byKey(const Key('home-reference-rail')));
+      await tester.pumpAndSettle();
+      await _save(tester, '16-home-mobile-dark-library');
+      await tester.ensureVisible(find.byKey(const Key('reference-reward-hud')));
+      await tester.pumpAndSettle();
       await tester.binding.setSurfaceSize(const Size(320, 640));
       tester.binding.platformDispatcher.textScaleFactorTestValue = 2;
       await tester.pumpAndSettle();

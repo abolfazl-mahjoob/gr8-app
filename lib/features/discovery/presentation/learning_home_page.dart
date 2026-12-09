@@ -223,7 +223,9 @@ class _Dashboard extends StatelessWidget {
     }
 
     return Column(
+      key: const Key('home-reference-content'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: MediaQuery.sizeOf(context).width >= 640 ? 20 : 16,
       children: [
         RewardHud(
           rewards: rewards,
@@ -234,12 +236,10 @@ class _Dashboard extends StatelessWidget {
               ? () => context.go('/activity?section=shop')
               : null,
         ),
-        const SizedBox(height: 16),
         _Hero(
           goal: rewards?.dailyGoalMinutes,
           onContinue: features.library ? resume : null,
         ),
-        const SizedBox(height: 16),
         MissionCard(
           rewards: rewards,
           onQuest: features.library
@@ -252,15 +252,13 @@ class _Dashboard extends StatelessWidget {
                 }
               : null,
         ),
-        const SizedBox(height: 16),
         _Stats(count: count, average: average),
-        const SizedBox(height: 16),
         _Heading(
           title: 'ادامه دوره',
           actionLabel: 'همه دوره‌ها',
+          chevron: true,
           onTap: features.library ? openLibrary : null,
         ),
-        const SizedBox(height: 8),
         if (current != null)
           _ContinueCard(course: current.course, lesson: lesson, onTap: resume)
         else
@@ -275,7 +273,6 @@ class _Dashboard extends StatelessWidget {
                   : 'درس قابل ادامه از حساب دریافت نشده است.',
             ),
           ),
-        const SizedBox(height: 16),
         _WideLink(
           glyph: Gr8Glyph.compass,
           title: 'مسیرها و سطح‌های یادگیری',
@@ -283,13 +280,11 @@ class _Dashboard extends StatelessWidget {
           highlighted: true,
           onTap: () => context.go('/paths'),
         ),
-        const SizedBox(height: 16),
         _Heading(
           title: 'کتابخانه من',
           actionLabel: 'مشاهده همه',
           onTap: features.library ? openLibrary : null,
         ),
-        const SizedBox(height: 8),
         if (courses.isNotEmpty)
           _CourseRail(courses: courses)
         else
@@ -306,7 +301,6 @@ class _Dashboard extends StatelessWidget {
                 context.read<LibraryListBloc>().load(const LibraryQuery()),
             child: const Text('تلاش دوباره'),
           ),
-        const SizedBox(height: 16),
         _WideLink(
           glyph: Gr8Glyph.bell,
           title: 'چه خبر؟',
@@ -331,18 +325,24 @@ class _Hero extends StatelessWidget {
     final theme = Theme.of(context);
     return LayoutBuilder(
       builder: (context, constraints) {
-        final wide = constraints.maxWidth >= 600;
-        final mark =
-            constraints.maxWidth >= 300 &&
-            MediaQuery.textScalerOf(context).scale(16) <= 24;
+        final viewport = MediaQuery.sizeOf(context).width;
+        final wide = viewport >= 640;
+        final mark = viewport >= 480;
+        final markSize = viewport >= 1024 ? 112.0 : 84.0;
+        final headingSize = wide
+            ? (viewport * .03).clamp(27.0, 38.0).toDouble()
+            : (viewport * .058).clamp(24.0, 33.0).toDouble();
         return DecoratedBox(
+          key: const Key('home-reference-hero'),
           decoration: BoxDecoration(
             color: BrandColors.ink,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: BrandColors.darkLine),
           ),
           child: Padding(
-            padding: EdgeInsets.all(wide ? 26 : 16),
+            padding: wide
+                ? const EdgeInsets.all(26)
+                : const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
             child: Row(
               children: [
                 Expanded(
@@ -356,11 +356,15 @@ class _Hero extends StatelessWidget {
                             size: 16,
                             color: BrandColors.darkMuted,
                           ),
-                          SizedBox(width: 6),
+                          SizedBox(width: 5),
                           Flexible(
                             child: Text(
                               'فضای شخصی یادگیری',
-                              style: TextStyle(color: BrandColors.darkMuted),
+                              style: TextStyle(
+                                color: BrandColors.darkMuted,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
                         ],
@@ -371,9 +375,10 @@ class _Hero extends StatelessWidget {
                         style: theme.textTheme.headlineSmall?.copyWith(
                           color: Colors.white,
                           fontWeight: FontWeight.w700,
-                          fontSize: wide ? 33 : 24,
+                          fontSize: headingSize,
+                          height: 1.55,
                           fontFamily: BrandAssets.enabled
-                              ? BrandAssets.displayFamily
+                              ? BrandAssets.bodyFamily
                               : null,
                         ),
                       ),
@@ -384,12 +389,14 @@ class _Hero extends StatelessWidget {
                             : 'اگه فرصت داری، ${gameNumber(goal)} دقیقه برای یادگیری خودت کنار بذار.',
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: BrandColors.darkMuted,
+                          fontSize: 13,
+                          height: 1.9,
                         ),
                       ),
                       const SizedBox(height: 14),
                       Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
+                        spacing: 4,
+                        runSpacing: 4,
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           FilledButton(
@@ -397,16 +404,47 @@ class _Hero extends StatelessWidget {
                             style: FilledButton.styleFrom(
                               backgroundColor: BrandColors.accent,
                               foregroundColor: BrandColors.ink,
+                              minimumSize: const Size(0, 44),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 13,
+                                vertical: 8,
+                              ),
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              textStyle: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                             onPressed: onContinue,
-                            child: const Text('ادامه یادگیری'),
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text('ادامه یادگیری'),
+                                SizedBox(width: 6),
+                                Gr8Icon(Gr8Glyph.arrowLeft, size: 17),
+                              ],
+                            ),
                           ),
                           TextButton(
                             style: TextButton.styleFrom(
-                              foregroundColor: Colors.white,
+                              foregroundColor: BrandColors.darkMuted,
+                              minimumSize: const Size(0, 44),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 7,
+                              ),
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              textStyle: const TextStyle(fontSize: 12),
                             ),
                             onPressed: () => context.go('/paths'),
-                            child: const Text('مسیرهای من'),
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text('مسیرهای من'),
+                                SizedBox(width: 5),
+                                Gr8Icon(Gr8Glyph.chevronLeft, size: 16),
+                              ],
+                            ),
                           ),
                         ],
                       ),
@@ -416,26 +454,32 @@ class _Hero extends StatelessWidget {
                 if (mark) ...[
                   const SizedBox(width: 12),
                   Container(
-                    width: wide ? 112 : 64,
-                    height: wide ? 112 : 74,
+                    key: const Key('home-reference-mark'),
+                    width: markSize,
+                    height: markSize,
                     decoration: BoxDecoration(
                       color: BrandColors.darkSurface,
                       border: Border.all(color: BrandColors.darkLine),
                       borderRadius: BorderRadius.circular(16),
                     ),
-                    child: const Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                       children: [
-                        Gr8Icon(
+                        const Gr8Icon(
                           Gr8Glyph.compass,
-                          size: 36,
-                          color: BrandColors.accent,
+                          size: 42,
+                          color: BrandColors.darkAccent,
                         ),
                         Text(
                           'GR8',
                           style: TextStyle(
-                            color: BrandColors.darkMuted,
-                            fontWeight: FontWeight.bold,
+                            color: BrandColors.darkAccent,
+                            fontFamily: BrandAssets.enabled
+                                ? BrandAssets.numberFamily
+                                : null,
+                            fontSize: 12,
+                            letterSpacing: 1.2,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                       ],
@@ -461,12 +505,14 @@ class _Stats extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
       final columns =
-          constraints.maxWidth >= 600 &&
+          MediaQuery.sizeOf(context).width > 600 &&
+              constraints.maxWidth > 460 &&
               MediaQuery.textScalerOf(context).scale(16) <= 24
           ? 4
           : 2;
       final width = (constraints.maxWidth - (columns - 1) * 9) / columns;
       return Wrap(
+        key: const Key('home-reference-stats'),
         spacing: 9,
         runSpacing: 9,
         children: [
@@ -486,14 +532,20 @@ class _Stats extends StatelessWidget {
               child: GameCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 5,
                   children: [
                     GameBadge(metric.$1, warm: metric.$4),
-                    const SizedBox(height: 5),
                     Text(
                       metric.$2,
-                      style: Theme.of(context).textTheme.headlineSmall,
+                      style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        height: 1.5,
+                      ),
                     ),
-                    Text(metric.$3, style: gameMuted(context)),
+                    Text(
+                      metric.$3,
+                      style: gameMuted(context)?.copyWith(fontSize: 10),
+                    ),
                   ],
                 ),
               ),
@@ -505,41 +557,88 @@ class _Stats extends StatelessWidget {
 }
 
 class _Heading extends StatelessWidget {
-  const _Heading({required this.title, required this.actionLabel, this.onTap});
+  const _Heading({
+    required this.title,
+    required this.actionLabel,
+    this.onTap,
+    this.chevron = false,
+  });
 
   final String title;
   final String actionLabel;
   final VoidCallback? onTap;
+  final bool chevron;
 
   @override
-  Widget build(BuildContext context) => Wrap(
-    alignment: WrapAlignment.spaceBetween,
-    crossAxisAlignment: WrapCrossAlignment.center,
-    children: [
-      Text(title, style: Theme.of(context).textTheme.titleLarge),
-      TextButton(onPressed: onTap, child: Text(actionLabel)),
-    ],
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 5),
+    child: Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 8,
+      children: [
+        Text(
+          title,
+          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+            fontSize: 17,
+            height: 1.7,
+          ),
+        ),
+        TextButton(
+          style: TextButton.styleFrom(
+            minimumSize: Size.zero,
+            padding: const EdgeInsets.symmetric(vertical: 5),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            textStyle: const TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          onPressed: onTap,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(actionLabel),
+              if (chevron) ...[
+                const SizedBox(width: 6),
+                const Gr8Icon(Gr8Glyph.chevronLeft, size: 15),
+              ],
+            ],
+          ),
+        ),
+      ],
+    ),
   );
 }
 
 class _CourseProgress extends StatelessWidget {
-  const _CourseProgress({this.progress});
+  const _CourseProgress({this.progress, this.compact = false});
 
   final int? progress;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       if (progress != null) ...[
-        LinearProgressIndicator(value: progress! / 100),
-        const SizedBox(height: 4),
+        LinearProgressIndicator(
+          value: progress! / 100,
+          minHeight: 7,
+          borderRadius: BorderRadius.circular(100),
+          color: BrandColors.primary,
+          backgroundColor: Theme.of(context).colorScheme.outlineVariant,
+        ),
+        const SizedBox(height: 5),
       ],
       Text(
         progress == null
             ? 'پیشرفت اعلام نشده'
             : '${gameNumber(progress)}٪ تکمیل‌شده',
-        style: gameMuted(context),
+        style: gameMuted(context)?.copyWith(
+          fontSize: compact ? 10 : 13,
+          height: compact ? 1.75 : 1.95,
+        ),
       ),
     ],
   );
@@ -554,19 +653,43 @@ class _ContinueCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => GameCard(
+    key: const Key('home-reference-continue'),
+    padding: 12,
     child: LayoutBuilder(
       builder: (context, constraints) {
-        final wide = constraints.maxWidth >= 600;
+        final wide =
+            MediaQuery.sizeOf(context).width > 600 &&
+            constraints.maxWidth > 436;
         final copy = Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('قدم بعدی', style: gameMuted(context)),
-            Text(course.title, style: Theme.of(context).textTheme.titleLarge),
-            if (lesson != null) Text(lesson!.title, style: gameMuted(context)),
-            const SizedBox(height: 8),
+            Text(
+              ['قدم بعدی', if (course.categoryLabel != null) course.categoryLabel!]
+                  .join(' · '),
+              style: gameMuted(context)?.copyWith(fontSize: 10),
+            ),
+            const SizedBox(height: 3),
+            Text(
+              course.title,
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                fontSize: 16,
+                height: 1.7,
+              ),
+            ),
+            const SizedBox(height: 7),
+            if (lesson != null)
+              Text(
+                lesson!.title,
+                style: gameMuted(context)?.copyWith(fontSize: 13, height: 1.95),
+              ),
+            const SizedBox(height: 4),
             _CourseProgress(progress: course.progressPercent),
-            const SizedBox(height: 10),
-            FilledButton(onPressed: onTap, child: const Text('ادامه دوره')),
+            const SizedBox(height: 8),
+            FilledButton.icon(
+              onPressed: onTap,
+              icon: const Gr8Icon(Gr8Glyph.play, size: 18),
+              label: const Text('ادامه دوره'),
+            ),
           ],
         );
         if (wide) {
@@ -574,7 +697,11 @@ class _ContinueCard extends StatelessWidget {
             children: [
               SizedBox(
                 width: constraints.maxWidth * .42,
-                child: CourseCover(course: course, height: 170),
+                child: CourseCover(
+                  key: const Key('home-reference-continue-art'),
+                  course: course,
+                  height: 170,
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(child: copy),
@@ -584,7 +711,11 @@ class _ContinueCard extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            CourseCover(course: course, height: 132),
+            CourseCover(
+              key: const Key('home-reference-continue-art'),
+              course: course,
+              height: 132,
+            ),
             const SizedBox(height: 12),
             copy,
           ],
@@ -603,13 +734,13 @@ class _CourseRail extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
       final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
-      final fraction = constraints.maxWidth >= 760
-          ? (1 / 3)
-          : constraints.maxWidth >= 600
-          ? .48
-          : .72;
-      final width = (constraints.maxWidth - 18) * fraction;
+      final viewport = MediaQuery.sizeOf(context).width;
+      final width = viewport >= 1024
+          ? (constraints.maxWidth - 18) / 3
+          : constraints.maxWidth * (viewport >= 640 ? .48 : .72);
       return SingleChildScrollView(
+        key: const Key('home-reference-rail'),
+        padding: const EdgeInsets.only(bottom: 6),
         scrollDirection: Axis.horizontal,
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -618,27 +749,41 @@ class _CourseRail extends StatelessWidget {
               Padding(
                 padding: const EdgeInsetsDirectional.only(end: 9),
                 child: SizedBox(
-                  width: width < 160 ? 160 : width,
+                  width: width,
                   child: GameCard(
                     padding: 10,
+                    color: course.access == LibraryAccess.allowed
+                        ? null
+                        : Theme.of(context).scaffoldBackgroundColor,
                     onTap: () => context.push<void>(
                       '/library-course',
                       extra: course.ref,
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: 5,
                       children: [
                         CourseCover(course: course, height: 95),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 5),
+                        if (course.categoryLabel != null)
+                          Text(
+                            course.categoryLabel!,
+                            style: gameMuted(context)?.copyWith(fontSize: 10),
+                          ),
                         Text(
                           course.title,
                           maxLines: scale <= 1.5 ? 2 : null,
                           overflow: scale <= 1.5 ? TextOverflow.ellipsis : null,
-                          style: Theme.of(context).textTheme.labelLarge,
+                          style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                            fontSize: 13,
+                            height: 1.65,
+                          ),
                         ),
-                        const SizedBox(height: 8),
                         if (course.access == LibraryAccess.allowed)
-                          _CourseProgress(progress: course.progressPercent)
+                          _CourseProgress(
+                            progress: course.progressPercent,
+                            compact: true,
+                          )
                         else
                           Text('دسترسی محدود', style: gameMuted(context)),
                       ],
@@ -671,17 +816,25 @@ class _WideLink extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GameCard(
     color: highlighted ? Theme.of(context).colorScheme.primaryContainer : null,
+    padding: highlighted ? 13 : 11,
     onTap: onTap,
     child: Row(
       children: [
         GameBadge(glyph, warm: !highlighted),
-        const SizedBox(width: 11),
+        SizedBox(width: highlighted ? 11 : 10),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: highlighted ? 4 : 3,
             children: [
-              Text(title, style: Theme.of(context).textTheme.labelLarge),
-              Text(subtitle, style: gameMuted(context)),
+              Text(
+                title,
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                  fontSize: highlighted ? 14 : 12,
+                  height: highlighted ? 1.6 : 1.75,
+                ),
+              ),
+              Text(subtitle, style: gameMuted(context)?.copyWith(fontSize: 10)),
             ],
           ),
         ),
