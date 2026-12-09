@@ -229,9 +229,12 @@ void main() {
     final words = await document.readWords(1);
     expect(words, isNotEmpty);
     final text = words.map((word) => word.text).join(' ');
-    expect(text, contains('GR8'));
-    // This is a real migration gate, not a fabricated RTL success.
-    expect(text, contains('سلام'));
+    // Exact logical text, including lam-alef and the embedded Latin run.
+    expect(text, 'سلام GR8 مدیریت محصول');
+    expect(words.length, 4);
+    expect(words[0].box.left, greaterThan(words[1].box.left));
+    expect(words[1].box.left, greaterThan(words[2].box.left));
+    expect(words[2].box.left, greaterThan(words[3].box.left));
     expect(words.every((word) => word.box.right > word.box.left && word.box.bottom > word.box.top), isTrue);
     final image = await document.renderPage(1, 900, 600);
     image.dispose();
