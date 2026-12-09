@@ -30,7 +30,7 @@ a Start menu shortcut and optional desktop shortcut, supports uninstall,
 and uses the native application ICO for the setup, app and shortcuts.
 The Windows job installs into a disposable directory, compares installed
 payload hashes, verifies the shortcut, starts the actual installed EXE,
-then uninstalls and verifies removal before uploading `dist/GR8-Setup.exe`.
+then uninstalls and verifies removal before uploading `dist/GR8 Installer.exe`.
 GitHub Actions transports the single EXE in an artifact ZIP; extract and
 send the EXE, not the transport ZIP. No signing key is used by public CI.
 
@@ -40,3 +40,10 @@ unconfigured build intentionally fails closed. Authenticode signing,
 SmartScreen reputation, installed physical-device checks, actual API/media
 acceptance, and final visual/typographic acceptance remain release gates.
 No backend deployment or schema migration is performed here.
+
+The installed executable and both shortcut names are GR8 Academy, while the
+internal Flutter/CMake build target stays gr8_app for tooling compatibility.
+The installer remaps the executable, verifies its exact installed payload
+hash, removes only old GR8 executable/shortcut names, and preserves AppId
+and the existing per-user install location. Physical upgrade acceptance
+remains separate from the clean-runner smoke test.

@@ -17,6 +17,7 @@ import '../../features/documents/domain/document.dart';
 import '../../features/library/domain/library.dart';
 import '../../features/library/domain/library_validation.dart';
 import '../../features/library/presentation/library_page.dart';
+import '../../features/library/presentation/course_cover.dart';
 import '../../features/library/presentation/library_reward_header.dart';
 import '../../features/library/presentation/course_workspace.dart';
 import '../../features/live/presentation/live_page.dart';
@@ -29,6 +30,7 @@ import '../../features/player/domain/video_playback.dart';
 import '../../features/player/presentation/playback_bloc.dart';
 import '../../features/player/presentation/player_page.dart';
 import 'foundation_page.dart';
+import 'gr8_route.dart';
 import 'learner_destinations.dart';
 
 final class IdentityRouteRefresh extends ChangeNotifier {
@@ -127,7 +129,10 @@ GoRouter createRouter(
           if (path == '/library-course' ||
               path == '/library-path' ||
               (path == '/library-study' && learning != null)) {
-            return extra is CourseRef && LibraryValidation.validCourseRef(extra)
+            final ref = path == '/library-course' && extra is CourseCoverPreview
+                ? extra.ref
+                : extra;
+            return ref is CourseRef && LibraryValidation.validCourseRef(ref)
                 ? null
                 : '/library';
           }
@@ -152,7 +157,7 @@ GoRouter createRouter(
     routes: [
       GoRoute(path: '/', redirect: (_, _) => '/login'),
       GoRoute(path: '/identity', redirect: (_, _) => '/login'),
-      GoRoute(
+      gr8Route(
         path: '/login',
         builder: (context, state) =>
             bloc.state.stage == IdentityStage.unconfigured
@@ -165,7 +170,7 @@ GoRouter createRouter(
         ('/paths', DiscoveryMode.paths),
         ('/recommendations', DiscoveryMode.recommendations),
       ])
-        GoRoute(
+        gr8Route(
           path: entry.$1,
           builder: (_, state) => DiscoveryPage(
             key: ValueKey(state.uri.path),
@@ -177,14 +182,14 @@ GoRouter createRouter(
             identityChanges: bloc.stream.map<void>((_) {}),
           ),
         ),
-      GoRoute(
+      gr8Route(
         path: '/course-preview',
         builder: (_, state) => DiscoveryCoursePage(
           source: discovery,
           selected: state.extra as DiscoveryEntry,
         ),
       ),
-      GoRoute(
+      gr8Route(
         path: '/related',
         builder: (_, state) => DiscoveryPage(
           source: discovery,
@@ -192,7 +197,7 @@ GoRouter createRouter(
           anchor: state.extra as DiscoveryEntry,
         ),
       ),
-      GoRoute(
+      gr8Route(
         path: '/library',
         builder: (_, _) => LibraryPage(
           source: library,
@@ -204,23 +209,29 @@ GoRouter createRouter(
         ),
       ),
       for (final path in const ['/library-course', '/library-path'])
-        GoRoute(
+        gr8Route(
           path: path,
-          builder: (_, state) => LibraryCoursePage(
-            key: ValueKey((state.uri.path, state.extra)),
-            source: library,
-            course: state.extra as CourseRef,
-            pathOnly: path == '/library-path',
-            canReviewCertificate: learning != null,
-            rewardHeader: LibraryRewardHeader(
-              access: features.activity ? activity : null,
-              currentIdentity: currentIdentity,
-              identityChanges: bloc.stream.map<void>((_) {}),
-            ),
-          ),
+          builder: (_, state) {
+            final extra = state.extra;
+            final preview = extra is CourseCoverPreview ? extra : null;
+            final ref = preview?.ref ?? extra as CourseRef;
+            return LibraryCoursePage(
+              key: ValueKey((state.uri.path, ref)),
+              source: library,
+              course: ref,
+              preview: preview,
+              pathOnly: path == '/library-path',
+              canReviewCertificate: learning != null,
+              rewardHeader: LibraryRewardHeader(
+                access: features.activity ? activity : null,
+                currentIdentity: currentIdentity,
+                identityChanges: bloc.stream.map<void>((_) {}),
+              ),
+            );
+          },
         ),
       if (learning != null)
-        GoRoute(
+        gr8Route(
           path: '/library-study',
           builder: (_, state) => CourseWorkspacePage(
             key: ValueKey(state.extra),
@@ -234,7 +245,7 @@ GoRouter createRouter(
             live: live,
           ),
         ),
-      GoRoute(
+      gr8Route(
         path: '/library-lesson',
         builder: (_, state) {
           final lesson = state.extra as LessonRef;
@@ -255,7 +266,7 @@ GoRouter createRouter(
         },
       ),
       if (features.video && playback != null)
-        GoRoute(
+        gr8Route(
           path: '/player',
           builder: (_, state) => PlayerPage(
             key: ValueKey(state.extra),
@@ -268,16 +279,16 @@ GoRouter createRouter(
           ),
         ),
       if (features.offline && offline != null) ...[
-        GoRoute(
+        gr8Route(
           path: '/downloads',
           builder: (_, _) => OfflinePage(downloads: offline),
         ),
-        GoRoute(
+        gr8Route(
           path: '/download-lesson',
           builder: (_, state) =>
               OfflinePage(downloads: offline, lesson: state.extra as LessonRef),
         ),
-        GoRoute(
+        gr8Route(
           path: '/offline-player',
           builder: (_, state) {
             final binding = state.extra as OfflineBinding;
@@ -296,11 +307,11 @@ GoRouter createRouter(
           },
         ),
       ],
-      GoRoute(
+      gr8Route(
         path: '/subscriptions',
         builder: (_, _) => LibrarySubscriptionsPage(source: library),
       ),
-      GoRoute(
+      gr8Route(
         path: '/settings',
         builder: (_, _) => ActivityPage(
           settingsOnly: true,
@@ -309,7 +320,7 @@ GoRouter createRouter(
           identityChanges: bloc.stream.map<void>((_) {}),
         ),
       ),
-      GoRoute(
+      gr8Route(
         path: '/activity',
         builder: (context, state) => features.activity && activity != null
             ? ActivityPage(
@@ -335,8 +346,8 @@ GoRouter createRouter(
               )
             : const AccountPage(),
       ),
-      GoRoute(path: '/account', builder: (_, _) => const AccountPage()),
-      GoRoute(path: '/devices', builder: (_, _) => const DevicesPage()),
+      gr8Route(path: '/account', builder: (_, _) => const AccountPage()),
+      gr8Route(path: '/devices', builder: (_, _) => const DevicesPage()),
     ],
   );
 }

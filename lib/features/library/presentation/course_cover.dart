@@ -1,28 +1,55 @@
 import 'package:flutter/material.dart';
 
 import '../../../design_system/components/gr8_icon.dart';
+import '../../../design_system/motion/gr8_motion.dart';
 import '../../../design_system/tokens/brand_assets.dart';
 import '../../../design_system/tokens/brand_colors.dart';
 import '../domain/library.dart';
+
+/// Only already-visible artwork crosses the route; no entitlement or lesson
+/// data is carried into a pending detail read.
+typedef CourseCoverPreview = ({
+  CourseRef ref,
+  CourseCoverKind? kind,
+  String? categoryLabel,
+});
+
+CourseCoverPreview courseCoverPreview(LibraryCourse course) => (
+  ref: course.ref,
+  kind: course.coverKind,
+  categoryLabel: course.categoryLabel,
+);
 
 /// Native projection of the deployed GR8 /app course-cover geometry.
 /// The server provides the category; unknown categories are neutral.
 class CourseCover extends StatelessWidget {
   const CourseCover({
-    required this.course,
+    required LibraryCourse this.course,
     required this.height,
     this.radius = 13,
+    this.animateCover = false,
     super.key,
-  });
+  }) : preview = null;
 
-  final LibraryCourse course;
+  const CourseCover.preview({
+    required CourseCoverPreview this.preview,
+    required this.height,
+    this.radius = 20,
+    super.key,
+  }) : course = null,
+       animateCover = true;
+
+  final LibraryCourse? course;
+  final CourseCoverPreview? preview;
+  final bool animateCover;
   final double height;
   final double radius;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final (background, foreground, code, glyph) = switch (course.coverKind) {
+    final artwork = preview ?? courseCoverPreview(course!);
+    final (background, foreground, code, glyph) = switch (artwork.kind) {
       CourseCoverKind.technology => (
         const Color(0xFFEEF2FF),
         const Color(0xFF0047FF),
@@ -48,7 +75,7 @@ class CourseCover extends StatelessWidget {
         Gr8Glyph.bookOpen,
       ),
     };
-    return ExcludeSemantics(
+    final cover = ExcludeSemantics(
       child: ClipRRect(
         borderRadius: BorderRadius.circular(radius),
         child: SizedBox(
@@ -56,7 +83,7 @@ class CourseCover extends StatelessWidget {
           child: LayoutBuilder(
             builder: (context, constraints) {
               final wide = MediaQuery.sizeOf(context).width >= 768;
-              final label = course.categoryLabel;
+              final label = artwork.categoryLabel;
               final symbolSize = wide ? 70.0 : 56.0;
               return DecoratedBox(
                 decoration: BoxDecoration(color: background),
@@ -128,6 +155,12 @@ class CourseCover extends StatelessWidget {
           ),
         ),
       ),
+    );
+    if (!animateCover || Gr8Motion.reduced(context)) return cover;
+    return Hero(
+      tag: ('gr8-course-cover', artwork.ref),
+      transitionOnUserGestures: true,
+      child: cover,
     );
   }
 }

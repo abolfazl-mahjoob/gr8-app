@@ -1,0 +1,27 @@
+# GR8 motion system
+
+The existing GoRouter authorization graph and stack behavior remain intact.
+`gr8Route` selects visual transitions in one place. `Gr8Motion` defines
+the shared platform policy: native Cupertino slide/parallax and interactive
+back gesture for internal mobile pages (SDK timing), 220 ms soft fade/scale
+for destination changes, 200 ms fade with 8 logical pixels of vertical
+motion on desktop, and 120 ms card press/release at 97% scale.
+The existing ActivityPage retains its bloc across query-section changes and
+animates the incoming section only. The previous section is not retained
+in a separate animation cache. Reduced-motion requests suppress animations
+and cover flights. Authentication, native media and document workspace routes
+use no custom transition; business/authorization and playback logic remain
+unchanged.
+
+Version-scoped library covers share a Hero tag. A pending detail read carries
+only the already visible cover artwork, not permissions, protected content or
+lesson metadata. It still performs the same validated server read, and a
+failed read removes the pending cover. The cover flight follows the route's
+timing, rather than delaying navigation for a fixed 450 ms. Other routes
+without a matching rendered cover use the normal page transition.
+
+Card feedback applies to the shared GameCard. Standard Material controls
+and modal/dialog animations retain their framework behavior for now; no
+duplicate animation library or new dependency is introduced. An actual
+installed-device visual check, interactive gesture check, and frame-time
+profiling remain acceptance gates. No backend migration or deployment.

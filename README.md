@@ -34,8 +34,8 @@ Native targets are generated from the pinned Flutter SDK and committed. Owner-su
 
 ## Windows installer
 
-The Native build workflow produces `GR8-Setup.exe` for every Windows build.
-Download the `GR8-Windows-Setup` artifact and extract/send the EXE, not its
+The Native build workflow produces `GR8 Installer.exe` for every Windows build.
+Download the `GR8 Installer` artifact and extract/send the EXE, not its
 GitHub transport archive. For a local Windows build (Visual Studio C++ tools
 and Inno Setup 6 installed):
 
