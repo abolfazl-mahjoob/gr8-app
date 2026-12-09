@@ -80,6 +80,12 @@ void main() {
     await tester.tap(find.byKey(const Key('identity-verify')));
     await tester.pumpAndSettle();
     expect(find.text('فضای شخصی من'), findsOneWidget);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await tester.pumpAndSettle();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(find.text('فضای شخصی من'), findsOneWidget);
+    expect(tester.takeException(), isNull);
     services<GoRouter>().go('/activity');
     await tester.pumpAndSettle();
     expect(find.text('فضای شخصی من'), findsOneWidget);

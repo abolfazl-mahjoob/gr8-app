@@ -75,3 +75,18 @@ mandatory, unlike the companion app's unconditional success response.
 No native disable action is exposed: the whole-window protection policy
 remains active until destruction. This isolates changes to capture plumbing;
 root cause and interactive acceptance are not yet established.
+
+### Diagnostic candidate after owner photograph
+
+The owner photograph shows the window chrome and OFFLINE DEMO ribbon still
+visible over a uniform gray client area. Flutter's release ErrorWidget is a
+plausible cause, not a confirmed exception. This candidate keeps the native
+capture policy unchanged and installs demo-only Flutter/framework error,
+widget-build and lifecycle diagnostics. The default gray error widget is
+replaced with a minimal readable error surface. Local logs are bounded and
+written to the OS temp directory as gr8-offline-demo-diagnostics.log; no
+network transmission. The demo uses synthetic data. On Windows open the log
+with Win+R and %TEMP%\\gr8-offline-demo-diagnostics.log after reproducing.
+A new resume regression test exercises the actual app router and identity
+validation. Neither an exception nor a GPU/compositor defect has yet been
+reproduced on the owner's machine by the engineering environment.

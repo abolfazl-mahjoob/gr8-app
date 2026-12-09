@@ -24,9 +24,11 @@ import 'features/documents/document_fixture.dart' as reader;
 import 'features/learning/learning_fixture.dart' as study;
 import 'features/library/support/review_library_source.dart' as catalog;
 import 'features/live/live_fixture.dart' as live;
+import 'support/demo_diagnostics.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  DemoDiagnostics.install();
   // No environment-supplied API origin, secure storage or real account.
   final gateway = DemoGateway();
   final vault = TestVault()..token = List.filled(43, 'a').join();
