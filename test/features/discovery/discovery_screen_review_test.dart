@@ -225,9 +225,7 @@ void main() {
       final firstBar = find.byKey(
         const ValueKey('reference-track-bar-stage-1'),
       );
-      final connector = find.byKey(
-        const ValueKey('track-connector-stage-1'),
-      );
+      final connector = find.byKey(const ValueKey('track-connector-stage-1'));
       final lockedAction = find.byKey(const ValueKey('path-stage-stage-2'));
       expect(tester.getSize(emblem), const Size(60, 60));
       expect(tester.getSize(firstNode), const Size(48, 48));
@@ -240,11 +238,15 @@ void main() {
       );
       expect(tester.widget<OutlinedButton>(lockedAction).onPressed, isNull);
       expect(
-        tester.getSize(find.byKey(const Key('reference-track-progress'))).height,
+        tester
+            .getSize(find.byKey(const Key('reference-track-progress')))
+            .height,
         7,
       );
       expect(
-        tester.getSize(find.byKey(const Key('reference-track-next-action'))).height,
+        tester
+            .getSize(find.byKey(const Key('reference-track-next-action')))
+            .height,
         44,
       );
       await _save(tester, '06-paths-desktop');

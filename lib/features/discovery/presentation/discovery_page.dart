@@ -544,7 +544,8 @@ class _PathResultsState extends State<_PathResults> {
     final nextId = path?.nextStageId;
     final next = path?.stages.where((stage) => stage.id == nextId);
     final nextStage = next == null || next.isEmpty ? null : next.first;
-    final allDone = path != null &&
+    final allDone =
+        path != null &&
         path.stages.isNotEmpty &&
         path.completedStages == path.stages.length &&
         path.progressPercent == 100;
@@ -686,8 +687,7 @@ class _PathResultsState extends State<_PathResults> {
                       ),
                     ),
                 ],
-                if (path.stages.isEmpty)
-                  const Text('مرحله‌ای در دسترس نیست'),
+                if (path.stages.isEmpty) const Text('مرحله‌ای در دسترس نیست'),
               ],
             ),
           ),
@@ -774,7 +774,8 @@ class _TrackNext extends StatelessWidget {
         padding: const EdgeInsets.all(12),
         child: LayoutBuilder(
           builder: (context, constraints) {
-            final stack = constraints.maxWidth < 300 ||
+            final stack =
+                constraints.maxWidth < 300 ||
                 MediaQuery.textScalerOf(context).scale(16) > 24;
             final button = OutlinedButton(
               key: const Key('reference-track-next-action'),
@@ -832,8 +833,8 @@ class _PathStageCard extends StatelessWidget {
     final colors = theme.colorScheme;
     final open = _stageOpen(stage);
     final done = stage.progressPercent == 100;
-    final knownLocked = stage.hasFinancialAccess == false ||
-        stage.prerequisitesMet == false;
+    final knownLocked =
+        stage.hasFinancialAccess == false || stage.prerequisitesMet == false;
     final muted = gameMuted(context)?.copyWith(fontSize: 10);
     final buttonLabel = done
         ? 'مرور دوره'
@@ -886,9 +887,7 @@ class _PathStageCard extends StatelessWidget {
                 shape: BoxShape.circle,
                 border: Border.all(
                   width: 2,
-                  color: done || open
-                      ? colors.primary
-                      : colors.outlineVariant,
+                  color: done || open ? colors.primary : colors.outlineVariant,
                 ),
               ),
               child: Gr8Icon(
@@ -1000,9 +999,9 @@ class _StageStatus extends StatelessWidget {
           Flexible(
             child: Text(
               label,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                fontSize: 11,
-              ),
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(fontSize: 11),
             ),
           ),
         ],
