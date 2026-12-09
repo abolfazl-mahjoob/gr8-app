@@ -158,9 +158,7 @@ void main() {
       final progress = find.byKey(const Key('reference-course-progress'));
       final bar = find.byKey(const Key('reference-course-progress-bar'));
       final path = find.byKey(const Key('reference-course-path'));
-      final syllabus = find.byKey(
-        const ValueKey('section-toggle-section-1'),
-      );
+      final syllabus = find.byKey(const ValueKey('section-toggle-section-1'));
       expect(tester.getSize(cover).height, 160);
       expect(tester.getSize(bar).height, 7);
       expect(

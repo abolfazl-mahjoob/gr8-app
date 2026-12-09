@@ -710,7 +710,9 @@ class _CourseContent extends StatelessWidget {
                 ),
                 Text(
                   'لینک واقعی فقط پس از دریافت محتوای مجاز از سرور.',
-                  style: gameMuted(context)?.copyWith(fontSize: 13, height: 1.95),
+                  style: gameMuted(
+                    context,
+                  )?.copyWith(fontSize: 13, height: 1.95),
                 ),
               ],
             ),
@@ -871,26 +873,26 @@ class _SectionCardState extends State<_SectionCard> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  for (final (index, lesson) in widget.section.lessons.indexed)
-                    ...[
-                      if (index > 0)
-                        Divider(height: 1, color: colors.outlineVariant),
-                      _LibraryTile(
-                        glyph: lesson.access != LibraryAccess.allowed
-                            ? Gr8Glyph.lock
-                            : _detailLessonGlyph(lesson.kind),
-                        title: lesson.title,
-                        subtitle: lessonMeta(lesson),
-                        embedded: true,
-                        toneIndex: index % 4,
-                        completed:
-                            lesson.completed == true &&
-                            lesson.access == LibraryAccess.allowed,
-                        onTap: lesson.access == LibraryAccess.allowed
-                            ? () => _openLesson(context, lesson.ref)
-                            : null,
-                      ),
-                    ],
+                  for (final (index, lesson)
+                      in widget.section.lessons.indexed) ...[
+                    if (index > 0)
+                      Divider(height: 1, color: colors.outlineVariant),
+                    _LibraryTile(
+                      glyph: lesson.access != LibraryAccess.allowed
+                          ? Gr8Glyph.lock
+                          : _detailLessonGlyph(lesson.kind),
+                      title: lesson.title,
+                      subtitle: lessonMeta(lesson),
+                      embedded: true,
+                      toneIndex: index % 4,
+                      completed:
+                          lesson.completed == true &&
+                          lesson.access == LibraryAccess.allowed,
+                      onTap: lesson.access == LibraryAccess.allowed
+                          ? () => _openLesson(context, lesson.ref)
+                          : null,
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -1192,10 +1194,9 @@ class _LibraryTile extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                  fontSize: 12,
-                  height: 1.75,
-                ),
+                style: Theme.of(
+                  context,
+                ).textTheme.labelLarge?.copyWith(fontSize: 12, height: 1.75),
               ),
               Text(subtitle, style: gameMuted(context)?.copyWith(fontSize: 10)),
             ],
@@ -1222,12 +1223,7 @@ class _LibraryTile extends StatelessWidget {
         ),
       );
     }
-    return GameCard(
-      radius: 16,
-      padding: 11,
-      onTap: onTap,
-      child: content,
-    );
+    return GameCard(radius: 16, padding: 11, onTap: onTap, child: content);
   }
 }
 
@@ -1263,7 +1259,9 @@ class _Progress extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final style = Theme.of(context).textTheme.labelLarge?.copyWith(fontSize: 12);
+    final style = Theme.of(
+      context,
+    ).textTheme.labelLarge?.copyWith(fontSize: 12);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 10,
