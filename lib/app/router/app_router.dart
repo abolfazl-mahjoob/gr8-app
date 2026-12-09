@@ -92,6 +92,7 @@ GoRouter createRouter(
           if (path == '/offline-player') {
             final binding = state.extra;
             return binding is OfflineBinding &&
+                    validOfflineBinding(binding) &&
                     LibraryValidation.validLessonRef(binding.lesson)
                 ? null
                 : '/downloads';

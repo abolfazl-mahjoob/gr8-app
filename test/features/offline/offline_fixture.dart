@@ -15,6 +15,7 @@ const offlineBinding = (
   account: 'fixture-account',
   device: 'fixture-device',
   lesson: offlineLesson,
+  asset: 'fixture-asset',
   generation: 'generation',
   rendition: 'low',
 );
@@ -60,6 +61,8 @@ class FixtureAuthority implements OfflineAuthority {
   bool authorized = true;
   Stream<List<int>> Function(OfflineObject object)? overrideFetch;
   Future<List<int>> Function(String name)? overrideKey;
+  Future<OfflinePackage> Function()? overrideAuthorize;
+  Future<DateTime> Function()? overrideClock;
 
   OfflinePackage get package => OfflinePackage(
     binding: binding,
@@ -76,7 +79,8 @@ class FixtureAuthority implements OfflineAuthority {
   @override
   Stream<OfflineBinding> get invalidations => changes.stream;
   @override
-  Future<DateTime> trustedNow() async => now;
+  Future<DateTime> trustedNow() async =>
+      overrideClock == null ? now : await overrideClock!();
   @override
   Future<List<OfflineOption>> options(LessonRef lesson) async {
     if (lesson != binding.lesson || revoked) {
@@ -99,7 +103,7 @@ class FixtureAuthority implements OfflineAuthority {
     if (lesson != binding.lesson || rendition != binding.rendition) {
       throw const OfflineFailure(OfflineProblem.denied);
     }
-    return verify(binding);
+    return overrideAuthorize == null ? verify(binding) : overrideAuthorize!();
   }
 
   @override

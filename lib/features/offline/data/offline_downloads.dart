@@ -8,10 +8,14 @@ import 'offline_store.dart';
 /// fetching missing objects; nothing becomes playable until all are verified.
 final class OfflineDownloads {
   OfflineDownloads(this.authority, this.store) {
-    _invalidations = authority.invalidations.listen((binding) {
-      if (!available) return;
-      unawaited(_remove(binding, revoke: false).catchError((Object _) {}));
-    });
+    _invalidations = authority.invalidations.listen(
+      (binding) {
+        if (!available) return;
+        unawaited(_remove(binding, revoke: false).catchError((Object _) {}));
+      },
+      onError: (Object _) => _authorityLost(),
+      onDone: _authorityLost,
+    );
   }
 
   final OfflineAuthority authority;
@@ -21,6 +25,8 @@ final class OfflineDownloads {
   final _paused = <OfflineBinding>{};
   final _cancellations = <OfflineBinding, DownloadCancellation>{};
   final _removing = <OfflineBinding, Future<void>>{};
+  final _settled = <OfflineBinding, Completer<void>>{};
+  Future<void> _cleanupTail = Future<void>.value();
   Future<void>? _restoring;
   bool _restored = false;
   late final StreamSubscription<OfflineBinding> _invalidations;
@@ -28,6 +34,17 @@ final class OfflineDownloads {
   bool _closed = false;
   bool _locked = false;
   Future<void>? _locking;
+  int _revision = 0;
+
+  void _authorityLost() {
+    if (available) unawaited(lockSession().catchError((Object _) {}));
+  }
+
+  void _ensureCurrent(int revision) {
+    if (!available || revision != _revision) {
+      throw const OfflineFailure(OfflineProblem.denied);
+    }
+  }
 
   bool get available => !_closed && !_locked;
 
@@ -42,11 +59,21 @@ final class OfflineDownloads {
   }
 
   Future<OfflinePackage> _verified(OfflineBinding binding) async {
+    if (!available ||
+        !validOfflineBinding(binding) ||
+        _removing.containsKey(binding)) {
+      throw const OfflineFailure(OfflineProblem.denied);
+    }
     final package = await authority.verify(binding);
-    if (package.binding != binding) {
+    if (!available ||
+        _removing.containsKey(binding) ||
+        package.binding != binding) {
       throw const OfflineFailure(OfflineProblem.denied);
     }
     final now = await authority.trustedNow();
+    if (!available || _removing.containsKey(binding)) {
+      throw const OfflineFailure(OfflineProblem.denied);
+    }
     if (!now.isBefore(package.expiresAt) ||
         package.expiresAt.difference(now) > const Duration(hours: 24)) {
       throw const OfflineFailure(OfflineProblem.expired);
@@ -102,7 +129,10 @@ final class OfflineDownloads {
     }
     if (!available) return;
     await store.prune(retained);
+    await store.usage(refresh: true);
+    if (!available) return;
     _restored = true;
+    _changes.add(states);
   }
 
   Future<List<OfflineOption>> options(LessonRef lesson) async {
@@ -126,15 +156,18 @@ final class OfflineDownloads {
 
   Future<void> enqueue(LessonRef lesson, String rendition) async {
     if (!available) throw const OfflineFailure(OfflineProblem.unavailable);
+    final revision = _revision;
     await restore();
+    _ensureCurrent(revision);
     final grant = await authority.authorizeDownload(lesson, rendition);
+    _ensureCurrent(revision);
     if (!available ||
         grant.binding.lesson != lesson ||
         grant.binding.rendition != rendition) {
       throw const OfflineFailure(OfflineProblem.denied);
     }
     final package = await _verified(grant.binding);
-    if (!available) throw const OfflineFailure(OfflineProblem.unavailable);
+    _ensureCurrent(revision);
     final existing = _states[package.binding];
     if (existing?.stage == DownloadStage.downloading ||
         existing?.stage == DownloadStage.queued ||
@@ -142,7 +175,13 @@ final class OfflineDownloads {
       return;
     }
     _paused.remove(package.binding);
-    _publish(DownloadState(package, DownloadStage.queued));
+    _publish(
+      DownloadState(
+        package,
+        DownloadStage.queued,
+        received: existing?.received ?? 0,
+      ),
+    );
     _start();
   }
 
@@ -173,18 +212,28 @@ final class OfflineDownloads {
       return;
     }
     // A previous paused stream must be fully cancelled before rescheduling.
-    await waitForIdle();
+    final revision = _revision;
+    await _settled[binding]?.future;
+    _ensureCurrent(revision);
     if (_removing.containsKey(binding)) {
       return;
     }
     final package = await _verified(binding);
-    if (!available || !_states.containsKey(binding)) return;
+    _ensureCurrent(revision);
+    if (!_states.containsKey(binding)) return;
     _paused.remove(binding);
-    _publish(DownloadState(package, DownloadStage.queued));
+    _publish(
+      DownloadState(package, DownloadStage.queued, received: state.received),
+    );
     _start();
   }
 
   void _start() {
+    if (!available ||
+        _removing.isNotEmpty ||
+        !_states.values.any((state) => state.stage == DownloadStage.queued)) {
+      return;
+    }
     _worker ??= _run().whenComplete(() {
       _worker = null;
       if (available &&
@@ -201,7 +250,7 @@ final class OfflineDownloads {
   }
 
   Future<void> _run() async {
-    while (available) {
+    while (available && _removing.isEmpty) {
       final pending = _states.values.where(
         (state) => state.stage == DownloadStage.queued,
       );
@@ -212,6 +261,8 @@ final class OfflineDownloads {
       var received = 0;
       final cancellation = DownloadCancellation();
       _cancellations[binding] = cancellation;
+      final settled = Completer<void>();
+      _settled[binding] = settled;
       bool cancelled() =>
           !available || _paused.contains(binding) || cancellation.cancelled;
       try {
@@ -231,6 +282,14 @@ final class OfflineDownloads {
         for (final object in package.objects) {
           if (verified.contains(object.name)) continue;
           if (cancelled()) throw const OfflineFailure(OfflineProblem.cancelled);
+          // Let maintenance run between objects, never during an atomic
+          // commit. A different package retains its verified progress.
+          if (_removing.isNotEmpty) {
+            _publish(
+              DownloadState(package, DownloadStage.queued, received: received),
+            );
+            return;
+          }
           final fresh = await _verified(binding);
           if (!_sameInventory(package, fresh)) {
             throw const OfflineFailure(OfflineProblem.corrupt);
@@ -283,6 +342,8 @@ final class OfflineDownloads {
         );
       } finally {
         _cancellations.remove(binding);
+        _settled.remove(binding);
+        settled.complete();
       }
     }
   }
@@ -308,20 +369,25 @@ final class OfflineDownloads {
 
   Future<void> renew(OfflineBinding binding) async {
     final state = _states[binding];
-    if (_closed ||
+    if (!available ||
         state == null ||
         state.stage == DownloadStage.downloading ||
         state.stage == DownloadStage.queued ||
         _removing.containsKey(binding)) {
       return;
     }
+    final revision = _revision;
+    await _settled[binding]?.future;
+    _ensureCurrent(revision);
     await authority.renew(binding);
+    _ensureCurrent(revision);
     final package = await _verified(binding);
     if (!_sameInventory(state.package, package)) {
       throw const OfflineFailure(OfflineProblem.corrupt);
     }
     if (_removing.containsKey(binding)) return;
     final bytes = await store.verifiedBytes(package);
+    _ensureCurrent(revision);
     _publish(
       DownloadState(
         package,
@@ -339,30 +405,53 @@ final class OfflineDownloads {
     final existing = _removing[binding];
     if (existing != null) return existing;
     if (!available) return Future<void>.value();
-    final operation = _delete(binding, revoke: revoke);
-    _removing[binding] = operation;
-    return operation.whenComplete(() {
-      _removing.remove(binding);
-    });
+    // Fence every in-flight grant/renewal before any async deletion. Hide
+    // revoked items immediately; cleanup can finish after cancellation.
+    _revision++;
+    final completion = Completer<void>();
+    _removing[binding] = completion.future;
+    _paused.add(binding);
+    _cancellations[binding]?.cancel();
+    _states.remove(binding);
+    _changes.add(states);
+    unawaited(() async {
+      try {
+        await _delete(binding, revoke: revoke);
+        completion.complete();
+      } catch (error, stack) {
+        completion.completeError(error, stack);
+      } finally {
+        _removing.remove(binding);
+        _paused.remove(binding);
+        _start();
+      }
+    }());
+    return completion.future;
   }
 
   Future<void> _delete(OfflineBinding binding, {required bool revoke}) async {
-    pause(binding);
-    _paused.add(binding);
-    _cancellations[binding]?.cancel();
-    // Invalidation events must not call revoke again. Restore owns the
-    // initial directory scan/prune, so deletion must not race it.
+    // Restore owns the initial directory scan/prune.
     try {
       await _restoring;
     } catch (_) {
       // Explicit deletion still proceeds if catalog restoration failed.
     }
-    await waitForIdle();
-    if (revoke) await authority.revoke(binding);
-    await store.remove(binding);
-    _states.remove(binding);
-    _paused.remove(binding);
-    if (available) _changes.add(states);
+    try {
+      if (revoke) await authority.revoke(binding);
+    } finally {
+      // Even if revocation fails, hide and remove the ciphertext; report the
+      // authority error rather than claiming the signed grant was revoked.
+      await waitForIdle();
+      // No new worker starts until every admitted removal has settled.
+      // Serialize disk scans/deletes so quota accounting cannot race.
+      final cleanup = _cleanupTail.then((_) async {
+        await store.remove(binding);
+        await store.usage(refresh: true);
+        if (available) _changes.add(states);
+      });
+      _cleanupTail = cleanup.catchError((Object _) {});
+      await cleanup;
+    }
   }
 
   /// Terminal for this account/device instance. A new authenticated account
@@ -371,6 +460,7 @@ final class OfflineDownloads {
 
   Future<void> _lockSession() async {
     _locked = true;
+    _revision++;
     for (final cancellation in _cancellations.values) {
       cancellation.cancel();
     }
@@ -409,6 +499,11 @@ final class OfflineDownloads {
       await _locking;
     } catch (_) {
       // A locked instance is never reused even when cleanup failed.
+    }
+    try {
+      await _restoring;
+    } catch (_) {
+      // Do not race an admitted initial catalog scan on shutdown.
     }
     await waitForIdle();
     for (final removal in _removing.values.toList()) {

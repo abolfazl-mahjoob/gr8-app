@@ -15,9 +15,30 @@ typedef OfflineBinding = ({
   String account,
   String device,
   LessonRef lesson,
+  String asset,
   String generation,
   String rendition,
 });
+
+/// Exact signed identity, including asset as well as immutable generation.
+/// This is an application value; not a new public wire schema.
+bool validOfflineBinding(OfflineBinding binding) =>
+    [
+      binding.account,
+      binding.device,
+      binding.lesson.course.courseId,
+      binding.lesson.course.versionId,
+      binding.lesson.lessonId,
+      binding.asset,
+      binding.generation,
+      binding.rendition,
+    ].every(
+      (id) =>
+          id.isNotEmpty &&
+          id.length <= 200 &&
+          id.trim() == id &&
+          !id.runes.any((rune) => rune < 32 || rune == 127),
+    );
 
 final class OfflineObject {
   OfflineObject({
@@ -63,16 +84,7 @@ final class OfflinePackage {
     required this.qualityLabel,
     required this.watermark,
   }) : objects = List.unmodifiable(objects) {
-    final ids = [
-      binding.account,
-      binding.device,
-      binding.lesson.course.courseId,
-      binding.lesson.course.versionId,
-      binding.lesson.lessonId,
-      binding.generation,
-      binding.rendition,
-    ];
-    if (ids.any((id) => id.isEmpty || id.length > 200) ||
+    if (!validOfflineBinding(binding) ||
         title.trim().isEmpty ||
         title.length > 300 ||
         qualityLabel.trim().isEmpty ||
@@ -159,6 +171,9 @@ abstract interface class OfflineAuthority {
   Stream<OfflineBinding> get invalidations;
 
   /// Ciphertext and manifests only; the grant is attached by the adapter.
+  /// Cancel the underlying request on subscription cancellation. A verified
+  /// inventory must bind account/device/version/lesson/asset/generation and
+  /// selected rendition; signatures, unseal and trusted time are not UI logic.
   Stream<List<int>> fetch(OfflinePackage package, OfflineObject object);
 
   /// Returns a single authorized key in memory after device-bound unsealing.

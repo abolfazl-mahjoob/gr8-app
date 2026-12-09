@@ -115,11 +115,11 @@ List<Gr8Destination> learnerDestinations(
       enabled: features.activity,
     ),
     entry('/settings', 'تنظیمات', Gr8Glyph.settings2),
-    // Native extensions remain available in the drawer, not the five tabs.
+    // Native downloads are visible on desktop without changing compact tabs.
+    if (features.offline) entry('/downloads', 'دانلودها', Gr8Glyph.download),
+    // Other native extensions remain available in the drawer.
     entry('/search', 'کشف دوره‌ها', Gr8Glyph.search, sidebar: false),
     entry('/recommendations', 'پیشنهادها', Gr8Glyph.compass, sidebar: false),
-    if (features.offline)
-      entry('/downloads', 'دانلودها', Gr8Glyph.download, sidebar: false),
     if (features.activity)
       entry(
         '/activity?section=messages',
