@@ -34,13 +34,15 @@ class _RewardsPanelState extends State<RewardsPanel> {
       for (final medal in summary.game?.medals ?? const <MedalProgress>[])
         medal.achievementId: medal,
     };
-    final items = summary.achievements.where(
-      (a) => switch (_filter) {
-        _AchievementFilter.all => true,
-        _AchievementFilter.earned => a.earned,
-        _AchievementFilter.next => !a.earned,
-      },
-    ).toList();
+    final items = summary.achievements
+        .where(
+          (a) => switch (_filter) {
+            _AchievementFilter.all => true,
+            _AchievementFilter.earned => a.earned,
+            _AchievementFilter.next => !a.earned,
+          },
+        )
+        .toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: viewport >= 640 ? 20 : 16,
@@ -184,11 +186,7 @@ class _AchievementGrid extends StatelessWidget {
 }
 
 class _AchievementCard extends StatelessWidget {
-  const _AchievementCard({
-    required this.item,
-    required this.medal,
-    super.key,
-  });
+  const _AchievementCard({required this.item, required this.medal, super.key});
 
   final Achievement item;
   final MedalProgress? medal;
@@ -205,9 +203,7 @@ class _AchievementCard extends StatelessWidget {
         color: colors.surface,
         borderRadius: BorderRadius.circular(19),
         border: Border.all(
-          color: item.earned
-              ? const Color(0xFFB5C4E4)
-              : colors.outlineVariant,
+          color: item.earned ? const Color(0xFFB5C4E4) : colors.outlineVariant,
         ),
       ),
       child: Column(

@@ -263,7 +263,9 @@ class GameMedal extends StatelessWidget {
         const Color(0xFFEBDBA5),
       ),
       GameTone.mint => (
-        frame ? Theme.of(context).colorScheme.primaryContainer : BrandColors.soft,
+        frame
+            ? Theme.of(context).colorScheme.primaryContainer
+            : BrandColors.soft,
         frame
             ? Theme.of(context).colorScheme.onPrimaryContainer
             : BrandColors.muted,

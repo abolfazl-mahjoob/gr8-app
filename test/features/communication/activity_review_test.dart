@@ -157,22 +157,14 @@ void main() {
     await tester.pumpAndSettle();
     await tap(tester, find.byKey(const Key('game-open-achievements')));
     expect(find.text('تالار افتخار من'), findsOneWidget);
-    final achievementHero = find.byKey(
-      const Key('reference-achievement-hero'),
-    );
-    final achievementGrid = find.byKey(
-      const Key('reference-achievement-grid'),
-    );
-    final companion = find.byKey(
-      const Key('reference-achievement-companion'),
-    );
+    final achievementHero = find.byKey(const Key('reference-achievement-hero'));
+    final achievementGrid = find.byKey(const Key('reference-achievement-grid'));
+    final companion = find.byKey(const Key('reference-achievement-companion'));
     final earnedCard = find.byKey(const ValueKey('reference-achievement-a1'));
     final nextCard = find.byKey(const ValueKey('reference-achievement-a2'));
     final earnedMedal = find.byKey(const ValueKey('reference-medal-a1'));
     final nextMedal = find.byKey(const ValueKey('reference-medal-a2'));
-    final earnedBar = find.byKey(
-      const ValueKey('reference-medal-progress-a1'),
-    );
+    final earnedBar = find.byKey(const ValueKey('reference-medal-progress-a1'));
     final nextBar = find.byKey(const ValueKey('reference-medal-progress-a2'));
     final totalBar = find.byKey(
       const Key('reference-achievement-total-progress'),
