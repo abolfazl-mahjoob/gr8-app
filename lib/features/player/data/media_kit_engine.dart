@@ -98,6 +98,9 @@ final class MediaKitEngine implements PlaybackDriver, PlaybackQualityDriver {
       await (_player.platform as NativePlayer).setProperty('vid', 'no');
     }
     await relay.prepare();
+    if (_disposed || !relay.isOpen) {
+      throw StateError('Playback unavailable');
+    }
     final initial = relay.initialRendition;
     final uri = initial == null
         ? relay.entry

@@ -66,11 +66,11 @@ import UIKit
   private func startCaptureMonitoring() {
     if captureTimer != nil { return }
     NotificationCenter.default.addObserver(
-      self, selector: #selector(captureChanged),
+      self, selector: #selector(captureChanged(_:)),
       name: UIScreen.capturedDidChangeNotification, object: nil
     )
     NotificationCenter.default.addObserver(
-      self, selector: #selector(screenshotTaken),
+      self, selector: #selector(screenshotTaken(_:)),
       name: UIApplication.userDidTakeScreenshotNotification, object: nil
     )
     // Observe scene-only changes as well as legacy screen notifications.
@@ -82,11 +82,11 @@ import UIKit
     RunLoop.main.add(timer, forMode: .common)
   }
 
-  @objc private func captureChanged() {
+  @objc private func captureChanged(_ notification: Notification) {
     if isCaptureActive() { detectCapture() }
   }
 
-  @objc private func screenshotTaken() {
+  @objc private func screenshotTaken(_ notification: Notification) {
     // This notification arrives AFTER the screenshot; it cannot erase it.
     detectCapture()
   }
