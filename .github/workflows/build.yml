@@ -91,7 +91,7 @@ jobs:
           test -f assets/demo/video/master.m3u8
           test -f assets/demo/audio/master.m3u8
           cat build/demo-assets.yaml build/demo-fonts.yaml >> pubspec.yaml
-          for font in Dana-Regular Dana-DemiBold Dana-Bold Pinar-Bold Nunito-Regular; do
+          for font in Dana-Regular Dana-Medium Dana-DemiBold Dana-Bold Pinar-Bold Nunito-Regular Nunito-SemiBold Nunito-Bold; do
             test -s "assets/brand/$font.ttf"
           done
       - name: Resolve locked dependencies

@@ -26,7 +26,8 @@ class WindowsSecurityGate extends StatefulWidget {
   State<WindowsSecurityGate> createState() => _WindowsSecurityGateState();
 }
 
-class _WindowsSecurityGateState extends State<WindowsSecurityGate> {
+class _WindowsSecurityGateState extends State<WindowsSecurityGate>
+    with WidgetsBindingObserver {
   late final bool _windows;
   bool _admitted = false;
   bool _checking = true;
@@ -37,6 +38,7 @@ class _WindowsSecurityGateState extends State<WindowsSecurityGate> {
     super.initState();
     _windows = widget.windows ?? Platform.isWindows;
     if (!_windows) return;
+    WidgetsBinding.instance.addObserver(this);
     WindowsCaptureLease.securityFailures.addListener(_block);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) unawaited(_check());
@@ -69,8 +71,29 @@ class _WindowsSecurityGateState extends State<WindowsSecurityGate> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (_admitted && state == AppLifecycleState.resumed) {
+      unawaited(_revalidate());
+    }
+  }
+
+  Future<void> _revalidate() async {
+    final revision = _revision;
+    var valid = false;
+    try {
+      valid = await widget.check();
+    } catch (_) {
+      // A failure closes the learner gate.
+    }
+    if (mounted && revision == _revision && !valid) _block();
+  }
+
+  @override
   void dispose() {
-    if (_windows) WindowsCaptureLease.securityFailures.removeListener(_block);
+    if (_windows) {
+      WidgetsBinding.instance.removeObserver(this);
+      WindowsCaptureLease.securityFailures.removeListener(_block);
+    }
     super.dispose();
   }
 

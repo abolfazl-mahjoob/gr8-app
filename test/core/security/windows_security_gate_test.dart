@@ -30,6 +30,31 @@ void main() {
     expect(find.text('تلاش مجدد'), findsOneWidget);
   });
 
+  testWidgets('resume rechecks protection without replacing valid content', (
+    tester,
+  ) async {
+    var allowed = true;
+    await tester.pumpWidget(
+      WindowsSecurityGate(
+        windows: true,
+        check: () async => allowed,
+        child: const Text('learner content', textDirection: TextDirection.ltr),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('learner content'), findsOneWidget);
+    final gate =
+        tester.state(find.byType(WindowsSecurityGate)) as WidgetsBindingObserver;
+    gate.didChangeAppLifecycleState(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(find.text('learner content'), findsOneWidget);
+    allowed = false;
+    gate.didChangeAppLifecycleState(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(find.text('learner content'), findsNothing);
+    expect(find.text('تلاش مجدد'), findsOneWidget);
+  });
+
   testWidgets('other platforms bypass the Windows gate', (tester) async {
     await tester.pumpWidget(
       WindowsSecurityGate(

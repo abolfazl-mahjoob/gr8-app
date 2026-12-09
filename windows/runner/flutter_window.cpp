@@ -27,11 +27,13 @@ bool EnableCaptureProtection(HWND hwnd) {
          IsCaptureProtected(hwnd);
 }
 
-bool ResetCaptureProtection(HWND hwnd) {
-  DWORD affinity = WDA_MONITOR;
-  return ::SetWindowDisplayAffinity(hwnd, WDA_NONE) &&
-         ::GetWindowDisplayAffinity(hwnd, &affinity) && affinity == WDA_NONE;
+// Keep the affinity stable for the lifetime of the top-level window. Avoid
+// recreating the compositor's capture state during route/focus transitions.
+bool EnsureCaptureProtection(HWND hwnd) {
+  return IsCaptureProtected(hwnd) || EnableCaptureProtection(hwnd);
 }
+
+constexpr UINT kRefreshProtectedWindow = WM_APP + 0x47;
 
 }  // namespace
 
@@ -58,8 +60,9 @@ bool FlutterWindow::OnCreate() {
   RegisterPlugins(flutter_controller_->engine());
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
-  // Capture exclusion is applied to the top-level HWND, never the Flutter
-  // surface. Multiple protected routes can overlap during navigation.
+  // Protect the hidden top-level HWND before showing learner content.
+  // If the initial attempt fails, the Dart gate remains closed and can retry.
+  EnsureCaptureProtection(GetHandle());
   capture_channel_ =
       std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
           flutter_controller_->engine()->messenger(),
@@ -69,49 +72,18 @@ bool FlutterWindow::OnCreate() {
       [this](const flutter::MethodCall<flutter::EncodableValue>& call,
              std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>>
                  result) {
-        if (call.method_name() == "preflight") {
-          // The gate is visible but no learner content is mounted yet.
-          if (capture_leases_ != 0) {
-            result->Error("capture_busy", "Protected route is closing");
-            return;
-          }
-          const bool enabled = EnableCaptureProtection(GetHandle());
-          capture_reset_pending_ = !ResetCaptureProtection(GetHandle());
-          flutter_controller_->ForceRedraw();
-          if (!enabled || capture_reset_pending_) {
-            result->Error("capture_unavailable", "Capture preflight failed");
-            return;
-          }
-          result->Success();
-          return;
-        }
-        if (call.method_name() == "acquire") {
-          if (!EnableCaptureProtection(GetHandle())) {
-            if (capture_leases_ == 0) {
-              capture_reset_pending_ = !ResetCaptureProtection(GetHandle());
-            }
+        if (call.method_name() == "preflight" ||
+            call.method_name() == "acquire") {
+          if (!EnsureCaptureProtection(GetHandle())) {
             result->Error("capture_unavailable", "Capture protection failed");
             return;
           }
-          capture_reset_pending_ = false;
-          ++capture_leases_;
           result->Success();
           return;
         }
         if (call.method_name() == "release") {
-          if (capture_leases_ > 0) {
-            --capture_leases_;
-          }
-          if (capture_leases_ == 0) {
-            capture_reset_pending_ = !ResetCaptureProtection(GetHandle());
-            ::RedrawWindow(GetHandle(), nullptr, nullptr,
-                           RDW_INVALIDATE | RDW_ALLCHILDREN);
-            flutter_controller_->ForceRedraw();
-            if (capture_reset_pending_) {
-              result->Error("capture_unavailable", "Capture reset failed");
-              return;
-            }
-          }
+          // A route ends, not the process-wide protection policy. Never
+          // disable affinity while the GR8 window is alive.
           result->Success();
           return;
         }
@@ -132,11 +104,6 @@ bool FlutterWindow::OnCreate() {
 
 void FlutterWindow::OnDestroy() {
   capture_channel_.reset();
-  if (GetHandle()) {
-    ResetCaptureProtection(GetHandle());
-  }
-  capture_leases_ = 0;
-  capture_reset_pending_ = false;
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
   }
@@ -148,14 +115,17 @@ LRESULT
 FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
                               WPARAM const wparam,
                               LPARAM const lparam) noexcept {
-  // A capture UI can temporarily take foreground activation. Redraw the
-  // existing view on return instead of hiding or replacing the application.
-  if (message == WM_ACTIVATEAPP && wparam && flutter_controller_) {
-    if (capture_leases_ == 0 && capture_reset_pending_) {
-      capture_reset_pending_ = !ResetCaptureProtection(hwnd);
-    }
+  // Post a redraw after activation handling rather than reentering the
+  // Flutter/DWM message path while Windows restores foreground focus.
+  if (flutter_controller_ &&
+      ((message == WM_ACTIVATEAPP && wparam) ||
+       (message == WM_ACTIVATE && LOWORD(wparam) != WA_INACTIVE))) {
+    ::PostMessage(hwnd, kRefreshProtectedWindow, 0, 0);
+  }
+  if (message == kRefreshProtectedWindow && flutter_controller_) {
     ::RedrawWindow(hwnd, nullptr, nullptr, RDW_INVALIDATE | RDW_ALLCHILDREN);
     flutter_controller_->ForceRedraw();
+    return 0;
   }
   // Give Flutter, including plugins, an opportunity to handle window messages.
   if (flutter_controller_) {

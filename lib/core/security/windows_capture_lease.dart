@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
-/// One protected route's lease on the native top-level Windows window.
+/// Revalidates native window protection before a protected route starts.
 final class WindowsCaptureLease {
   WindowsCaptureLease({
     bool enabled = true,
@@ -63,8 +63,7 @@ final class WindowsCaptureLease {
     try {
       await _channel.invokeMethod<void>('release');
     } on PlatformException {
-      // The native handler retries the reset on foreground activation.
-      // Do not admit another learner screen until a new preflight succeeds.
+      // An unexpected native failure must close the app-wide security gate.
       securityFailures.value++;
     } on MissingPluginException {
       // The window or engine is already gone.

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gr8_app/design_system/theme/app_theme.dart';
+import 'package:gr8_app/design_system/tokens/brand_assets.dart';
 import 'package:gr8_app/design_system/tokens/brand_colors.dart';
 
 double contrast(Color foreground, Color background) {
@@ -23,6 +24,33 @@ void main() {
     expect(dark.colorScheme.primary, BrandColors.darkAccent);
     expect(light.scaffoldBackgroundColor, BrandColors.background);
     expect(dark.scaffoldBackgroundColor, BrandColors.ink);
+  });
+
+  test('brand typography reaches all Material text slots', () {
+    final theme = applyBrandTypography(buildAppTheme());
+    for (final textTheme in [theme.textTheme, theme.primaryTextTheme]) {
+      final styles = [
+        textTheme.displayLarge,
+        textTheme.displayMedium,
+        textTheme.displaySmall,
+        textTheme.headlineLarge,
+        textTheme.headlineMedium,
+        textTheme.headlineSmall,
+        textTheme.titleLarge,
+        textTheme.titleMedium,
+        textTheme.titleSmall,
+        textTheme.bodyLarge,
+        textTheme.bodyMedium,
+        textTheme.bodySmall,
+        textTheme.labelLarge,
+        textTheme.labelMedium,
+        textTheme.labelSmall,
+      ];
+      for (final style in styles) {
+        expect(style?.fontFamily, BrandAssets.bodyFamily);
+        expect(style?.fontFamilyFallback, BrandAssets.bodyFallback);
+      }
+    }
   });
 
   for (final brightness in Brightness.values) {

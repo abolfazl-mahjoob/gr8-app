@@ -18,34 +18,32 @@ Android debug APK retains the development package identifier.
 The iOS build is simulator-only; macOS/Linux are development bundles.
 Do not merge this branch or treat the review fixtures as production adapters.
 
-Offline review builds bundle the approved Dana (400/600/700), Pinar (700)
-and Nunito (400) typefaces. The WOFF2 source assets are converted to native
-TrueType once in the plan job and transported with local media. All five
-native builds enable GR8_BRAND_ASSETS; no font download is needed at runtime.
 
-## Windows capture review
+## Typography and Windows capture review
 
-Video routes acquire native top-level window capture exclusion before playback
-and release it after playback teardown. Foreground activation requests a redraw;
-no screenshot overlay is applied. On Windows 10 2004+ and Windows 11, verify
-with Print Screen and Snipping Tool that the window is omitted from capture,
-that cancellation restores normal interaction without restarting the app,
-and that leaving the video permits ordinary screenshots again. Also verify
-minimize/restore and the existing explicit retry after a genuine session block.
-Older Windows versions may show a blank window in captures; this is not DRM.
-Native interactive device acceptance remains required.
+The owner reported partial font application and persistent gray rendering after
+capture in the first accepted build. This candidate keeps verified native
+capture affinity active for the whole window lifetime, including navigation
+away from the player, with no WDA_NONE transitions while the window exists.
+The top-level HWND uses WDA_EXCLUDEFROMCAPTURE with WDA_MONITOR fallback;
+the gate checks actual display affinity before admitting learner content.
+Foreground activation posts a redraw after message handling; deactivation
+no longer forcibly focuses the Flutter child. A failed runtime recheck
+closes the learner gate. No hooks or capture overlays are introduced.
+Genuine hidden/paused playback still follows the existing fail-closed policy.
+This is a hypothesis-driven change, not a verified fix for the owner's
+graphics issue. Capture exclusion is not commercial DRM.
 
-### Windows fail-closed entry policy
+Persian fonts use the original native Dana/Pinar TTFs from the companion app;
+Dana includes 400/500/600/700. The academy Latin Nunito asset supplies
+400/600/700 instances. The build checks representative Persian characters,
+Persian digits, and Latin letters in each intended family. Both Material text
+themes explicitly apply the common family and fallbacks. All five native
+builds enable GR8_BRAND_ASSETS; no font download is needed at runtime.
 
-Before mounting the learner app, the Windows security gate verifies native
-capture protection and resets it to WDA_NONE. The native handler first tries
-WDA_EXCLUDEFROMCAPTURE, then WDA_MONITOR, checking actual display affinity.
-If neither works, or reset cannot be verified, only the security gate and
-retry action are shown. Runtime route-acquisition or release failures also
-return to the gate. A pending reset is retried when the app regains foreground
-activation, but never while a protected route holds a lease. Focus activation
-requests native and Flutter redraw without disabling active protection.
-Genuine hidden/paused playback still follows the existing fail-closed policy;
-retry opens a fresh authorized session. This is not a guarantee against every
-capture tool, and older Windows versions are not certified runnable by this
-policy. Interactive device validation is still required.
+Interactive acceptance: on a supported Windows 10/11 device, test the
+dashboard and video with Print Screen, Win+Shift+S, Escape, repeated capture
+and recording, minimize/restore, and returning from the player. The window
+should not appear in supported captures (blank on older compatible systems)
+and must remain usable on the local monitor. Verify all text surfaces in
+light/dark mode. Device acceptance remains pending.
