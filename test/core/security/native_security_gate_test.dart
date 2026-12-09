@@ -62,7 +62,7 @@ void main() {
     expect(find.text('تلاش مجدد'), findsOneWidget);
   });
 
-  testWidgets('other platforms bypass the required native gate', (tester) async {
+  testWidgets('other platforms bypass the native gate', (tester) async {
     await tester.pumpWidget(
       NativeSecurityGate(
         windows: false,
