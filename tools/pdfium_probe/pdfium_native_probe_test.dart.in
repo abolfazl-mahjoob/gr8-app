@@ -1,0 +1,209 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
+import 'dart:typed_data';
+
+import 'package:cryptography/cryptography.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gr8_app/features/documents/data/pdfium_document.dart';
+import 'package:gr8_app/features/documents/domain/document.dart';
+import 'package:gr8_app/features/documents/presentation/reader_bloc.dart';
+import 'package:gr8_app/features/library/domain/library.dart';
+
+import 'document_fixture.dart';
+
+const _binding = (
+  account: 'probe-account',
+  device: 'probe-device',
+  lesson: readerLesson,
+  asset: 'probe-asset',
+  generation: 'probe-generation',
+  revision: 'pdfium-probe-v1',
+);
+
+/// A real synthetic vector PDF with one text page and one graphics-only page.
+/// An unused stream makes it large enough to expose whole-file eager loading.
+Uint8List _pdf() {
+  final bytes = BytesBuilder();
+  void add(String value) => bytes.add(ascii.encode(value));
+  add('%PDF-1.4\n');
+  final offsets = <int>[0];
+  void object(int id, String body) {
+    offsets.add(bytes.length);
+    add('$id 0 obj\n$body\nendobj\n');
+  }
+  object(1, '<< /Type /Catalog /Pages 2 0 R >>');
+  object(2, '<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>');
+  object(3, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 6 0 R >>');
+  object(4, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 7 0 R >>');
+  object(5, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
+  const content = 'BT /F1 22 Tf 72 700 Td (GR8 vector learning) Tj ET';
+  object(6, '<< /Length ${content.length} >>\nstream\n$content\nendstream');
+  const graphics = '0.2 0.4 0.8 rg 72 600 100 80 re f';
+  object(7, '<< /Length ${graphics.length} >>\nstream\n$graphics\nendstream');
+  final padding = List.filled(1200000, ' ').join();
+  object(8, '<< /Length ${padding.length} >>\nstream\n$padding\nendstream');
+  final xref = bytes.length;
+  add('xref\n0 ${offsets.length}\n0000000000 65535 f \n');
+  for (final offset in offsets.skip(1)) {
+    add('${offset.toString().padLeft(10, '0')} 00000 n \n');
+  }
+  add('trailer\n<< /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n$xref\n%%EOF\n');
+  return bytes.takeBytes();
+}
+
+class _Authority implements NativePdfAuthority {
+  _Authority(this.length, this._key, this._blocks);
+  final SecretKey _key;
+  final List<SecretBox> _blocks;
+  final _cipher = AesGcm.with256bits();
+  final events = StreamController<DocumentProblem>.broadcast();
+  final marks = <ReaderMark>[];
+  final reads = <int>[];
+  int page = 1;
+  bool closed = false;
+  bool tampered = false;
+  @override
+  final int length;
+  @override
+  int get blockSize => 16384;
+  @override
+  PdfBinding get binding => _binding;
+  @override
+  String get watermark => 'SYNTHETIC PDFIUM';
+  @override
+  DateTime expiresAt = DateTime.now().add(const Duration(minutes: 5));
+  @override
+  Stream<DocumentProblem> get invalidations => events.stream;
+
+  // Fixture-only AEAD framing. Not a proposed Academy protocol.
+  static List<int> aad(int index, int length) =>
+      utf8.encode(jsonEncode([_binding.account, _binding.device, _binding.lesson.course.courseId, _binding.lesson.course.versionId, _binding.lesson.lessonId, _binding.asset, _binding.generation, _binding.revision, index, length]));
+
+  static Future<_Authority> create(Uint8List plaintext) async {
+    final cipher = AesGcm.with256bits();
+    final key = await cipher.newSecretKey();
+    final blocks = <SecretBox>[];
+    for (var offset = 0; offset < plaintext.length; offset += 16384) {
+      final end = min(offset + 16384, plaintext.length);
+      blocks.add(await cipher.encrypt(
+        Uint8List.sublistView(plaintext, offset, end),
+        secretKey: key,
+        nonce: cipher.newNonce(),
+        aad: aad(blocks.length, plaintext.length),
+      ));
+    }
+    final authority = _Authority(plaintext.length, key, blocks);
+    plaintext.fillRange(0, plaintext.length, 0);
+    return authority;
+  }
+
+  @override
+  Future<Uint8List> readVerifiedBlock(int index) async {
+    if (closed || !DateTime.now().isBefore(expiresAt)) {
+      throw const DocumentFailure(DocumentProblem.denied);
+    }
+    reads.add(index);
+    final box = _blocks[index];
+    final candidate = tampered
+        ? SecretBox([...box.cipherText]..[0] ^= 1, nonce: box.nonce, mac: box.mac)
+        : box;
+    try {
+      return Uint8List.fromList(await _cipher.decrypt(candidate, secretKey: _key, aad: aad(index, length)));
+    } catch (_) {
+      throw const DocumentFailure(DocumentProblem.corrupt);
+    }
+  }
+
+  @override
+  Future<ReaderSnapshot> readSnapshot() async => ReaderSnapshot(page: page, marks: marks);
+  @override
+  Future<void> putMark(ReaderMark mark) async {
+    marks.removeWhere((value) => value.id == mark.id);
+    marks.add(mark);
+  }
+  @override
+  Future<void> deleteMark(String id) async => marks.removeWhere((mark) => mark.id == id);
+  @override
+  Future<void> savePage(int number) async { page = number; }
+  @override
+  Future<void> renew() async { expiresAt = DateTime.now().add(const Duration(minutes: 5)); }
+  @override
+  Future<void> close() async {
+    if (closed) return;
+    closed = true;
+    await events.close();
+  }
+}
+
+class _Access implements DocumentAccess {
+  _Access(this.authority);
+  final _Authority authority;
+  @override
+  Future<AuthorizedDocument> authorize(LessonRef lesson) async {
+    if (lesson != _binding.lesson) throw const DocumentFailure(DocumentProblem.denied);
+    return PdfiumDocument.open(authority, _binding);
+  }
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('real PDFium random access, vector zoom, native text and existing reader marks', () async {
+    final authority = await _Authority.create(_pdf());
+    final bloc = ReaderBloc(ReaderLibrary(), _Access(authority), readerLesson);
+    addTearDown(bloc.close);
+    await bloc.start();
+    expect(bloc.state.stage, ReaderStage.ready);
+    expect(bloc.state.info?.pdfBinding, _binding);
+    expect(bloc.state.info?.pages.length, 2);
+    expect(bloc.state.image?.width, 1200);
+    final words = bloc.state.words;
+    expect(words.map((word) => word.text).join(' '), contains('GR8 vector learning'));
+    expect(words.first.box.top, lessThan(.3));
+    final bounds = words.first.box;
+    await bloc.mark(MarkKind.highlight, color: MarkColor.green, first: 0, last: 0);
+    await bloc.sharpen(2400);
+    expect(bloc.state.image?.width, 2400);
+    expect(bloc.state.marks.single.boxes.first, same(bounds));
+    expect((await bloc.search('vector learning')).hits, isNotEmpty);
+    await bloc.goTo(2);
+    expect(bloc.state.words, isEmpty);
+    expect(bloc.state.image, isNotNull);
+    expect(authority.reads, isNotEmpty);
+    expect(authority.reads.toSet().length, lessThan((authority.length / authority.blockSize).ceil()));
+    final blocked = bloc.stream.firstWhere((state) => state.stage == ReaderStage.blocked);
+    authority.events.add(DocumentProblem.denied);
+    expect((await blocked).image, isNull);
+    await bloc.close();
+    expect(authority.closed, isTrue);
+  }, timeout: const Timeout(Duration(seconds: 120)));
+
+  test('real PDFium fails closed on tampered authenticated ciphertext', () async {
+    final authority = await _Authority.create(_pdf());
+    authority.tampered = true;
+    final bloc = ReaderBloc(ReaderLibrary(), _Access(authority), readerLesson);
+    addTearDown(bloc.close);
+    await bloc.start();
+    expect(bloc.state.stage, ReaderStage.blocked);
+    expect(bloc.state.image, isNull);
+    expect(authority.closed, isTrue);
+  }, timeout: const Timeout(Duration(seconds: 90)));
+
+  test('mixed Persian and Latin fixture exposes native text geometry', () async {
+    final file = File('build/pdfium-probe/mixed.pdf');
+    final authority = await _Authority.create(await file.readAsBytes());
+    final document = await PdfiumDocument.open(authority, _binding);
+    addTearDown(document.close);
+    final words = await document.readWords(1);
+    expect(words, isNotEmpty);
+    final text = words.map((word) => word.text).join(' ');
+    expect(text, contains('GR8'));
+    // This is a real migration gate, not a fabricated RTL success.
+    expect(text, contains('سلام'));
+    expect(words.every((word) => word.box.right > word.box.left && word.box.bottom > word.box.top), isTrue);
+    final image = await document.renderPage(1, 900, 600);
+    image.dispose();
+  }, timeout: const Timeout(Duration(seconds: 90)));
+}

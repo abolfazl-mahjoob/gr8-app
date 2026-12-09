@@ -83,6 +83,7 @@ final class BoundedPdfReader {
         size > buffer.length ||
         position > length ||
         size > length - position) {
+      buffer.fillRange(0, size.clamp(0, buffer.length).toInt(), 0);
       invalidate(DocumentProblem.corrupt);
       return 0;
     }

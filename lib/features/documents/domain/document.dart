@@ -113,11 +113,12 @@ final class DocumentInfo {
         this.chapters.length > 300) {
       throw const DocumentFailure(DocumentProblem.corrupt);
     }
-    if ((pdfBinding != null &&
-            (pdfBinding!.lesson != lesson ||
-                pdfBinding!.revision != revision ||
-                !validPdfBinding(pdfBinding!))) ||
-        this.pages.any((page) => page.native != (pdfBinding != null))) {
+    final binding = pdfBinding;
+    if ((binding != null &&
+            (binding.lesson != lesson ||
+                binding.revision != revision ||
+                !validPdfBinding(binding))) ||
+        this.pages.any((page) => page.native != (binding != null))) {
       throw const DocumentFailure(DocumentProblem.corrupt);
     }
     for (var index = 0; index < this.pages.length; index++) {
