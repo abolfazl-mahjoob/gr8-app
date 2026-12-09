@@ -63,9 +63,7 @@ class GameBadge extends StatelessWidget {
       width: 39,
       height: 39,
       decoration: BoxDecoration(
-        color: warm
-            ? const Color(0xFFFFF6D8)
-            : colors.primaryContainer,
+        color: warm ? const Color(0xFFFFF6D8) : colors.primaryContainer,
         borderRadius: BorderRadius.circular(12),
       ),
       alignment: Alignment.center,
@@ -96,12 +94,7 @@ class RewardHud extends StatelessWidget {
         fontWeight: FontWeight.w700,
       );
       final metrics = [
-        (
-          Gr8Glyph.flame,
-          rewards?.streakDays,
-          'روز',
-          const Color(0xFFE29043),
-        ),
+        (Gr8Glyph.flame, rewards?.streakDays, 'روز', const Color(0xFFE29043)),
         (Gr8Glyph.zap, rewards?.xp, 'XP', const Color(0xFFD6AA39)),
         (Gr8Glyph.star, rewards?.level, 'سطح', colors.primary),
       ];
@@ -152,9 +145,9 @@ class RewardHud extends StatelessWidget {
                                   ),
                                   Text(
                                     metric.$3,
-                                    style: gameMuted(context)?.copyWith(
-                                      fontSize: narrow ? 8 : 9,
-                                    ),
+                                    style: gameMuted(
+                                      context,
+                                    )?.copyWith(fontSize: narrow ? 8 : 9),
                                   ),
                                 ],
                               ),
@@ -305,10 +298,8 @@ class MissionCard extends StatelessWidget {
                         children: [
                           Text(
                             quest.title,
-                            style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                              fontSize: 12,
-                              height: 1.7,
-                            ),
+                            style: Theme.of(context).textTheme.labelLarge
+                                ?.copyWith(fontSize: 12, height: 1.7),
                           ),
                           Text(
                             '${gameNumber(quest.progress)} از ${gameNumber(quest.target)}',

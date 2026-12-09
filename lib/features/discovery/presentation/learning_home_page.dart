@@ -327,8 +327,8 @@ class _Hero extends StatelessWidget {
       builder: (context, constraints) {
         final viewport = MediaQuery.sizeOf(context).width;
         final wide = viewport >= 640;
-        final mark = viewport >= 480 &&
-            MediaQuery.textScalerOf(context).scale(16) <= 24;
+        final mark =
+            viewport >= 480 && MediaQuery.textScalerOf(context).scale(16) <= 24;
         final markSize = viewport >= 1024 ? 112.0 : 84.0;
         final headingSize = wide
             ? (viewport * .03).clamp(27.0, 38.0).toDouble()
@@ -538,10 +538,8 @@ class _Stats extends StatelessWidget {
                     GameBadge(metric.$1, warm: metric.$4),
                     Text(
                       metric.$2,
-                      style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        height: 1.5,
-                      ),
+                      style: Theme.of(context).textTheme.headlineSmall
+                          ?.copyWith(fontWeight: FontWeight.w700, height: 1.5),
                     ),
                     Text(
                       metric.$3,
@@ -580,10 +578,9 @@ class _Heading extends StatelessWidget {
       children: [
         Text(
           title,
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-            fontSize: 17,
-            height: 1.7,
-          ),
+          style: Theme.of(
+            context,
+          ).textTheme.titleLarge?.copyWith(fontSize: 17, height: 1.7),
         ),
         TextButton(
           style: TextButton.styleFrom(
@@ -636,10 +633,9 @@ class _CourseProgress extends StatelessWidget {
         progress == null
             ? 'پیشرفت اعلام نشده'
             : '${gameNumber(progress)}٪ تکمیل‌شده',
-        style: gameMuted(context)?.copyWith(
-          fontSize: compact ? 10 : 13,
-          height: compact ? 1.75 : 1.95,
-        ),
+        style: gameMuted(
+          context,
+        )?.copyWith(fontSize: compact ? 10 : 13, height: compact ? 1.75 : 1.95),
       ),
     ],
   );
@@ -665,17 +661,18 @@ class _ContinueCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              ['قدم بعدی', if (course.categoryLabel != null) course.categoryLabel!]
-                  .join(' · '),
+              [
+                'قدم بعدی',
+                if (course.categoryLabel != null) course.categoryLabel!,
+              ].join(' · '),
               style: gameMuted(context)?.copyWith(fontSize: 10),
             ),
             const SizedBox(height: 3),
             Text(
               course.title,
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontSize: 16,
-                height: 1.7,
-              ),
+              style: Theme.of(
+                context,
+              ).textTheme.titleLarge?.copyWith(fontSize: 16, height: 1.7),
             ),
             const SizedBox(height: 7),
             if (lesson != null)
@@ -775,10 +772,8 @@ class _CourseRail extends StatelessWidget {
                           course.title,
                           maxLines: scale <= 1.5 ? 2 : null,
                           overflow: scale <= 1.5 ? TextOverflow.ellipsis : null,
-                          style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                            fontSize: 13,
-                            height: 1.65,
-                          ),
+                          style: Theme.of(context).textTheme.labelLarge
+                              ?.copyWith(fontSize: 13, height: 1.65),
                         ),
                         if (course.access == LibraryAccess.allowed)
                           _CourseProgress(

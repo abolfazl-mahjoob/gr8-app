@@ -52,7 +52,9 @@ void main() {
     'native discovery navigation, filtering, paging and error states',
     (tester) async {
       addTearDown(GetIt.instance.reset);
-      addTearDown(() => tester.binding.setSurfaceSize(null));
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
       addTearDown(
         tester.binding.platformDispatcher.clearPlatformBrightnessTestValue,
       );
@@ -60,7 +62,7 @@ void main() {
         tester.binding.platformDispatcher.clearTextScaleFactorTestValue,
       );
       await _prepareFonts(tester);
-      await tester.binding.setSurfaceSize(const Size(390, 844));
+      tester.view.physicalSize = const Size(390, 844);
       tester.binding.platformDispatcher.platformBrightnessTestValue =
           Brightness.light;
       final gateway = TestGateway(DateTime.now());
@@ -112,13 +114,13 @@ void main() {
       expect(mark, findsNothing);
       expect(tester.getSize(art).height, 132);
       await _save(tester, '01-home-mobile');
-      await tester.binding.setSurfaceSize(const Size(479, 844));
+      tester.view.physicalSize = const Size(479, 844);
       await tester.pumpAndSettle();
       expect(mark, findsNothing);
-      await tester.binding.setSurfaceSize(const Size(480, 844));
+      tester.view.physicalSize = const Size(480, 844);
       await tester.pumpAndSettle();
       expect(tester.getSize(mark), const Size(84, 84));
-      await tester.binding.setSurfaceSize(const Size(390, 844));
+      tester.view.physicalSize = const Size(390, 844);
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.byKey(const Key('home-reference-stats')));
       await tester.pumpAndSettle();
@@ -129,13 +131,15 @@ void main() {
       await tester.ensureVisible(find.byKey(const Key('reference-reward-hud')));
       await tester.pumpAndSettle();
 
-      await tester.binding.setSurfaceSize(const Size(1440, 900));
+      tester.view.physicalSize = const Size(1440, 900);
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('gr8-side-navigation')), findsOneWidget);
       expect(tester.getSize(mark), const Size(112, 112));
       expect(tester.getSize(art).height, 170);
       await _save(tester, '02-home-desktop-light');
-      await tester.ensureVisible(find.byKey(const Key('home-reference-continue')));
+      await tester.ensureVisible(
+        find.byKey(const Key('home-reference-continue')),
+      );
       await tester.pumpAndSettle();
       await _save(tester, '15-home-desktop-continue');
       await tester.ensureVisible(find.byKey(const Key('reference-reward-hud')));
@@ -144,7 +148,7 @@ void main() {
           Brightness.dark;
       await tester.pumpAndSettle();
       await _save(tester, '03-home-desktop-dark');
-      await tester.binding.setSurfaceSize(const Size(390, 844));
+      tester.view.physicalSize = const Size(390, 844);
       await tester.pumpAndSettle();
       await _save(tester, '12-home-mobile-dark');
       await tester.ensureVisible(find.byKey(const Key('home-reference-rail')));
@@ -152,19 +156,19 @@ void main() {
       await _save(tester, '16-home-mobile-dark-library');
       await tester.ensureVisible(find.byKey(const Key('reference-reward-hud')));
       await tester.pumpAndSettle();
-      await tester.binding.setSurfaceSize(const Size(320, 640));
+      tester.view.physicalSize = const Size(320, 640);
       tester.binding.platformDispatcher.textScaleFactorTestValue = 2;
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       tester.binding.platformDispatcher.clearTextScaleFactorTestValue();
-      await tester.binding.setSurfaceSize(const Size(390, 844));
+      tester.view.physicalSize = const Size(390, 844);
       await tester.pumpAndSettle();
       await _tap(tester, find.byKey(const Key('home-resume')));
       expect(library.lessonReads.last, lessonRef);
       services<GoRouter>().go('/home');
       await tester.pumpAndSettle();
       expect(find.text('یادگیری‌ات را ادامه بده.'), findsOneWidget);
-      await tester.binding.setSurfaceSize(const Size(1440, 900));
+      tester.view.physicalSize = const Size(1440, 900);
       await tester.pumpAndSettle();
 
       services<GoRouter>().go('/search');
@@ -218,7 +222,7 @@ void main() {
         findsOneWidget,
       );
       await _tap(tester, find.byKey(const ValueKey('path-fixture-path')));
-      await tester.binding.setSurfaceSize(const Size(390, 844));
+      tester.view.physicalSize = const Size(390, 844);
       await tester.pumpAndSettle();
       await _save(tester, '07-paths-mobile');
 
@@ -228,13 +232,13 @@ void main() {
       expect(source.requests.last.mode, DiscoveryMode.recommendations);
       await _save(tester, '08-recommendations-mobile');
 
-      await tester.binding.setSurfaceSize(const Size(320, 640));
+      tester.view.physicalSize = const Size(320, 640);
       tester.binding.platformDispatcher.textScaleFactorTestValue = 2;
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       await _save(tester, '09-large-text');
       tester.binding.platformDispatcher.clearTextScaleFactorTestValue();
-      await tester.binding.setSurfaceSize(const Size(390, 844));
+      tester.view.physicalSize = const Size(390, 844);
       await tester.pumpAndSettle();
 
       services<GoRouter>().go('/account');
