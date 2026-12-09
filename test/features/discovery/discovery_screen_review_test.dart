@@ -215,7 +215,49 @@ void main() {
       expect(source.requests.last.kind, DiscoveryKind.path);
       expect(find.text('پیش‌نیاز ناتمام'), findsOneWidget);
       expect(find.text('نیاز به خرید'), findsOneWidget);
+      final emblem = find.byKey(const Key('reference-track-emblem'));
+      final firstNode = find.byKey(
+        const ValueKey('reference-track-node-stage-1'),
+      );
+      final lockedNode = find.byKey(
+        const ValueKey('reference-track-node-stage-2'),
+      );
+      final firstBar = find.byKey(
+        const ValueKey('reference-track-bar-stage-1'),
+      );
+      final connector = find.byKey(
+        const ValueKey('track-connector-stage-1'),
+      );
+      final lockedAction = find.byKey(const ValueKey('path-stage-stage-2'));
+      expect(tester.getSize(emblem), const Size(60, 60));
+      expect(tester.getSize(firstNode), const Size(48, 48));
+      expect(tester.getSize(lockedNode), const Size(48, 48));
+      expect(tester.getSize(firstBar).height, 7);
+      expect(tester.getSize(connector), const Size(3, 24));
+      expect(
+        find.byKey(const ValueKey('track-connector-stage-2')),
+        findsNothing,
+      );
+      expect(tester.widget<OutlinedButton>(lockedAction).onPressed, isNull);
+      expect(
+        tester.getSize(find.byKey(const Key('reference-track-progress'))).height,
+        7,
+      );
+      expect(
+        tester.getSize(find.byKey(const Key('reference-track-next-action'))).height,
+        44,
+      );
       await _save(tester, '06-paths-desktop');
+      await tester.ensureVisible(lockedAction);
+      await tester.pumpAndSettle();
+      await _save(tester, '21-paths-desktop-stages');
+      tester.binding.platformDispatcher.platformBrightnessTestValue =
+          Brightness.dark;
+      await tester.pumpAndSettle();
+      await _save(tester, '22-paths-desktop-stages-dark');
+      await tester.ensureVisible(emblem);
+      await tester.pumpAndSettle();
+      await _save(tester, '23-paths-desktop-dark');
       await _tap(tester, find.byKey(const ValueKey('path-fixture-path-2')));
       expect(
         find.text('ترتیب مراحل این مسیر هنوز از کاتالوگ دریافت نشده است.'),
@@ -225,6 +267,33 @@ void main() {
       tester.view.physicalSize = const Size(390, 844);
       await tester.pumpAndSettle();
       await _save(tester, '07-paths-mobile');
+      await tester.ensureVisible(lockedAction);
+      await tester.pumpAndSettle();
+      await _save(tester, '24-paths-mobile-stages-dark');
+      tester.binding.platformDispatcher.platformBrightnessTestValue =
+          Brightness.light;
+      await tester.pumpAndSettle();
+      await _save(tester, '25-paths-mobile-stages-light');
+      await tester.ensureVisible(emblem);
+      await tester.pumpAndSettle();
+      await _save(tester, '26-paths-mobile-light');
+      tester.view.physicalSize = const Size(359, 844);
+      await tester.pumpAndSettle();
+      expect(tester.getSize(emblem), const Size(44, 44));
+      tester.view.physicalSize = const Size(360, 844);
+      await tester.pumpAndSettle();
+      expect(tester.getSize(emblem), const Size(60, 60));
+      tester.view.physicalSize = const Size(320, 640);
+      tester.binding.platformDispatcher.textScaleFactorTestValue = 2;
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      await _save(tester, '27-paths-large-text');
+      tester.binding.platformDispatcher.clearTextScaleFactorTestValue();
+      tester.view.physicalSize = const Size(390, 844);
+      await tester.pumpAndSettle();
+      await _tap(tester, find.byKey(const ValueKey('path-stage-stage-1')));
+      expect(find.text('هدف‌های یادگیری'), findsOneWidget);
+      await _tap(tester, find.text('بازگشت'));
 
       services<GoRouter>().go('/recommendations');
       await tester.pumpAndSettle();

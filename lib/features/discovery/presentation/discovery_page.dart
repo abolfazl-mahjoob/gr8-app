@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import '../../../app/router/learner_destinations.dart';
 import '../../../design_system/components/gr8_icon.dart';
 import '../../../design_system/layouts/gr8_workspace.dart';
+import '../../../design_system/tokens/brand_colors.dart';
+import '../../gamification/presentation/game_components.dart';
 import '../../auth/domain/identity.dart';
 import '../../communication/domain/activity.dart';
 import '../../library/domain/library.dart';
@@ -459,30 +461,60 @@ class _PathHero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'برنامه شخصی · مسیر مرحله‌ای',
-                    style: theme.textTheme.bodySmall,
+    final colors = theme.colorScheme;
+    final width = MediaQuery.sizeOf(context).width;
+    final small = width <= 359;
+    final headingSize = (width * .03).clamp(23.0, 34.0).toDouble();
+    return GameCard(
+      key: const Key('reference-track-hero'),
+      radius: 16,
+      padding: 18,
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'برنامه شخصی · مسیر مرحله‌ای',
+                  style: gameMuted(context)?.copyWith(fontSize: 10),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 3),
+                  child: Text(
+                    'مسیرهای یادگیری',
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      fontSize: headingSize,
+                      height: 1.5,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                  Text('مسیرهای یادگیری', style: theme.textTheme.headlineSmall),
-                  const Text(
-                    'از یک مهارت تا مجموعه‌ای از دوره‌های به‌هم‌پیوسته؛ با پیشرفت مستقل هر دوره.',
-                  ),
-                ],
-              ),
+                ),
+                Text(
+                  'از یک مهارت تا مجموعه‌ای از دوره‌های به‌هم‌پیوسته؛ '
+                  'با پیشرفت مستقل هر دوره.',
+                  style: gameMuted(context)?.copyWith(fontSize: 11),
+                ),
+              ],
             ),
-            const SizedBox(width: 12),
-            const _GlyphTile(glyph: Gr8Glyph.compass),
-          ],
-        ),
+          ),
+          const SizedBox(width: 12),
+          Container(
+            key: const Key('reference-track-emblem'),
+            width: small ? 44 : 60,
+            height: small ? 44 : 60,
+            decoration: BoxDecoration(
+              color: colors.primaryContainer,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            alignment: Alignment.center,
+            child: Gr8Icon(
+              Gr8Glyph.compass,
+              size: small ? 24 : 34,
+              color: colors.primary,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -506,72 +538,171 @@ class _PathResultsState extends State<_PathResults> {
     final selected = matches.isEmpty ? widget.entries.first : matches.first;
     final path = selected.path;
     final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final width = MediaQuery.sizeOf(context).width;
+    final gap = width >= 640 ? 20.0 : 16.0;
     final nextId = path?.nextStageId;
     final next = path?.stages.where((stage) => stage.id == nextId);
     final nextStage = next == null || next.isEmpty ? null : next.first;
+    final allDone = path != null &&
+        path.stages.isNotEmpty &&
+        path.completedStages == path.stages.length &&
+        path.progressPercent == 100;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: gap,
       children: [
         Wrap(
           spacing: 7,
-          runSpacing: 6,
+          runSpacing: 7,
           children: [
             for (final entry in widget.entries)
-              ChoiceChip(
-                key: ValueKey('path-${entry.id}'),
-                label: Text(entry.title),
+              Semantics(
                 selected: entry.id == selected.id,
-                onSelected: (_) => setState(() => _selected = entry.id),
+                child: OutlinedButton(
+                  key: ValueKey('path-${entry.id}'),
+                  style: OutlinedButton.styleFrom(
+                    backgroundColor: entry.id == selected.id
+                        ? colors.primaryContainer
+                        : colors.surface,
+                    foregroundColor: entry.id == selected.id
+                        ? colors.primary
+                        : colors.onSurfaceVariant,
+                    side: BorderSide(
+                      color: entry.id == selected.id
+                          ? const Color(0xFFB5C4E4)
+                          : colors.outlineVariant,
+                    ),
+                    shape: const StadiumBorder(),
+                    minimumSize: Size.zero,
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 9,
+                      horizontal: 13,
+                    ),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    textStyle: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  onPressed: () => setState(() => _selected = entry.id),
+                  child: Text(entry.title),
+                ),
               ),
           ],
         ),
-        const SizedBox(height: 12),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(15),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(selected.title, style: theme.textTheme.titleLarge),
-                const SizedBox(height: 6),
-                Text(selected.summary),
-                if (path?.progressPercent case final progress?) ...[
-                  const SizedBox(height: 12),
-                  Text('$progress٪ پیشرفت مسیر'),
-                  const SizedBox(height: 5),
-                  LinearProgressIndicator(value: progress / 100),
-                ],
-                if (path != null && path.completedStages != null)
-                  Text('${path.completedStages} از ${path.stages.length} دوره'),
-                if (nextStage != null) ...[
-                  const SizedBox(height: 12),
-                  Text('ایستگاه بعدی', style: theme.textTheme.bodySmall),
-                  Text(nextStage.title, style: theme.textTheme.labelLarge),
-                  FilledButton(
-                    onPressed: nextStage.courseReference == null
-                        ? null
-                        : () => _openPathCourse(context, nextStage),
-                    child: const Text('ادامه'),
+        GameCard(
+          key: const Key('reference-track-overview'),
+          radius: 21,
+          padding: width <= 600 ? 12 : 15,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 12,
+            children: [
+              Text(
+                selected.title,
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontSize: 19,
+                  height: 1.65,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              Text(
+                selected.summary,
+                style: gameMuted(context)?.copyWith(fontSize: 13),
+              ),
+              if (path != null) ...[
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 7,
+                  children: [
+                    Text(
+                      path.progressPercent == null
+                          ? 'پیشرفت اعلام نشده'
+                          : '${gameNumber(path.progressPercent)}٪ پیشرفت مسیر',
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        color: colors.primary,
+                        fontSize: 10,
+                      ),
+                    ),
+                    if (path.completedStages != null)
+                      Text(
+                        '${gameNumber(path.completedStages)} از '
+                        '${gameNumber(path.stages.length)} دوره',
+                        style: gameMuted(context)?.copyWith(fontSize: 10),
+                      ),
+                  ],
+                ),
+                if (path.progressPercent case final progress?)
+                  _TrackProgress(
+                    key: const Key('reference-track-progress'),
+                    progress: progress,
+                    label: 'پیشرفت مسیر',
                   ),
-                ],
               ],
-            ),
+              if (nextStage != null)
+                _TrackNext(stage: nextStage)
+              else if (allDone)
+                Row(
+                  children: [
+                    Gr8Icon(Gr8Glyph.check, size: 18, color: colors.primary),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        'تمام مراحل این مسیر کامل شده‌اند.',
+                        style: TextStyle(color: colors.primary),
+                      ),
+                    ),
+                  ],
+                ),
+            ],
           ),
         ),
-        const SizedBox(height: 12),
         if (path == null)
           const Text('ترتیب مراحل این مسیر هنوز از کاتالوگ دریافت نشده است.')
         else
-          for (final (index, stage) in path.stages.indexed)
-            _PathStageCard(
-              stage: stage,
-              index: index,
-              next: stage.id == path.nextStageId,
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final (index, stage) in path.stages.indexed) ...[
+                  _PathStageCard(
+                    stage: stage,
+                    next: stage.id == path.nextStageId,
+                  ),
+                  if (index < path.stages.length - 1)
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Padding(
+                        padding: const EdgeInsetsDirectional.only(start: 36),
+                        child: Container(
+                          key: ValueKey('track-connector-${stage.id}'),
+                          width: 3,
+                          height: 24,
+                          color: colors.outlineVariant,
+                        ),
+                      ),
+                    ),
+                ],
+                if (path.stages.isEmpty)
+                  const Text('مرحله‌ای در دسترس نیست'),
+              ],
             ),
+          ),
+        Text(
+          'دسترسی مالی و پیش‌نیاز آموزشی مستقل‌اند؛ '
+          'دسترسی واقعی هنگام ورود به دوره بررسی می‌شود.',
+          style: gameMuted(context)?.copyWith(fontSize: 10),
+        ),
       ],
     );
   }
 }
+
+bool _stageOpen(DiscoveryPathStage stage) =>
+    stage.hasFinancialAccess == true && stage.prerequisitesMet == true;
 
 void _openPathCourse(BuildContext context, DiscoveryPathStage stage) {
   final reference = stage.courseReference;
@@ -590,93 +721,294 @@ void _openPathCourse(BuildContext context, DiscoveryPathStage stage) {
   );
 }
 
-class _PathStageCard extends StatelessWidget {
-  const _PathStageCard({
-    required this.stage,
-    required this.index,
-    required this.next,
+ButtonStyle _trackActionStyle() => const ButtonStyle(
+  minimumSize: WidgetStatePropertyAll(Size(0, 44)),
+  padding: WidgetStatePropertyAll(
+    EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+  ),
+  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+  textStyle: WidgetStatePropertyAll(
+    TextStyle(fontSize: 13, fontWeight: FontWeight.w700, height: 1.6),
+  ),
+);
+
+class _TrackProgress extends StatelessWidget {
+  const _TrackProgress({
+    required this.progress,
+    required this.label,
+    super.key,
   });
 
+  final int progress;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => LinearProgressIndicator(
+    value: progress / 100,
+    minHeight: 7,
+    borderRadius: BorderRadius.circular(100),
+    color: BrandColors.primary,
+    backgroundColor: Theme.of(context).colorScheme.outlineVariant,
+    semanticsLabel: label,
+  );
+}
+
+class _TrackNext extends StatelessWidget {
+  const _TrackNext({required this.stage});
+
   final DiscoveryPathStage stage;
-  final int index;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final open = _stageOpen(stage);
+    return DecoratedBox(
+      key: const Key('reference-track-next'),
+      decoration: BoxDecoration(
+        color: theme.scaffoldBackgroundColor,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: colors.outlineVariant),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final stack = constraints.maxWidth < 300 ||
+                MediaQuery.textScalerOf(context).scale(16) > 24;
+            final button = OutlinedButton(
+              key: const Key('reference-track-next-action'),
+              style: _trackActionStyle(),
+              onPressed: stage.courseReference == null
+                  ? null
+                  : () => _openPathCourse(context, stage),
+              child: Text(open ? 'ادامه' : 'شرایط دسترسی'),
+            );
+            final description = Row(
+              children: [
+                Gr8Icon(open ? Gr8Glyph.play : Gr8Glyph.lock, size: 20),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    spacing: 4,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('ایستگاه بعدی', style: gameMuted(context)),
+                      Text(stage.title, style: theme.textTheme.labelLarge),
+                    ],
+                  ),
+                ),
+              ],
+            );
+            return stack
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: 8,
+                    children: [description, button],
+                  )
+                : Row(
+                    children: [
+                      Expanded(child: description),
+                      const SizedBox(width: 8),
+                      button,
+                    ],
+                  );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _PathStageCard extends StatelessWidget {
+  const _PathStageCard({required this.stage, required this.next});
+
+  final DiscoveryPathStage stage;
   final bool next;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: next ? colors.primaryContainer : colors.surface,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: next ? colors.primary : colors.outlineVariant,
+    final open = _stageOpen(stage);
+    final done = stage.progressPercent == 100;
+    final knownLocked = stage.hasFinancialAccess == false ||
+        stage.prerequisitesMet == false;
+    final muted = gameMuted(context)?.copyWith(fontSize: 10);
+    final buttonLabel = done
+        ? 'مرور دوره'
+        : open
+        ? 'ورود به دوره'
+        : stage.hasFinancialAccess == true && knownLocked
+        ? 'مشاهده پیش‌نیاز'
+        : 'جزئیات دوره';
+    final action = stage.courseReference == null
+        ? null
+        : () => _openPathCourse(context, stage);
+    final button = open
+        ? FilledButton(
+            key: ValueKey('path-stage-${stage.id}'),
+            style: _trackActionStyle(),
+            onPressed: action,
+            child: Text(buttonLabel),
+          )
+        : OutlinedButton(
+            key: ValueKey('path-stage-${stage.id}'),
+            style: _trackActionStyle(),
+            onPressed: action,
+            child: Text(buttonLabel),
+          );
+    return DecoratedBox(
+      key: ValueKey('reference-track-stage-${stage.id}'),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: next ? colors.primary : colors.outlineVariant,
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              key: ValueKey('reference-track-node-${stage.id}'),
+              width: 48,
+              height: 48,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: done
+                    ? colors.primaryContainer
+                    : open
+                    ? BrandColors.primary
+                    : theme.scaffoldBackgroundColor,
+                shape: BoxShape.circle,
+                border: Border.all(
+                  width: 2,
+                  color: done || open
+                      ? colors.primary
+                      : colors.outlineVariant,
+                ),
+              ),
+              child: Gr8Icon(
+                done
+                    ? Gr8Glyph.check
+                    : open
+                    ? Gr8Glyph.play
+                    : knownLocked
+                    ? Gr8Glyph.lock
+                    : Gr8Glyph.info,
+                size: 25,
+                color: done
+                    ? colors.primary
+                    : open
+                    ? BrandColors.onPrimary
+                    : colors.onSurfaceVariant,
               ),
             ),
-            child: Text((index + 1).toString()),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Card(
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-                side: BorderSide(
-                  color: next ? colors.primary : colors.outlineVariant,
-                ),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      stage.lessonCount == null
-                          ? stage.label
-                          : '${stage.label} · ${stage.lessonCount} درس',
-                      style: theme.textTheme.bodySmall,
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 8,
+                children: [
+                  Text(
+                    stage.lessonCount == null
+                        ? stage.label
+                        : '${stage.label} · ${gameNumber(stage.lessonCount)} درس',
+                    style: muted,
+                  ),
+                  Text(
+                    stage.title,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontSize: 15,
+                      height: 1.7,
+                      fontWeight: FontWeight.w700,
                     ),
-                    Text(stage.title, style: theme.textTheme.titleLarge),
-                    const SizedBox(height: 8),
+                  ),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      if (stage.hasFinancialAccess case final access?)
+                        _StageStatus(
+                          glyph: access ? Gr8Glyph.check : Gr8Glyph.wallet,
+                          label: access ? 'دسترسی مالی فعال' : 'نیاز به خرید',
+                        ),
+                      if (stage.prerequisitesMet case final met?)
+                        _StageStatus(
+                          glyph: met ? Gr8Glyph.check : Gr8Glyph.lock,
+                          label: met ? 'پیش‌نیاز تکمیل' : 'پیش‌نیاز ناتمام',
+                        ),
+                    ],
+                  ),
+                  if (stage.progressPercent case final progress?) ...[
                     Wrap(
-                      spacing: 10,
-                      runSpacing: 6,
+                      alignment: WrapAlignment.spaceBetween,
+                      spacing: 7,
                       children: [
-                        if (stage.hasFinancialAccess case final access?)
-                          Text(access ? 'دسترسی مالی فعال' : 'نیاز به خرید'),
-                        if (stage.prerequisitesMet case final met?)
-                          Text(met ? 'پیش‌نیاز تکمیل' : 'پیش‌نیاز ناتمام'),
+                        Text('${gameNumber(progress)}٪ تکمیل', style: muted),
+                        Text(
+                          done
+                              ? 'تکمیل‌شده'
+                              : open
+                              ? 'آماده یادگیری'
+                              : knownLocked
+                              ? 'قفل'
+                              : 'دسترسی نامشخص',
+                          style: muted,
+                        ),
                       ],
                     ),
-                    if (stage.progressPercent case final progress?) ...[
-                      const SizedBox(height: 9),
-                      LinearProgressIndicator(value: progress / 100),
-                      Text('$progress٪ تکمیل'),
-                    ],
-                    const SizedBox(height: 8),
-                    OutlinedButton(
-                      key: ValueKey('path-stage-${stage.id}'),
-                      onPressed: stage.courseReference == null
-                          ? null
-                          : () => _openPathCourse(context, stage),
-                      child: const Text('جزئیات دوره'),
+                    _TrackProgress(
+                      key: ValueKey('reference-track-bar-${stage.id}'),
+                      progress: progress,
+                      label: 'پیشرفت ${stage.title}',
                     ),
                   ],
-                ),
+                  button,
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _StageStatus extends StatelessWidget {
+  const _StageStatus({required this.glyph, required this.label});
+
+  final Gr8Glyph glyph;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: Theme.of(context).scaffoldBackgroundColor,
+      borderRadius: BorderRadius.circular(9),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 7),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Gr8Icon(glyph, size: 15),
+          const SizedBox(width: 4),
+          Flexible(
+            child: Text(
+              label,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                fontSize: 11,
               ),
             ),
           ),
         ],
       ),
-    );
-  }
+    ),
+  );
 }
 
 class _DiscoveryStatus extends StatelessWidget {
