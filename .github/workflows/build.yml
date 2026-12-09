@@ -1,23 +1,10 @@
-name: Native build
+name: Offline Demo build
 
 on:
   pull_request:
     paths-ignore:
       - '**/*.md'
       - 'licenses/**'
-  workflow_dispatch:
-    inputs:
-      target:
-        description: Native build target
-        required: true
-        type: choice
-        options:
-          - android
-          - ios-simulator
-          - windows
-          - macos
-          - linux
-          - all
 
 permissions:
   contents: read
@@ -29,7 +16,8 @@ concurrency:
 jobs:
   plan:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    if: github.head_ref == 'review/offline-demo'
+    timeout-minutes: 15
     outputs:
       targets: ${{ steps.impact.outputs.targets }}
     steps:
@@ -39,21 +27,27 @@ jobs:
           fetch-depth: 0
       - name: Verify native impact rules
         run: python3 -m unittest discover -s tools -p 'test_*.py'
-      - name: Plan native targets
+      - name: Select every native review target
         id: impact
         shell: bash
-        env:
-          EVENT: ${{ github.event_name }}
-          BASE: ${{ github.event.pull_request.base.sha }}
-          TARGET: ${{ inputs.target }}
         run: |
-          if [ "$EVENT" = "pull_request" ]; then
-            targets=$(python3 tools/native_impact.py --base "$BASE")
-          else
-            targets=$(python3 tools/native_impact.py --target "$TARGET")
-          fi
-          echo "Selected targets: $targets"
-          echo "targets=$targets" >> "$GITHUB_OUTPUT"
+          echo 'targets=["windows","android","ios-simulator","macos","linux"]' >> "$GITHUB_OUTPUT"
+      - name: Generate three-minute video and audio fixtures
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg openssl
+          mkdir -p build
+          python3 tools/prepare_demo_media.py
+      - name: Upload local demo media
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: demo-media
+          path: |
+            assets/demo/
+            build/demo-assets.yaml
+          if-no-files-found: error
+          retention-days: 1
+
   build:
     needs: plan
     if: needs.plan.outputs.targets != '[]'
@@ -72,6 +66,17 @@ jobs:
           flutter-version-file: .fvmrc
           channel: stable
           cache: true
+      - name: Download generated local media
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: demo-media
+          path: .
+      - name: Stage assets into disposable demo checkout
+        shell: bash
+        run: |
+          test -f assets/demo/video/master.m3u8
+          test -f assets/demo/audio/master.m3u8
+          cat build/demo-assets.yaml >> pubspec.yaml
       - name: Resolve locked dependencies
         run: flutter pub get --enforce-lockfile
       - name: Install Linux desktop dependencies
@@ -79,23 +84,23 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libstdc++-12-dev libsecret-1-dev libmpv-dev
       - name: Android debug APK
         if: matrix.target == 'android'
-        run: flutter build apk --debug
+        run: flutter build apk --debug --target test/demo_main.dart
       - name: iOS simulator app
         if: matrix.target == 'ios-simulator'
-        run: flutter build ios --simulator --debug
+        run: flutter build ios --simulator --debug --target test/demo_main.dart
       - name: Windows build
         if: matrix.target == 'windows'
-        run: flutter build windows --release
+        run: flutter build windows --release --target test/demo_main.dart
       - name: Package and smoke-test Windows installer
         if: matrix.target == 'windows'
         shell: pwsh
         run: ./windows/installer/package.ps1 -SmokeTest
       - name: macOS debug app
         if: matrix.target == 'macos'
-        run: flutter build macos --debug
+        run: flutter build macos --debug --target test/demo_main.dart
       - name: Linux build
         if: matrix.target == 'linux'
-        run: flutter build linux --release
+        run: flutter build linux --release --target test/demo_main.dart
       - name: Verify development output
         shell: bash
         env:
@@ -110,7 +115,7 @@ jobs:
             *) exit 2 ;;
           esac
           test -e "$dir/$item"
-          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && [ "$TARGET" != "windows" ]; then
+          if [ "$TARGET" != "windows" ] && [ "$TARGET" != "android" ]; then
             mkdir -p dist
             tar -czf "dist/gr8-$TARGET.tar.gz" -C "$dir" "$item"
           fi
@@ -118,15 +123,23 @@ jobs:
         if: matrix.target == 'windows'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: GR8-Windows-Setup
-          path: dist/GR8-Setup.exe
+          name: GR8 Installer Demo
+          path: 'dist/GR8 Installer.exe'
           if-no-files-found: error
           retention-days: 7
-      - name: Upload requested development output
-        if: github.event_name == 'workflow_dispatch' && matrix.target != 'windows'
+      - name: Upload Android demo APK
+        if: matrix.target == 'android'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: gr8-${{ matrix.target }}-development
+          name: GR8 Academy Android Demo
+          path: build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload other demo development output
+        if: matrix.target != 'windows' && matrix.target != 'android'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: gr8-${{ matrix.target }}-offline-demo
           path: dist/*.tar.gz
           if-no-files-found: error
           retention-days: 7

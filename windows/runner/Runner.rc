@@ -90,12 +90,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "academy.gr8" "\0"
-            VALUE "FileDescription", "GR8" "\0"
+            VALUE "FileDescription", "GR8 Academy" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "gr8_app" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 academy.gr8. All rights reserved." "\0"
-            VALUE "OriginalFilename", "gr8_app.exe" "\0"
-            VALUE "ProductName", "GR8" "\0"
+            VALUE "OriginalFilename", "GR8 Academy.exe" "\0"
+            VALUE "ProductName", "GR8 Academy" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

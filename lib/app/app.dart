@@ -91,7 +91,7 @@ class _Gr8AppState extends State<Gr8App> with WidgetsBindingObserver {
     child: BlocProvider(
       create: (_) => AppBloc()..add(const AppStarted()),
       child: MaterialApp.router(
-        title: 'GR8',
+        title: 'GR8 Academy · Demo',
         locale: const Locale('fa'),
         supportedLocales: const [Locale('fa')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
@@ -104,7 +104,11 @@ class _Gr8AppState extends State<Gr8App> with WidgetsBindingObserver {
             mode: _themeMode,
             onSelect: _setTheme,
             saved: _themeSaved,
-            child: child!,
+            child: Banner(
+              message: 'OFFLINE DEMO',
+              location: BannerLocation.topEnd,
+              child: child!,
+            ),
           ),
         ),
         theme: buildAppTheme(),
