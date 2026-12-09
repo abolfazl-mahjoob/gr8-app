@@ -2,7 +2,6 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
-import 'dart:typed_data';
 
 import 'package:cryptography/cryptography.dart';
 import 'package:flutter/foundation.dart';
@@ -66,7 +65,9 @@ class _Library implements LibrarySource {
       LibraryPageData(courses: cursor != null || query.filter == LibraryFilter.completed || (query.term.isNotEmpty && !_course.title.contains(query.term)) ? [] : [_course]);
   @override
   Future<LibraryCourseDetail> readCourse(CourseRef ref) async {
-    if (ref != learning.course) throw const LibraryFailure(LibraryError.denied);
+    if (ref != learning.course) {
+      throw const LibraryFailure(LibraryError.denied);
+    }
     return LibraryCourseDetail(course: _course, sections: [
       LibrarySection(id: 'media', title: 'فصل اول — محتوای واقعی نمونه', lessons: _lessons.take(3)),
       LibrarySection(id: 'practice', title: 'فصل دوم — بررسی یادگیری', lessons: _lessons.skip(3)),
@@ -89,7 +90,9 @@ class _Media implements MediaPlaybackAccess {
   @override
   Future<VideoPlaybackSession> authorize(LessonRef lesson) async {
     final folder = lesson == learning.video ? 'video' : lesson == audio ? 'audio' : null;
-    if (folder == null) throw const PlaybackFailure(PlaybackProblem.denied);
+    if (folder == null) {
+      throw const PlaybackFailure(PlaybackProblem.denied);
+    }
     return VideoPlaybackSession(lesson: lesson, source: _MediaSource(folder));
   }
 }
@@ -116,12 +119,16 @@ class _MediaSource implements AuthorizedPlaybackSource {
       throw const PlaybackFailure(PlaybackProblem.denied);
     }
     final data = await rootBundle.load('assets/review/$folder/$object');
-    if (_closed) throw const PlaybackFailure(PlaybackProblem.denied);
+    if (_closed) {
+      throw const PlaybackFailure(PlaybackProblem.denied);
+    }
     yield data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
   }
   @override
   Future<void> renew() async {
-    if (_closed) throw const PlaybackFailure(PlaybackProblem.denied);
+    if (_closed) {
+      throw const PlaybackFailure(PlaybackProblem.denied);
+    }
     expiresAt = DateTime.now().add(const Duration(minutes: 30));
   }
   @override
@@ -220,7 +227,9 @@ class _Authority implements NativePdfAuthority {
 class _PdfAccess implements DocumentAccess {
   @override
   Future<AuthorizedDocument> authorize(LessonRef lesson) async {
-    if (lesson != document) throw const DocumentFailure(DocumentProblem.denied);
+    if (lesson != document) {
+      throw const DocumentFailure(DocumentProblem.denied);
+    }
     final data = await rootBundle.load('assets/review/sample.pdf');
     final bytes = Uint8List.fromList(data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes));
     final authority = await _Authority.create(bytes);
@@ -231,21 +240,27 @@ class _PdfAccess implements DocumentAccess {
 class _Learning implements LearningAccess {
   @override
   Future<AuthorizedLearning> authorize(CourseRef course) async {
-    if (course != learning.course) throw const LearningFailure(LearningProblem.denied);
+    if (course != learning.course) {
+      throw const LearningFailure(LearningProblem.denied);
+    }
     return learning.FixtureLearning();
   }
 }
 class _Assessment implements AssessmentAccess {
   @override
   Future<AuthorizedAssessment> authorize(LessonRef lesson) async {
-    if (lesson != learning.assessment) throw const LearningFailure(LearningProblem.denied);
+    if (lesson != learning.assessment) {
+      throw const LearningFailure(LearningProblem.denied);
+    }
     return learning.FixtureAssessment();
   }
 }
 class _Live implements LiveAccess {
   @override
   Future<LiveSession> authorize(LessonRef lesson) async {
-    if (lesson != live.liveLesson) throw StateError('Review lesson unavailable');
+    if (lesson != live.liveLesson) {
+      throw StateError('Review lesson unavailable');
+    }
     return live.FixtureRoom();
   }
 }
