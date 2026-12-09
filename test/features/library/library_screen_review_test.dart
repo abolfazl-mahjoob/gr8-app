@@ -244,10 +244,7 @@ void main() {
         tester.getCenter(lockedNode).dx,
         lessThan(tester.getCenter(nextNode).dx),
       );
-      expect(
-        find.byKey(const Key('reference-path-next-dot')),
-        findsOneWidget,
-      );
+      expect(find.byKey(const Key('reference-path-next-dot')), findsOneWidget);
       expect(find.byKey(const Key('reference-path-back')), findsOneWidget);
       await _save(tester, '12-course-path-mobile');
       final finish = find.byKey(const Key('reference-path-finish'));

@@ -167,7 +167,8 @@ class CoursePath extends StatelessWidget {
                             for (final lesson in section.lessons)
                               _PathStep(
                                 lesson: lesson,
-                                next: lesson.ref == detail.resume &&
+                                next:
+                                    lesson.ref == detail.resume &&
                                     lesson.completed != true,
                                 shift: const [0, 1, 2, 1, 0, 3, 0][index % 7],
                                 connector: ++index < total,
@@ -177,8 +178,7 @@ class CoursePath extends StatelessWidget {
                               ),
                           ],
                         ),
-                      if (total == 0)
-                        const Text('درسی در دسترس نیست'),
+                      if (total == 0) const Text('درسی در دسترس نیست'),
                     ],
                   ),
                 ),
