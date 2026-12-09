@@ -21,13 +21,8 @@ const _capture = bool.fromEnvironment('GR8_CAPTURE_IDENTITY');
 const _surface = Key('identity-review-surface');
 
 Future<void> _primeBrandImages(WidgetTester tester) async {
-  if (!BrandAssets.enabled) return;
   await tester.runAsync(() async {
-    for (final name in [
-      BrandAssets.lightLogo,
-      BrandAssets.darkLogo,
-      BrandAssets.icon,
-    ]) {
+    for (final name in [BrandAssets.lightLogo, BrandAssets.icon]) {
       final stream = AssetImage(name).resolve(ImageConfiguration.empty);
       final ready = Completer<void>();
       final listener = ImageStreamListener(
@@ -50,7 +45,6 @@ Future<void> _primeBrandImages(WidgetTester tester) async {
 }
 
 void _expectBrandLogo(WidgetTester tester) {
-  if (!BrandAssets.enabled) return;
   final image = find.descendant(
     of: find.byKey(const Key('identity-logo')),
     matching: find.byType(RawImage),

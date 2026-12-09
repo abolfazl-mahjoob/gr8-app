@@ -20,28 +20,13 @@ class Gr8BrandMark extends StatelessWidget {
     final dark = onDarkSurface || theme.brightness == Brightness.dark;
     return SizedBox(
       width: width,
-      height: symbol ? width : width * 219 / 384,
-      child: Center(
-        child: BrandAssets.enabled
-            ? Image.asset(
-                symbol
-                    ? BrandAssets.icon
-                    : dark
-                    ? BrandAssets.darkLogo
-                    : BrandAssets.lightLogo,
-                fit: BoxFit.contain,
-                semanticLabel: 'GR8 Academy',
-              )
-            : Text(
-                'GR8',
-                textDirection: TextDirection.ltr,
-                style: theme.textTheme.titleLarge?.copyWith(
-                  color: onDarkSurface
-                      ? Colors.white
-                      : theme.colorScheme.primary,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
+      height: symbol ? width : width * 1008 / 1260,
+      child: Image.asset(
+        symbol ? BrandAssets.icon : BrandAssets.lightLogo,
+        fit: BoxFit.contain,
+        color: dark ? Colors.white : null,
+        colorBlendMode: dark ? BlendMode.srcIn : null,
+        semanticLabel: 'GR8 Academy',
       ),
     );
   }

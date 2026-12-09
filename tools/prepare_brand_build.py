@@ -16,13 +16,14 @@ FILES = (
     "Pinar-Bold.ttf",
     "Nunito-Regular.ttf",
 )
-MARKER = "  assets:\n    - licenses/lucide.txt\n"
-DECLARATIONS = """  assets:
+MARKER = """  assets:
     - licenses/lucide.txt
-    - assets/brand/logo-blue.png
-    - assets/brand/logo-white.png
-    - assets/brand/icon-blue.png
-  fonts:
+    - assets/brand-source/logo.png
+    - assets/brand-source/app-icon.png
+"""
+# Keep the legacy input manifest compatible, but the public owner-supplied
+# artwork is now the only runtime logo/icon source.
+DECLARATIONS = MARKER + """  fonts:
     - family: Dana
       fonts:
         - asset: assets/brand/Dana-Regular.ttf

@@ -34,3 +34,5 @@ flutter:
   uses-material-design: true
   assets:
     - licenses/lucide.txt
+    - assets/brand-source/logo.png
+    - assets/brand-source/app-icon.png

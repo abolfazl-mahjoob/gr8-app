@@ -1,6 +1,5 @@
-/// Approved native assets are embedded only by an authorized local build.
-/// The public development checkout deliberately contains no private artwork
-/// or typeface binaries. No runtime network request is used.
+/// Owner-supplied artwork ships in all builds. Private typefaces remain
+/// opt-in through the approved disposable build staging process.
 abstract final class BrandAssets {
   static const enabled = bool.fromEnvironment('GR8_BRAND_ASSETS');
   static const bodyFamily = 'Dana';
@@ -9,7 +8,7 @@ abstract final class BrandAssets {
   // glyphs for those characters, not the Persian-number face.
   static const latinFallback = ['Roboto', 'Arial', 'sans-serif'];
   static const displayFamily = 'Pinar';
-  static const lightLogo = 'assets/brand/logo-blue.png';
-  static const darkLogo = 'assets/brand/logo-white.png';
-  static const icon = 'assets/brand/icon-blue.png';
+  static const lightLogo = 'assets/brand-source/logo.png';
+  static const darkLogo = lightLogo;
+  static const icon = 'assets/brand-source/app-icon.png';
 }

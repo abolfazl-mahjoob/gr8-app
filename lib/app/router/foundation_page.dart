@@ -17,6 +17,7 @@ class FoundationPage extends StatelessWidget {
         child: StatusView(
           message: ready ? 'GR8 — API not configured' : 'Starting GR8',
           loading: !ready,
+          showBrand: true,
         ),
       ),
     );
