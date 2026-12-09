@@ -24,6 +24,20 @@ void main() {
     messenger.setMockMethodCallHandler(channel, null);
   });
 
+  test('preflight denies missing protection and can retry', () async {
+    fail = true;
+    expect(
+      await WindowsCaptureLease.preflight(windows: true, channel: channel),
+      isFalse,
+    );
+    fail = false;
+    expect(
+      await WindowsCaptureLease.preflight(windows: true, channel: channel),
+      isTrue,
+    );
+    expect(calls, ['preflight', 'preflight']);
+  });
+
   test('acquisition is idempotent and release is paired', () async {
     final lease = WindowsCaptureLease(windows: true, channel: channel);
     expect(await Future.wait([lease.acquire(), lease.acquire()]), [true, true]);

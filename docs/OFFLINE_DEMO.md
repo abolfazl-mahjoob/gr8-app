@@ -34,3 +34,18 @@ and that leaving the video permits ordinary screenshots again. Also verify
 minimize/restore and the existing explicit retry after a genuine session block.
 Older Windows versions may show a blank window in captures; this is not DRM.
 Native interactive device acceptance remains required.
+
+### Windows fail-closed entry policy
+
+Before mounting the learner app, the Windows security gate verifies native
+capture protection and resets it to WDA_NONE. The native handler first tries
+WDA_EXCLUDEFROMCAPTURE, then WDA_MONITOR, checking actual display affinity.
+If neither works, or reset cannot be verified, only the security gate and
+retry action are shown. Runtime route-acquisition or release failures also
+return to the gate. A pending reset is retried when the app regains foreground
+activation, but never while a protected route holds a lease. Focus activation
+requests native and Flutter redraw without disabling active protection.
+Genuine hidden/paused playback still follows the existing fail-closed policy;
+retry opens a fresh authorized session. This is not a guarantee against every
+capture tool, and older Windows versions are not certified runnable by this
+policy. Interactive device validation is still required.

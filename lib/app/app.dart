@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/security/windows_security_gate.dart';
 import '../design_system/theme/app_theme.dart';
 import '../design_system/theme/brand_theme_control.dart';
 import '../features/auth/presentation/identity_bloc.dart';
@@ -13,14 +14,22 @@ import 'bootstrap/app_bloc.dart';
 import 'bootstrap/dependencies.dart';
 import 'router/learner_destinations.dart';
 
-class Gr8App extends StatefulWidget {
+class Gr8App extends StatelessWidget {
   const Gr8App({super.key});
 
   @override
-  State<Gr8App> createState() => _Gr8AppState();
+  Widget build(BuildContext context) =>
+      const WindowsSecurityGate(child: _Gr8Content());
 }
 
-class _Gr8AppState extends State<Gr8App> with WidgetsBindingObserver {
+class _Gr8Content extends StatefulWidget {
+  const _Gr8Content();
+
+  @override
+  State<_Gr8Content> createState() => _Gr8AppState();
+}
+
+class _Gr8AppState extends State<_Gr8Content> with WidgetsBindingObserver {
   late final IdentityBloc _identity;
   ThemeMode _themeMode = ThemeMode.system;
   int _themeRevision = 0;

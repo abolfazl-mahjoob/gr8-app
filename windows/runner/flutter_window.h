@@ -32,6 +32,7 @@ class FlutterWindow : public Win32Window {
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>>
       capture_channel_;
   unsigned int capture_leases_ = 0;
+  bool capture_reset_pending_ = false;
 };
 
 #endif  // RUNNER_FLUTTER_WINDOW_H_

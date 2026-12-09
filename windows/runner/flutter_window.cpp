@@ -10,6 +10,31 @@
 #define WDA_EXCLUDEFROMCAPTURE 0x00000011
 #endif
 
+namespace {
+
+bool IsCaptureProtected(HWND hwnd) {
+  DWORD affinity = WDA_NONE;
+  return ::GetWindowDisplayAffinity(hwnd, &affinity) &&
+         (affinity == WDA_EXCLUDEFROMCAPTURE || affinity == WDA_MONITOR);
+}
+
+bool EnableCaptureProtection(HWND hwnd) {
+  if (::SetWindowDisplayAffinity(hwnd, WDA_EXCLUDEFROMCAPTURE) &&
+      IsCaptureProtected(hwnd)) {
+    return true;
+  }
+  return ::SetWindowDisplayAffinity(hwnd, WDA_MONITOR) &&
+         IsCaptureProtected(hwnd);
+}
+
+bool ResetCaptureProtection(HWND hwnd) {
+  DWORD affinity = WDA_MONITOR;
+  return ::SetWindowDisplayAffinity(hwnd, WDA_NONE) &&
+         ::GetWindowDisplayAffinity(hwnd, &affinity) && affinity == WDA_NONE;
+}
+
+}  // namespace
+
 FlutterWindow::FlutterWindow(const flutter::DartProject& project)
     : project_(project) {}
 
@@ -44,21 +69,48 @@ bool FlutterWindow::OnCreate() {
       [this](const flutter::MethodCall<flutter::EncodableValue>& call,
              std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>>
                  result) {
-        if (call.method_name() == "acquire") {
-          if (capture_leases_ == 0 &&
-              !::SetWindowDisplayAffinity(GetHandle(), WDA_EXCLUDEFROMCAPTURE)) {
-            result->Error("capture_unavailable", "Capture exclusion failed");
+        if (call.method_name() == "preflight") {
+          // The gate is visible but no learner content is mounted yet.
+          if (capture_leases_ != 0) {
+            result->Error("capture_busy", "Protected route is closing");
             return;
           }
+          const bool enabled = EnableCaptureProtection(GetHandle());
+          capture_reset_pending_ = !ResetCaptureProtection(GetHandle());
+          flutter_controller_->ForceRedraw();
+          if (!enabled || capture_reset_pending_) {
+            result->Error("capture_unavailable", "Capture preflight failed");
+            return;
+          }
+          result->Success();
+          return;
+        }
+        if (call.method_name() == "acquire") {
+          if (!EnableCaptureProtection(GetHandle())) {
+            if (capture_leases_ == 0) {
+              capture_reset_pending_ = !ResetCaptureProtection(GetHandle());
+            }
+            result->Error("capture_unavailable", "Capture protection failed");
+            return;
+          }
+          capture_reset_pending_ = false;
           ++capture_leases_;
           result->Success();
           return;
         }
         if (call.method_name() == "release") {
-          if (capture_leases_ > 0 && --capture_leases_ == 0 &&
-              !::SetWindowDisplayAffinity(GetHandle(), WDA_NONE)) {
-            result->Error("capture_unavailable", "Capture exclusion reset failed");
-            return;
+          if (capture_leases_ > 0) {
+            --capture_leases_;
+          }
+          if (capture_leases_ == 0) {
+            capture_reset_pending_ = !ResetCaptureProtection(GetHandle());
+            ::RedrawWindow(GetHandle(), nullptr, nullptr,
+                           RDW_INVALIDATE | RDW_ALLCHILDREN);
+            flutter_controller_->ForceRedraw();
+            if (capture_reset_pending_) {
+              result->Error("capture_unavailable", "Capture reset failed");
+              return;
+            }
           }
           result->Success();
           return;
@@ -80,10 +132,11 @@ bool FlutterWindow::OnCreate() {
 
 void FlutterWindow::OnDestroy() {
   capture_channel_.reset();
-  if (capture_leases_ > 0 && GetHandle()) {
-    ::SetWindowDisplayAffinity(GetHandle(), WDA_NONE);
+  if (GetHandle()) {
+    ResetCaptureProtection(GetHandle());
   }
   capture_leases_ = 0;
+  capture_reset_pending_ = false;
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
   }
@@ -98,6 +151,10 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
   // A capture UI can temporarily take foreground activation. Redraw the
   // existing view on return instead of hiding or replacing the application.
   if (message == WM_ACTIVATEAPP && wparam && flutter_controller_) {
+    if (capture_leases_ == 0 && capture_reset_pending_) {
+      capture_reset_pending_ = !ResetCaptureProtection(hwnd);
+    }
+    ::RedrawWindow(hwnd, nullptr, nullptr, RDW_INVALIDATE | RDW_ALLCHILDREN);
     flutter_controller_->ForceRedraw();
   }
   // Give Flutter, including plugins, an opportunity to handle window messages.
