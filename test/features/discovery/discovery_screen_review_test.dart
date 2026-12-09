@@ -112,6 +112,14 @@ void main() {
       expect(mark, findsNothing);
       expect(tester.getSize(art).height, 132);
       await _save(tester, '01-home-mobile');
+      await tester.binding.setSurfaceSize(const Size(479, 844));
+      await tester.pumpAndSettle();
+      expect(mark, findsNothing);
+      await tester.binding.setSurfaceSize(const Size(480, 844));
+      await tester.pumpAndSettle();
+      expect(tester.getSize(mark), const Size(84, 84));
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      await tester.pumpAndSettle();
       await tester.ensureVisible(find.byKey(const Key('home-reference-stats')));
       await tester.pumpAndSettle();
       await _save(tester, '13-home-mobile-stats');

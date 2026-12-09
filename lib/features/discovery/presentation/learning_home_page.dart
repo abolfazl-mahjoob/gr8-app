@@ -327,7 +327,8 @@ class _Hero extends StatelessWidget {
       builder: (context, constraints) {
         final viewport = MediaQuery.sizeOf(context).width;
         final wide = viewport >= 640;
-        final mark = viewport >= 480;
+        final mark = viewport >= 480 &&
+            MediaQuery.textScalerOf(context).scale(16) <= 24;
         final markSize = viewport >= 1024 ? 112.0 : 84.0;
         final headingSize = wide
             ? (viewport * .03).clamp(27.0, 38.0).toDouble()
@@ -419,7 +420,7 @@ class _Hero extends StatelessWidget {
                             child: const Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Text('ادامه یادگیری'),
+                                Flexible(child: Text('ادامه یادگیری')),
                                 SizedBox(width: 6),
                                 Gr8Icon(Gr8Glyph.arrowLeft, size: 17),
                               ],
@@ -440,7 +441,7 @@ class _Hero extends StatelessWidget {
                             child: const Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Text('مسیرهای من'),
+                                Flexible(child: Text('مسیرهای من')),
                                 SizedBox(width: 5),
                                 Gr8Icon(Gr8Glyph.chevronLeft, size: 16),
                               ],

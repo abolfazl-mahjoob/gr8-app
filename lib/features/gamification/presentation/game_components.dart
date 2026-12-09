@@ -176,6 +176,7 @@ class RewardHud extends StatelessWidget {
                 padding: narrow ? 5 : 8,
                 onTap: onShop,
                 child: Center(
+                  widthFactor: 1,
                   child: Wrap(
                     crossAxisAlignment: WrapCrossAlignment.center,
                     spacing: narrow ? 3 : 5,
