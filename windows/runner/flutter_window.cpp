@@ -2,7 +2,13 @@
 
 #include <optional>
 
+#include <flutter/standard_method_codec.h>
+
 #include "flutter/generated_plugin_registrant.h"
+
+#ifndef WDA_EXCLUDEFROMCAPTURE
+#define WDA_EXCLUDEFROMCAPTURE 0x00000011
+#endif
 
 FlutterWindow::FlutterWindow(const flutter::DartProject& project)
     : project_(project) {}
@@ -27,6 +33,39 @@ bool FlutterWindow::OnCreate() {
   RegisterPlugins(flutter_controller_->engine());
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
+  // Capture exclusion is applied to the top-level HWND, never the Flutter
+  // surface. Multiple protected routes can overlap during navigation.
+  capture_channel_ =
+      std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
+          flutter_controller_->engine()->messenger(),
+          "gr8/content_protection",
+          &flutter::StandardMethodCodec::GetInstance());
+  capture_channel_->SetMethodCallHandler(
+      [this](const flutter::MethodCall<flutter::EncodableValue>& call,
+             std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>>
+                 result) {
+        if (call.method_name() == "acquire") {
+          if (capture_leases_ == 0 &&
+              !::SetWindowDisplayAffinity(GetHandle(), WDA_EXCLUDEFROMCAPTURE)) {
+            result->Error("capture_unavailable", "Capture exclusion failed");
+            return;
+          }
+          ++capture_leases_;
+          result->Success();
+          return;
+        }
+        if (call.method_name() == "release") {
+          if (capture_leases_ > 0 && --capture_leases_ == 0 &&
+              !::SetWindowDisplayAffinity(GetHandle(), WDA_NONE)) {
+            result->Error("capture_unavailable", "Capture exclusion reset failed");
+            return;
+          }
+          result->Success();
+          return;
+        }
+        result->NotImplemented();
+      });
+
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
     this->Show();
   });
@@ -40,6 +79,11 @@ bool FlutterWindow::OnCreate() {
 }
 
 void FlutterWindow::OnDestroy() {
+  capture_channel_.reset();
+  if (capture_leases_ > 0 && GetHandle()) {
+    ::SetWindowDisplayAffinity(GetHandle(), WDA_NONE);
+  }
+  capture_leases_ = 0;
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
   }
@@ -51,6 +95,11 @@ LRESULT
 FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
                               WPARAM const wparam,
                               LPARAM const lparam) noexcept {
+  // A capture UI can temporarily take foreground activation. Redraw the
+  // existing view on return instead of hiding or replacing the application.
+  if (message == WM_ACTIVATEAPP && wparam && flutter_controller_) {
+    flutter_controller_->ForceRedraw();
+  }
   // Give Flutter, including plugins, an opportunity to handle window messages.
   if (flutter_controller_) {
     std::optional<LRESULT> result =

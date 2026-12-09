@@ -22,3 +22,15 @@ Offline review builds bundle the approved Dana (400/600/700), Pinar (700)
 and Nunito (400) typefaces. The WOFF2 source assets are converted to native
 TrueType once in the plan job and transported with local media. All five
 native builds enable GR8_BRAND_ASSETS; no font download is needed at runtime.
+
+## Windows capture review
+
+Video routes acquire native top-level window capture exclusion before playback
+and release it after playback teardown. Foreground activation requests a redraw;
+no screenshot overlay is applied. On Windows 10 2004+ and Windows 11, verify
+with Print Screen and Snipping Tool that the window is omitted from capture,
+that cancellation restores normal interaction without restarting the app,
+and that leaving the video permits ordinary screenshots again. Also verify
+minimize/restore and the existing explicit retry after a genuine session block.
+Older Windows versions may show a blank window in captures; this is not DRM.
+Native interactive device acceptance remains required.
