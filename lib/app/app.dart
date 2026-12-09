@@ -6,7 +6,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/security/learner_lifecycle.dart';
-import '../core/security/windows_security_gate.dart';
+import '../core/security/native_security_gate.dart';
 import '../design_system/theme/app_theme.dart';
 import '../design_system/theme/brand_theme_control.dart';
 import '../features/auth/presentation/identity_bloc.dart';
@@ -20,7 +20,7 @@ class Gr8App extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      const WindowsSecurityGate(child: _Gr8Content());
+      const NativeSecurityGate(child: _Gr8Content());
 }
 
 class _Gr8Content extends StatefulWidget {

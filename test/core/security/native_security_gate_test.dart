@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gr8_app/core/security/windows_capture_lease.dart';
-import 'package:gr8_app/core/security/windows_security_gate.dart';
+import 'package:gr8_app/core/security/native_security_gate.dart';
 
 void main() {
   testWidgets('Windows entry is blocked until preflight succeeds', (
@@ -10,7 +11,7 @@ void main() {
     var allowed = false;
     const content = Text('learner content', textDirection: TextDirection.ltr);
     await tester.pumpWidget(
-      WindowsSecurityGate(
+      NativeSecurityGate(
         windows: true,
         check: () async => allowed,
         child: content,
@@ -35,7 +36,7 @@ void main() {
   ) async {
     var allowed = true;
     await tester.pumpWidget(
-      WindowsSecurityGate(
+      NativeSecurityGate(
         windows: true,
         check: () async => allowed,
         child: const Text('learner content', textDirection: TextDirection.ltr),
@@ -44,7 +45,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('learner content'), findsOneWidget);
     final gate =
-        tester.state(find.byType(WindowsSecurityGate))
+        tester.state(find.byType(NativeSecurityGate))
             as WidgetsBindingObserver;
     gate.didChangeAppLifecycleState(AppLifecycleState.resumed);
     await tester.pumpAndSettle();
@@ -56,14 +57,51 @@ void main() {
     expect(find.text('تلاش مجدد'), findsOneWidget);
   });
 
-  testWidgets('other platforms bypass the Windows gate', (tester) async {
+  testWidgets('other platforms bypass the required native gate', (tester) async {
     await tester.pumpWidget(
-      WindowsSecurityGate(
+      NativeSecurityGate(
         windows: false,
+        android: false,
         check: () async => throw StateError('unexpected preflight'),
         child: const Text('learner content', textDirection: TextDirection.ltr),
       ),
     );
     expect(find.text('learner content'), findsOneWidget);
+  });
+
+  testWidgets('Android native rejection blocks entry and resume', (
+    tester,
+  ) async {
+    const channel = MethodChannel('gr8/content_protection');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    var secure = false;
+    final calls = <String>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call.method);
+      if (!secure) throw PlatformException(code: 'capture_unavailable');
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    await tester.pumpWidget(
+      const NativeSecurityGate(
+        windows: false,
+        android: true,
+        child: Text('learner content', textDirection: TextDirection.ltr),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('learner content'), findsNothing);
+    secure = true;
+    await tester.tap(find.text('تلاش مجدد'));
+    await tester.pumpAndSettle();
+    expect(find.text('learner content'), findsOneWidget);
+    secure = false;
+    final gate =
+        tester.state(find.byType(NativeSecurityGate)) as WidgetsBindingObserver;
+    gate.didChangeAppLifecycleState(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(find.text('learner content'), findsNothing);
+    expect(calls, ['enable', 'enable', 'enable']);
   });
 }

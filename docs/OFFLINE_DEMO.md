@@ -104,3 +104,23 @@ the route on success; validation failure still locks or signs out the session.
 The native exclusion-only handler and security gate are unchanged. The prior
 demo diagnostic surface remains available, and its unused test import is
 removed. This is a review candidate, not confirmation of the gray-screen fix.
+
+### Android capture follow-up
+
+The owner reported successful Android screenshot/recording and a visible demo
+_TypeError surface. The Android activity previously had no secure window flag.
+This candidate sets FLAG_SECURE before Flutter attaches, reasserts and checks
+the native flag through the existing channel, and extends the single entry gate
+to Android. No disable method or Flutter capture overlay is introduced. Native
+flag readback is not proof of capture resistance on every Android device.
+Windows exclusion-only behavior and Android background grant termination remain
+unchanged. The owner reported the Windows gray symptom resolved; Android UI
+error root cause is not yet known. Retrieve the actual debug APK diagnostic log
+before attempting a UI fix:
+
+```sh
+adb shell run-as academy.gr8.gr8_app cat code_cache/gr8-offline-demo-diagnostics.log
+```
+
+Real phone screenshot, recording, ordinary use, and error reproduction remain
+required before Android acceptance.

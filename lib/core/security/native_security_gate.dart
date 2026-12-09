@@ -2,33 +2,38 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import '../../design_system/components/gr8_brand_mark.dart';
 import '../../design_system/theme/app_theme.dart';
 import 'windows_capture_lease.dart';
 
-/// The learner router and identity UI do not mount until Windows protection
-/// has been proved. A runtime acquisition failure returns to the same gate.
-class WindowsSecurityGate extends StatefulWidget {
-  const WindowsSecurityGate({
+/// Windows and Android require native window protection before learner UI
+/// mounts. A failed native check returns to this same gate.
+class NativeSecurityGate extends StatefulWidget {
+  const NativeSecurityGate({
     required this.child,
     this.windows,
-    this.check = WindowsCaptureLease.preflight,
+    this.android,
+    this.check,
     super.key,
   });
 
   final Widget child;
   final bool? windows;
-  final Future<bool> Function() check;
+  final bool? android;
+  final Future<bool> Function()? check;
 
   @override
-  State<WindowsSecurityGate> createState() => _WindowsSecurityGateState();
+  State<NativeSecurityGate> createState() => _NativeSecurityGateState();
 }
 
-class _WindowsSecurityGateState extends State<WindowsSecurityGate>
+class _NativeSecurityGateState extends State<NativeSecurityGate>
     with WidgetsBindingObserver {
   late final bool _windows;
+  late final bool _android;
+  bool get _required => _windows || _android;
   bool _admitted = false;
   bool _checking = true;
   int _revision = 0;
@@ -37,9 +42,10 @@ class _WindowsSecurityGateState extends State<WindowsSecurityGate>
   void initState() {
     super.initState();
     _windows = widget.windows ?? Platform.isWindows;
-    if (!_windows) return;
+    _android = widget.android ?? Platform.isAndroid;
+    if (!_required) return;
     WidgetsBinding.instance.addObserver(this);
-    WindowsCaptureLease.securityFailures.addListener(_block);
+    if (_windows) WindowsCaptureLease.securityFailures.addListener(_block);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) unawaited(_check());
     });
@@ -54,12 +60,23 @@ class _WindowsSecurityGateState extends State<WindowsSecurityGate>
     });
   }
 
+  Future<bool> _nativeCheck() async {
+    if (widget.check case final check?) return check();
+    if (_windows) return WindowsCaptureLease.preflight(windows: true);
+    // The Android activity sets FLAG_SECURE before Flutter attaches and
+    // returns success only after verifying the native window flag.
+    await const MethodChannel('gr8/content_protection').invokeMethod<void>(
+      'enable',
+    );
+    return true;
+  }
+
   Future<void> _check() async {
     final revision = ++_revision;
     setState(() => _checking = true);
     var admitted = false;
     try {
-      admitted = await widget.check();
+      admitted = await _nativeCheck();
     } catch (_) {
       // Unexpected native failure must not admit the learner router.
     }
@@ -81,7 +98,7 @@ class _WindowsSecurityGateState extends State<WindowsSecurityGate>
     final revision = _revision;
     var valid = false;
     try {
-      valid = await widget.check();
+      valid = await _nativeCheck();
     } catch (_) {
       // A failure closes the learner gate.
     }
@@ -90,16 +107,14 @@ class _WindowsSecurityGateState extends State<WindowsSecurityGate>
 
   @override
   void dispose() {
-    if (_windows) {
-      WidgetsBinding.instance.removeObserver(this);
-      WindowsCaptureLease.securityFailures.removeListener(_block);
-    }
+    if (_required) WidgetsBinding.instance.removeObserver(this);
+    if (_windows) WindowsCaptureLease.securityFailures.removeListener(_block);
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    if (!_windows || _admitted) return widget.child;
+    if (!_required || _admitted) return widget.child;
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       locale: const Locale('fa'),
@@ -133,8 +148,10 @@ class _WindowsSecurityGateState extends State<WindowsSecurityGate>
                     ),
                     if (!_checking) ...[
                       const SizedBox(height: 12),
-                      const Text(
-                        'برای حفاظت از محتوای آموزشی، ورود تا تأیید امنیت دستگاه ممکن نیست. ویندوز ۱۰ نسخه ۲۰۰۴ یا جدیدتر لازم است. سیستم‌عامل را به‌روزرسانی کنید یا دوباره تلاش کنید.',
+                      Text(
+                        _windows
+                            ? 'برای حفاظت از محتوای آموزشی، ورود تا تأیید امنیت دستگاه ممکن نیست. ویندوز ۱۰ نسخه ۲۰۰۴ یا جدیدتر لازم است. سیستم‌عامل را به‌روزرسانی کنید یا دوباره تلاش کنید.'
+                            : 'برای حفاظت از محتوای آموزشی، ورود تا تأیید امنیت دستگاه ممکن نیست. دوباره تلاش کنید.',
                         textAlign: TextAlign.center,
                       ),
                       const SizedBox(height: 24),
