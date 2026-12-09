@@ -957,16 +957,16 @@ class _LibraryTile extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                  fontSize: embedded ? 12 : 13,
-                ),
+                style: Theme.of(
+                  context,
+                ).textTheme.labelLarge?.copyWith(fontSize: embedded ? 12 : 13),
               ),
               if (embedded) const SizedBox(height: 3),
               Text(
                 subtitle,
-                style: gameMuted(context)?.copyWith(
-                  fontSize: embedded ? 10 : 12,
-                ),
+                style: gameMuted(
+                  context,
+                )?.copyWith(fontSize: embedded ? 10 : 12),
               ),
             ],
           ),
