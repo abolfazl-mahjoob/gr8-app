@@ -26,14 +26,26 @@ void main() {
       );
       final images = tester.widgetList<Image>(find.byType(Image)).toList();
       expect(images, hasLength(2));
-      expect((images.first.image as AssetImage).assetName, BrandAssets.lightLogo);
+      expect(
+        (images.first.image as AssetImage).assetName,
+        BrandAssets.lightLogo,
+      );
       expect((images.last.image as AssetImage).assetName, BrandAssets.icon);
       for (final image in images) {
         expect(image.fit, BoxFit.contain);
-        expect(image.color, brightness == Brightness.dark ? Colors.white : null);
+        expect(
+          image.color,
+          brightness == Brightness.dark ? Colors.white : null,
+        );
       }
-      expect(tester.getSize(find.byType(Gr8BrandMark).first), const Size(100, 80));
-      expect(tester.getSize(find.byType(Gr8BrandMark).last), const Size(64, 64));
+      expect(
+        tester.getSize(find.byType(Gr8BrandMark).first),
+        const Size(100, 80),
+      );
+      expect(
+        tester.getSize(find.byType(Gr8BrandMark).last),
+        const Size(64, 64),
+      );
       expect(tester.takeException(), isNull);
     });
 
