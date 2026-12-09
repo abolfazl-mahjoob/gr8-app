@@ -10,6 +10,7 @@ import 'package:gr8_app/features/documents/data/pdfium_document.dart';
 import 'package:gr8_app/features/documents/domain/document.dart';
 import 'package:gr8_app/features/documents/presentation/reader_bloc.dart';
 import 'package:gr8_app/features/library/domain/library.dart';
+import 'package:pdfrx/pdfrx.dart';
 
 import 'document_fixture.dart';
 
@@ -152,12 +153,26 @@ class _Access implements DocumentAccess {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  // flutter test has no installed path_provider plugin. Supply only the
+  // engine cache directory, and initialize the real native engine before
+  // any positive or negative document test can run.
+  late Directory engineCache;
+  setUpAll(() async {
+    engineCache = await Directory.systemTemp.createTemp('gr8-pdfium-probe-');
+    Pdfrx.cacheDirectoryPath = engineCache.path;
+    await pdfrxFlutterInitialize();
+  });
+  tearDownAll(() async {
+    await PdfrxEntryFunctions.instance.stopBackgroundWorker();
+    await engineCache.delete(recursive: true);
+  });
+
   test('real PDFium random access, vector zoom, native text and existing reader marks', () async {
     final authority = await _Authority.create(_pdf());
     final bloc = ReaderBloc(ReaderLibrary(), _Access(authority), readerLesson);
     addTearDown(bloc.close);
     await bloc.start();
-    expect(bloc.state.stage, ReaderStage.ready);
+    expect(bloc.state.stage, ReaderStage.ready, reason: 'reader problem: ${bloc.state.problem}');
     expect(bloc.state.info?.pdfBinding, _binding);
     expect(bloc.state.info?.pages.length, 2);
     expect(bloc.state.image?.width, 1200);
@@ -189,6 +204,7 @@ void main() {
     addTearDown(bloc.close);
     await bloc.start();
     expect(bloc.state.stage, ReaderStage.blocked);
+    expect(authority.reads, isNotEmpty, reason: 'tamper must reach authenticated block verification');
     expect(bloc.state.image, isNull);
     expect(authority.closed, isTrue);
   }, timeout: const Timeout(Duration(seconds: 90)));
