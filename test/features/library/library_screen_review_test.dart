@@ -104,7 +104,10 @@ void main() {
         tester.getSize(find.byKey(const Key('reference-library-heading-icon'))),
         const Size(39, 39),
       );
-      expect(tester.getTopLeft(first).dy, lessThan(tester.getTopLeft(locked).dy));
+      expect(
+        tester.getTopLeft(first).dy,
+        lessThan(tester.getTopLeft(locked).dy),
+      );
       await _save(tester, '01-library-mobile');
       tester.binding.platformDispatcher.platformBrightnessTestValue =
           Brightness.dark;
@@ -114,7 +117,10 @@ void main() {
           Brightness.light;
       tester.view.physicalSize = const Size(1023, 900);
       await tester.pumpAndSettle();
-      expect(tester.getTopLeft(first).dy, lessThan(tester.getTopLeft(locked).dy));
+      expect(
+        tester.getTopLeft(first).dy,
+        lessThan(tester.getTopLeft(locked).dy),
+      );
       tester.view.physicalSize = const Size(1024, 900);
       await tester.pumpAndSettle();
       expect(tester.getTopLeft(first).dy, tester.getTopLeft(locked).dy);
