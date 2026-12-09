@@ -145,7 +145,11 @@ class _IdentityPageState extends State<IdentityPage> {
       if (state.stage == IdentityStage.loading) {
         return const Scaffold(
           body: SafeArea(
-            child: StatusView(message: 'در حال بررسی نشست', loading: true),
+            child: StatusView(
+              message: 'در حال بررسی نشست',
+              loading: true,
+              showBrand: true,
+            ),
           ),
         );
       }

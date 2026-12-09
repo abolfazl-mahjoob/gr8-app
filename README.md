@@ -30,7 +30,23 @@ flutter analyze
 flutter test
 ```
 
-Native targets are generated from the pinned Flutter SDK and committed. Initial app identifiers and SDK artwork are development placeholders. Native targets and build prerequisites are tracked in the [roadmap](docs/ROADMAP.md). See the [architecture](docs/ARCHITECTURE.md) for module boundaries.
+Native targets are generated from the pinned Flutter SDK and committed. Owner-supplied artwork is bundled in all builds and projected into native app icons. App identifiers remain development identifiers until release acceptance. Native targets and build prerequisites are tracked in the [roadmap](docs/ROADMAP.md). See the [architecture](docs/ARCHITECTURE.md) for module boundaries.
+
+## Windows installer
+
+The Native build workflow produces `GR8-Setup.exe` for every Windows build.
+Download the `GR8-Windows-Setup` artifact and extract/send the EXE, not its
+GitHub transport archive. For a local Windows build (Visual Studio C++ tools
+and Inno Setup 6 installed):
+
+```powershell
+flutter pub get --enforce-lockfile
+flutter build windows --release
+./windows/installer/package.ps1
+```
+
+See [branding and packaging](docs/BRANDING_RELEASE.md) for icon regeneration,
+installer checks, private font staging and remaining release gates.
 
 ## Project status
 

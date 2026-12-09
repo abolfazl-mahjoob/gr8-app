@@ -314,7 +314,10 @@ class _IdentityHeader extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
           child: Row(
             children: [
-              const Gr8BrandMark(key: Key('identity-logo'), width: 84),
+              const SizedBox(
+                height: 48,
+                child: Gr8BrandMark(key: Key('identity-logo'), width: 84),
+              ),
               const Spacer(),
               if (control != null)
                 IconButton(

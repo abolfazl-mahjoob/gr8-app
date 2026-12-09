@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../design_system/components/gr8_icon.dart';
+import '../../../design_system/tokens/brand_assets.dart';
+import '../../../design_system/tokens/brand_colors.dart';
 import '../domain/library.dart';
 
 /// Native projection of the deployed GR8 /app course-cover geometry.
@@ -53,48 +55,70 @@ class CourseCover extends StatelessWidget {
           height: height,
           child: LayoutBuilder(
             builder: (context, constraints) {
-              final small = constraints.maxWidth < 110;
+              final wide = MediaQuery.sizeOf(context).width >= 768;
               final label = course.categoryLabel;
-              final textStyle = TextStyle(
-                color: foreground,
-                fontSize: small ? 9 : 12,
-                fontWeight: FontWeight.w700,
-              );
+              final symbolSize = wide ? 70.0 : 56.0;
               return DecoratedBox(
                 decoration: BoxDecoration(color: background),
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    CustomPaint(painter: _CoverLines(foreground)),
-                    Center(
-                      child: Gr8Icon(
-                        glyph,
-                        size: small ? 32 : 46,
-                        color: foreground,
-                      ),
-                    ),
-                    PositionedDirectional(
-                      top: small ? 6 : 12,
-                      start: 8,
-                      end: 8,
+                    Positioned(
+                      top: 10,
+                      right: 10,
+                      width: (constraints.maxWidth - 64)
+                          .clamp(0.0, double.infinity)
+                          .toDouble(),
                       child: Text(
-                        small ? 'GR8' : code,
+                        code,
                         textDirection: TextDirection.ltr,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: textStyle,
+                        style: TextStyle(
+                          color: foreground,
+                          fontSize: 10,
+                          height: 1.3,
+                          letterSpacing: .7,
+                          fontWeight: FontWeight.w700,
+                          fontFamily: BrandAssets.enabled
+                              ? BrandAssets.numberFamily
+                              : null,
+                        ),
                       ),
                     ),
-                    if (label != null && !small)
+                    CustomPaint(painter: _CoverLines(foreground)),
+                    Center(
+                      child: Container(
+                        width: symbolSize,
+                        height: symbolSize,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: BrandColors.surface,
+                          border: Border.all(color: foreground),
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Gr8Icon(
+                          glyph,
+                          size: wide ? 38 : 30,
+                          color: foreground,
+                        ),
+                      ),
+                    ),
+                    if (label != null)
                       PositionedDirectional(
                         bottom: 10,
-                        start: 12,
-                        end: 12,
+                        end: 10,
+                        width: constraints.maxWidth * .45,
                         child: Text(
                           label,
+                          textAlign: TextAlign.end,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: textStyle,
+                          style: TextStyle(
+                            color: foreground,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
                   ],
@@ -116,25 +140,13 @@ class _CoverLines extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = color.withValues(alpha: .10)
+      ..color = color.withValues(alpha: .13)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1;
-    final center = Offset(size.width * .72, size.height * .45);
-    for (final radius in [
-      size.height * .27,
-      size.height * .43,
-      size.height * .59,
-    ]) {
-      canvas.drawCircle(center, radius, paint);
-    }
-    for (var i = 0; i < 4; i++) {
-      final x = size.width * .15 + i * 12;
-      canvas.drawLine(
-        Offset(x, size.height),
-        Offset(x + size.height * .5, 0),
-        paint,
-      );
-    }
+    final diameter = size.width * .75;
+    final center = size.center(Offset(diameter * .24, diameter * .35));
+    canvas.drawCircle(center, diameter / 2, paint);
+    canvas.drawCircle(center, diameter * .35, paint);
   }
 
   @override

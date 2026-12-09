@@ -86,6 +86,10 @@ jobs:
       - name: Windows build
         if: matrix.target == 'windows'
         run: flutter build windows --release
+      - name: Package and smoke-test Windows installer
+        if: matrix.target == 'windows'
+        shell: pwsh
+        run: ./windows/installer/package.ps1 -SmokeTest
       - name: macOS debug app
         if: matrix.target == 'macos'
         run: flutter build macos --debug
@@ -106,12 +110,20 @@ jobs:
             *) exit 2 ;;
           esac
           test -e "$dir/$item"
-          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && [ "$TARGET" != "windows" ]; then
             mkdir -p dist
             tar -czf "dist/gr8-$TARGET.tar.gz" -C "$dir" "$item"
           fi
+      - name: Upload Windows installer
+        if: matrix.target == 'windows'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: GR8-Windows-Setup
+          path: dist/GR8-Setup.exe
+          if-no-files-found: error
+          retention-days: 7
       - name: Upload requested development output
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' && matrix.target != 'windows'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: gr8-${{ matrix.target }}-development

@@ -1,11 +1,54 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gr8_app/design_system/components/gr8_brand_mark.dart';
 import 'package:gr8_app/design_system/theme/app_theme.dart';
+import 'package:gr8_app/design_system/tokens/brand_assets.dart';
 import 'package:gr8_app/design_system/tokens/brand_colors.dart';
 import 'package:gr8_app/design_system/tokens/brand_metrics.dart';
 
 void main() {
   for (final brightness in Brightness.values) {
+    testWidgets('bundled logo and symbol in ${brightness.name}', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildAppTheme(brightness),
+          home: const Scaffold(
+            body: Column(
+              children: [
+                Gr8BrandMark(width: 100),
+                Gr8BrandMark(width: 64, symbol: true),
+              ],
+            ),
+          ),
+        ),
+      );
+      final images = tester.widgetList<Image>(find.byType(Image)).toList();
+      expect(images, hasLength(2));
+      expect(
+        (images.first.image as AssetImage).assetName,
+        BrandAssets.lightLogo,
+      );
+      expect((images.last.image as AssetImage).assetName, BrandAssets.icon);
+      for (final image in images) {
+        expect(image.fit, BoxFit.contain);
+        expect(
+          image.color,
+          brightness == Brightness.dark ? Colors.white : null,
+        );
+      }
+      expect(
+        tester.getSize(find.byType(Gr8BrandMark).first),
+        const Size(100, 80),
+      );
+      expect(
+        tester.getSize(find.byType(Gr8BrandMark).last),
+        const Size(64, 64),
+      );
+      expect(tester.takeException(), isNull);
+    });
+
     test('shared control tokens in ${brightness.name}', () {
       final theme = buildAppTheme(brightness);
       final scheme = theme.colorScheme;

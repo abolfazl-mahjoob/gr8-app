@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../../design_system/components/gr8_icon.dart';
+import '../../../design_system/tokens/brand_colors.dart';
 import '../../communication/domain/activity.dart';
 import '../../communication/presentation/activity_bloc.dart';
 import '../../settings/domain/learner_preferences.dart';
@@ -38,6 +39,8 @@ class GamePages extends StatelessWidget {
     return switch (section) {
       ActivitySection.challenges => _Challenges(
         summary: summary,
+        remindersEnabled:
+            snapshot.preferences?.values[LearnerPreference.reminders],
         onSection: onSection,
         onLearn: onLearn,
       ),
@@ -85,10 +88,17 @@ class _Unavailable extends StatelessWidget {
   );
 }
 
+/// Reference challenge title, shared missions, shortcuts and activity cards.
 class _Challenges extends StatelessWidget {
-  const _Challenges({this.summary, required this.onSection, this.onLearn});
+  const _Challenges({
+    this.summary,
+    this.remindersEnabled,
+    required this.onSection,
+    this.onLearn,
+  });
 
   final RewardSummary? summary;
+  final bool? remindersEnabled;
   final ValueChanged<ActivitySection> onSection;
   final VoidCallback? onLearn;
 
@@ -97,63 +107,86 @@ class _Challenges extends StatelessWidget {
     final rewards = summary;
     final next = rewards?.nextLevelXp;
     final calendar = rewards?.game?.calendar;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final gap = MediaQuery.sizeOf(context).width >= 640 ? 20.0 : 16.0;
+    final muted = gameMuted(context)?.copyWith(fontSize: 10);
+    final note = gameMuted(context)?.copyWith(fontSize: 12, height: 1.9);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: gap,
       children: [
-        const Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: GameBadge(Gr8Glyph.trophy, warm: true),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 6,
+          children: [
+            const GameBadge(
+              Gr8Glyph.star,
+              key: Key('reference-challenge-title-icon'),
+              warm: true,
+              glyphSize: 28,
+            ),
+            Text(
+              'چالش‌های من',
+              style: theme.textTheme.headlineSmall?.copyWith(
+                fontSize: 24,
+                height: 1.7,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            Text(
+              'رقابت با خودت، نه فشار برای یادگیری.',
+              style: gameMuted(context)?.copyWith(fontSize: 13),
+            ),
+          ],
         ),
-        Text('چالش‌های من', style: Theme.of(context).textTheme.headlineSmall),
-        const Text('رقابت با خودت، نه فشار برای یادگیری.'),
-        const SizedBox(height: 12),
         MissionCard(
           rewards: rewards,
+          showInteractionNote: true,
           onQuest: onLearn == null ? null : (_) => onLearn!(),
         ),
-        const SizedBox(height: 8),
-        Text(
-          'مأموریت‌ها با انجام تعامل آموزشی کامل می‌شوند، نه کلیک مستقیم روی تیک.',
-          style: gameMuted(context),
-        ),
-        const SizedBox(height: 12),
         LayoutBuilder(
           builder: (context, constraints) {
             final wide =
-                constraints.maxWidth >= 650 &&
+                constraints.maxWidth >= 550 &&
                 MediaQuery.textScalerOf(context).scale(16) <= 24;
             final links = [
-              GameLink(
+              _ChallengeLink(
                 key: const Key('game-open-shop'),
                 title: 'پاداش‌ها',
                 subtitle: '${gameNumber(rewards?.gemBalance)} جواهر',
                 glyph: Gr8Glyph.gem,
+                compact: wide,
                 onTap: () => onSection(ActivitySection.shop),
               ),
-              GameLink(
+              _ChallengeLink(
                 key: const Key('game-open-league'),
                 title: 'لیگ هفتگی',
                 subtitle: 'رقابت اختیاری',
                 glyph: Gr8Glyph.trophy,
                 warm: true,
+                compact: wide,
                 onTap: () => onSection(ActivitySection.league),
               ),
-              GameLink(
+              _ChallengeLink(
                 key: const Key('game-open-friends'),
                 title: 'چالش دوستانه',
                 subtitle: 'یادگیری همراه هم',
                 glyph: Gr8Glyph.users,
+                mint: true,
+                compact: wide,
                 onTap: () => onSection(ActivitySection.friends),
               ),
             ];
             return Wrap(
-              spacing: 10,
-              runSpacing: 10,
+              key: const Key('reference-challenge-shortcuts'),
+              spacing: 8,
+              runSpacing: 8,
               children: [
                 for (final link in links)
                   SizedBox(
                     width: wide
-                        ? (constraints.maxWidth - 20) / 3
+                        ? (constraints.maxWidth - 16) / 3
                         : constraints.maxWidth,
                     child: link,
                   ),
@@ -161,90 +194,242 @@ class _Challenges extends StatelessWidget {
             );
           },
         ),
-        const SizedBox(height: 12),
-        GameSectionCard(
+        _ChallengeCard(
+          key: const Key('reference-challenge-streak'),
           kicker: 'استمرار یادگیری',
           title: rewards?.streakDays == null
               ? 'تقویم یادگیری'
               : '${gameNumber(rewards?.streakDays)} روز پشت سر هم!',
-          glyph: Gr8Glyph.flame,
-          warm: true,
+          emblem: Container(
+            key: const Key('reference-challenge-flame'),
+            width: 64,
+            height: 64,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: const Color(0xFFFCE6CE),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: const Gr8Icon(
+              Gr8Glyph.flame,
+              size: 37,
+              color: Color(0xFFDF8C40),
+            ),
+          ),
           children: [
             Text(
               'فعالیت ثبت‌شده حساب در تقویم نمایش داده می‌شود.',
-              style: gameMuted(context),
+              style: note,
             ),
-            const SizedBox(height: 10),
             if (calendar == null)
               const Text('تقویم فعالیت هنوز دریافت نشده است.')
             else ...[
               _Calendar(calendar: calendar),
-              const SizedBox(height: 9),
               Wrap(
                 alignment: WrapAlignment.spaceBetween,
-                spacing: 8,
+                spacing: 7,
                 children: [
                   Text(
                     'بهترین زنجیره: ${gameNumber(calendar.bestStreak)} روز',
-                    style: gameMuted(context),
+                    style: muted,
                   ),
                   Text(
                     '${gameNumber(calendar.days.length)} روز اخیر',
-                    style: gameMuted(context),
+                    style: muted,
                   ),
                 ],
               ),
             ],
           ],
         ),
-        const SizedBox(height: 12),
-        GameSectionCard(
+        _ChallengeCard(
+          key: const Key('reference-challenge-xp'),
           kicker: 'امتیاز تجربه',
           title: 'سطح ${gameNumber(rewards?.level)}',
-          glyph: Gr8Glyph.star,
+          emblem: const GameBadge(Gr8Glyph.star, glyphSize: 27),
           children: [
             Wrap(
               alignment: WrapAlignment.spaceBetween,
-              spacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 7,
               children: [
                 Text(
                   '${gameNumber(rewards?.xp)} XP',
-                  style: Theme.of(context).textTheme.titleMedium,
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    fontSize: 10,
+                    color: colors.primary,
+                  ),
                 ),
                 if (next != null && rewards != null)
-                  Text('${gameNumber(next - rewards.xp)} تا سطح بعدی'),
+                  Text(
+                    '${gameNumber(next - rewards.xp)} تا سطح بعدی',
+                    style: muted,
+                  ),
               ],
             ),
-            if (rewards?.game?.levelProgressPercent case final progress?) ...[
-              const SizedBox(height: 8),
-              LinearProgressIndicator(value: progress / 100),
-            ],
-            const SizedBox(height: 8),
+            if (rewards?.game?.levelProgressPercent case final progress?)
+              LinearProgressIndicator(
+                key: const Key('reference-challenge-xp-progress'),
+                value: progress / 100,
+                minHeight: 7,
+                borderRadius: BorderRadius.circular(100),
+                color: BrandColors.primary,
+                backgroundColor: colors.outlineVariant,
+                semanticsLabel: 'پیشرفت سطح',
+              ),
             Text(
-              'امتیاز از فعالیت تأییدشده دریافت می‌شود؛ مرور دوباره پاداش تکراری ندارد.',
-              style: gameMuted(context),
+              'امتیاز از فعالیت تأییدشده دریافت می‌شود؛ '
+              'مرور دوباره پاداش تکراری ندارد.',
+              style: note,
             ),
           ],
         ),
-        const SizedBox(height: 12),
-        GameLink(
+        _ChallengeLink(
           key: const Key('game-open-achievements'),
           title: 'تالار افتخار من',
           subtitle:
               '${gameNumber(rewards?.achievements.where((a) => a.earned).length)} نشان کسب شده',
-          glyph: Gr8Glyph.trophy,
+          glyph: Gr8Glyph.star,
+          glyphSize: 21,
           warm: true,
           onTap: () => onSection(ActivitySection.rewards),
         ),
-        const SizedBox(height: 10),
-        GameLink(
+        _ChallengeLink(
           key: const Key('game-open-reminders'),
           title: 'یادآوری یادگیری',
-          subtitle: 'اختیاری و قابل تنظیم',
+          subtitle: remindersEnabled == true ? 'فعال' : 'اختیاری و قابل تنظیم',
           glyph: Gr8Glyph.bell,
+          glyphSize: 21,
           onTap: () => onSection(ActivitySection.reminders),
         ),
       ],
+    );
+  }
+}
+
+class _ChallengeCard extends StatelessWidget {
+  const _ChallengeCard({
+    required this.kicker,
+    required this.title,
+    required this.emblem,
+    required this.children,
+    super.key,
+  });
+
+  final String kicker;
+  final String title;
+  final Widget emblem;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => GameCard(
+    radius: 21,
+    padding: MediaQuery.sizeOf(context).width <= 600 ? 12 : 15,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 12,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 3,
+                children: [
+                  Text(
+                    kicker,
+                    style: gameMuted(context)?.copyWith(fontSize: 10),
+                  ),
+                  Text(
+                    title,
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      fontSize: 19,
+                      height: 1.6,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            emblem,
+          ],
+        ),
+        ...children,
+      ],
+    ),
+  );
+}
+
+class _ChallengeLink extends StatelessWidget {
+  const _ChallengeLink({
+    required this.title,
+    required this.subtitle,
+    required this.glyph,
+    required this.onTap,
+    this.glyphSize = 23,
+    this.warm = false,
+    this.mint = false,
+    this.compact = false,
+    super.key,
+  });
+
+  final String title;
+  final String subtitle;
+  final Gr8Glyph glyph;
+  final VoidCallback onTap;
+  final double glyphSize;
+  final bool warm;
+  final bool mint;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final badge = GameBadge(
+      glyph,
+      warm: warm,
+      mint: mint,
+      glyphSize: glyphSize,
+    );
+    final copy = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 3,
+      children: [
+        Text(title, style: theme.textTheme.labelLarge?.copyWith(fontSize: 12)),
+        Text(subtitle, style: gameMuted(context)?.copyWith(fontSize: 10)),
+      ],
+    );
+    return GameCard(
+      radius: 16,
+      padding: 11,
+      onTap: onTap,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final wrap =
+              compact && constraints.maxWidth * .65 + 49 > constraints.maxWidth;
+          if (wrap) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 10,
+              children: [badge, copy],
+            );
+          }
+          return Row(
+            children: [
+              badge,
+              const SizedBox(width: 10),
+              Expanded(child: copy),
+              if (!compact)
+                Gr8Icon(
+                  Gr8Glyph.chevronLeft,
+                  size: 20,
+                  color: colors.onSurfaceVariant,
+                ),
+            ],
+          );
+        },
+      ),
     );
   }
 }
@@ -268,6 +453,7 @@ class _Calendar extends StatelessWidget {
                 : 7;
             final size = (constraints.maxWidth - (columns - 1) * 5) / columns;
             return Wrap(
+              key: const Key('reference-challenge-calendar'),
               spacing: 5,
               runSpacing: 5,
               children: [
@@ -275,16 +461,16 @@ class _Calendar extends StatelessWidget {
                   Semantics(
                     label: '${day.date} ${day.active ? 'فعال' : 'بدون فعالیت'}',
                     child: Container(
+                      key: ValueKey('calendar-day-${day.date}'),
                       width: size,
                       constraints: BoxConstraints(minHeight: size),
-                      padding: const EdgeInsets.symmetric(vertical: 3),
                       decoration: BoxDecoration(
                         color: day.active
                             ? const Color(0xFFF9D6A6)
                             : Theme.of(context).scaffoldBackgroundColor,
                         border: Border.all(
                           color: day.today
-                              ? colors.primary
+                              ? BrandColors.primary
                               : day.active
                               ? const Color(0xFFEDBC7B)
                               : colors.outlineVariant,
@@ -295,12 +481,14 @@ class _Calendar extends StatelessWidget {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         mainAxisAlignment: MainAxisAlignment.center,
+                        spacing: 1,
                         children: [
                           Text(
                             gameNumber(int.parse(day.date.substring(8))),
                             style: TextStyle(
+                              fontSize: 10,
                               color: day.active
-                                  ? const Color(0xFF82522F)
+                                  ? const Color(0xFF9A5C23)
                                   : colors.onSurfaceVariant,
                             ),
                           ),
@@ -308,7 +496,7 @@ class _Calendar extends StatelessWidget {
                             const Gr8Icon(
                               Gr8Glyph.flame,
                               size: 15,
-                              color: Color(0xFF82522F),
+                              color: Color(0xFF9A5C23),
                             ),
                         ],
                       ),

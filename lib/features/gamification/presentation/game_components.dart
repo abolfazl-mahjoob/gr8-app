@@ -51,10 +51,18 @@ class GameCard extends StatelessWidget {
 }
 
 class GameBadge extends StatelessWidget {
-  const GameBadge(this.glyph, {this.warm = false, super.key});
+  const GameBadge(
+    this.glyph, {
+    this.warm = false,
+    this.mint = false,
+    this.glyphSize = 21,
+    super.key,
+  });
 
   final Gr8Glyph glyph;
   final bool warm;
+  final bool mint;
+  final double glyphSize;
 
   @override
   Widget build(BuildContext context) {
@@ -64,18 +72,20 @@ class GameBadge extends StatelessWidget {
       height: 39,
       decoration: BoxDecoration(
         color: warm
-            ? BrandColors.accent.withValues(alpha: .22)
+            ? const Color(0xFFFFF6D8)
+            : mint
+            ? const Color(0xFFE8F5ED)
             : colors.primaryContainer,
         borderRadius: BorderRadius.circular(12),
       ),
       alignment: Alignment.center,
       child: Gr8Icon(
         glyph,
-        size: 21,
+        size: glyphSize,
         color: warm
-            ? (Theme.of(context).brightness == Brightness.dark
-                  ? BrandColors.accent
-                  : const Color(0xFF8A6100))
+            ? const Color(0xFF795300)
+            : mint
+            ? const Color(0xFF146C43)
             : colors.primary,
       ),
     );
@@ -90,81 +100,130 @@ class RewardHud extends StatelessWidget {
   final VoidCallback? onShop;
 
   @override
-  Widget build(BuildContext context) => Row(
-    crossAxisAlignment: CrossAxisAlignment.center,
-    children: [
-      Expanded(
-        child: GameCard(
-          padding: 8,
-          onTap: onChallenges,
-          child: Row(
-            children: [
-              for (final metric in [
-                (
-                  Gr8Glyph.flame,
-                  rewards?.streakDays,
-                  'روز',
-                  const Color(0xFFE29043),
-                ),
-                (Gr8Glyph.zap, rewards?.xp, 'XP', const Color(0xFFD6AA39)),
-                (
-                  Gr8Glyph.star,
-                  rewards?.level,
-                  'سطح',
-                  Theme.of(context).colorScheme.primary,
-                ),
-              ])
-                Expanded(
-                  child: Semantics(
-                    label: '${metric.$3} ${gameNumber(metric.$2)}',
-                    child: Wrap(
-                      alignment: WrapAlignment.center,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: 4,
-                      runSpacing: 4,
-                      children: [
-                        Gr8Icon(metric.$1, size: 18, color: metric.$4),
-                        Text(
-                          gameNumber(metric.$2),
-                          style: Theme.of(context).textTheme.labelLarge,
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final narrow = constraints.maxWidth <= 340;
+      final colors = Theme.of(context).colorScheme;
+      final metricStyle = Theme.of(context).textTheme.labelLarge?.copyWith(
+        fontSize: narrow ? 12 : 16,
+        height: 1.5,
+        fontWeight: FontWeight.w700,
+      );
+      final metrics = [
+        (Gr8Glyph.flame, rewards?.streakDays, 'روز', const Color(0xFFE29043)),
+        (Gr8Glyph.zap, rewards?.xp, 'XP', const Color(0xFFD6AA39)),
+        (Gr8Glyph.star, rewards?.level, 'سطح', colors.primary),
+      ];
+      return IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: GameCard(
+                key: const Key('reference-reward-hud'),
+                padding: 0,
+                onTap: onChallenges,
+                child: Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: narrow ? 3 : 5,
+                    vertical: narrow ? 8 : 10,
+                  ),
+                  child: Row(
+                    children: [
+                      for (final (index, metric) in metrics.indexed)
+                        Expanded(
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              border: index == 0
+                                  ? null
+                                  : BorderDirectional(
+                                      start: BorderSide(
+                                        color: colors.outlineVariant,
+                                      ),
+                                    ),
+                            ),
+                            child: Semantics(
+                              label: '${metric.$3} ${gameNumber(metric.$2)}',
+                              child: Wrap(
+                                alignment: WrapAlignment.center,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                spacing: narrow ? 2 : 5,
+                                runSpacing: 4,
+                                children: [
+                                  Gr8Icon(
+                                    metric.$1,
+                                    size: narrow ? 15 : (index == 2 ? 20 : 21),
+                                    color: metric.$4,
+                                  ),
+                                  Text(
+                                    gameNumber(metric.$2),
+                                    style: metricStyle,
+                                  ),
+                                  Text(
+                                    metric.$3,
+                                    style: gameMuted(
+                                      context,
+                                    )?.copyWith(fontSize: narrow ? 8 : 9),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
                         ),
-                        Text(metric.$3, style: gameMuted(context)),
-                      ],
-                    ),
+                    ],
                   ),
                 ),
-            ],
-          ),
-        ),
-      ),
-      const SizedBox(width: 7),
-      ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 100),
-        child: GameCard(
-          padding: 8,
-          onTap: onShop,
-          child: Wrap(
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 4,
-            children: [
-              Gr8Icon(
-                Gr8Glyph.gem,
-                color: Theme.of(context).colorScheme.primary,
               ),
-              Text(gameNumber(rewards?.gemBalance)),
-            ],
-          ),
+            ),
+            SizedBox(width: narrow ? 4 : 7),
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                minWidth: narrow ? 43 : 56,
+                maxWidth: 100,
+              ),
+              child: GameCard(
+                padding: narrow ? 5 : 8,
+                onTap: onShop,
+                child: Center(
+                  widthFactor: 1,
+                  child: Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: narrow ? 3 : 5,
+                    children: [
+                      Gr8Icon(
+                        Gr8Glyph.gem,
+                        size: narrow ? 15 : 20,
+                        color: colors.primary,
+                      ),
+                      Text(
+                        gameNumber(rewards?.gemBalance),
+                        style: metricStyle?.copyWith(
+                          fontSize: narrow ? 12 : 15,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
-      ),
-    ],
+      );
+    },
   );
 }
 
 class MissionCard extends StatelessWidget {
-  const MissionCard({this.rewards, this.onQuest, super.key});
+  const MissionCard({
+    this.rewards,
+    this.onQuest,
+    this.showInteractionNote = false,
+    super.key,
+  });
 
   final RewardSummary? rewards;
   final ValueChanged<DailyQuestKind>? onQuest;
+  final bool showInteractionNote;
 
   @override
   Widget build(BuildContext context) {
@@ -176,10 +235,12 @@ class MissionCard extends StatelessWidget {
         .length;
     final colors = Theme.of(context).colorScheme;
     return GameCard(
-      padding: 15,
+      key: const Key('reference-daily-missions'),
+      padding: MediaQuery.sizeOf(context).width <= 600 ? 12 : 15,
       radius: 21,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 12,
         children: [
           Row(
             children: [
@@ -187,18 +248,24 @@ class MissionCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('یه قدم کوچیک هر روز', style: gameMuted(context)),
+                    Text(
+                      'یه قدم کوچیک هر روز',
+                      style: gameMuted(context)?.copyWith(fontSize: 10),
+                    ),
+                    const SizedBox(height: 3),
                     Text(
                       'مأموریت‌های امروز',
-                      style: Theme.of(context).textTheme.titleLarge,
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontSize: 19,
+                        height: 1.6,
+                      ),
                     ),
                   ],
                 ),
               ),
-              const GameBadge(Gr8Glyph.star, warm: true),
+              const GameBadge(Gr8Glyph.star, warm: true, glyphSize: 25),
             ],
           ),
-          const SizedBox(height: 12),
           if (quests == null)
             Text(
               'مأموریت‌ها پس از دریافت وضعیت حساب نمایش داده می‌شوند.',
@@ -207,24 +274,31 @@ class MissionCard extends StatelessWidget {
           else ...[
             Wrap(
               alignment: WrapAlignment.spaceBetween,
-              spacing: 8,
+              spacing: 7,
               children: [
                 Text(
                   '${gameNumber(done)} از ${gameNumber(quests.length)} مأموریت',
+                  style: gameMuted(context)?.copyWith(fontSize: 10),
                 ),
                 if (bonus != null)
                   Text(
                     '${gameNumber(bonus)} XP پاداش تکمیل همه',
-                    style: TextStyle(color: colors.primary),
+                    style: TextStyle(
+                      color: colors.primary,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
               ],
             ),
-            const SizedBox(height: 7),
             LinearProgressIndicator(
               value: quests.isEmpty ? 0 : done! / quests.length,
+              minHeight: 7,
+              borderRadius: BorderRadius.circular(100),
+              color: BrandColors.primary,
+              backgroundColor: colors.outlineVariant,
             ),
             for (final quest in quests) ...[
-              const SizedBox(height: 9),
               GameCard(
                 color: Theme.of(context).scaffoldBackgroundColor,
                 padding: 10,
@@ -234,11 +308,15 @@ class MissionCard extends StatelessWidget {
                     : () => onQuest!(quest.kind),
                 child: Row(
                   children: [
-                    GameBadge(switch (quest.kind) {
-                      DailyQuestKind.practice => Gr8Glyph.clock,
-                      DailyQuestKind.lesson => Gr8Glyph.bookOpen,
-                      DailyQuestKind.note => Gr8Glyph.note,
-                    }, warm: quest.kind == DailyQuestKind.note),
+                    GameBadge(
+                      switch (quest.kind) {
+                        DailyQuestKind.practice => Gr8Glyph.clock,
+                        DailyQuestKind.lesson => Gr8Glyph.bookOpen,
+                        DailyQuestKind.note => Gr8Glyph.note,
+                      },
+                      warm: quest.kind == DailyQuestKind.note,
+                      glyphSize: 22,
+                    ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Column(
@@ -246,25 +324,35 @@ class MissionCard extends StatelessWidget {
                         children: [
                           Text(
                             quest.title,
-                            style: Theme.of(context).textTheme.labelLarge,
+                            style: Theme.of(context).textTheme.labelLarge
+                                ?.copyWith(fontSize: 12, height: 1.7),
                           ),
                           Text(
                             '${gameNumber(quest.progress)} از ${gameNumber(quest.target)}',
-                            style: gameMuted(context),
+                            style: gameMuted(context)?.copyWith(fontSize: 10),
                           ),
                           const SizedBox(height: 5),
                           LinearProgressIndicator(
                             value: quest.progress / quest.target,
+                            minHeight: 5,
+                            borderRadius: BorderRadius.circular(100),
+                            color: BrandColors.primary,
+                            backgroundColor: colors.outlineVariant,
                           ),
                         ],
                       ),
                     ),
                     const SizedBox(width: 10),
                     if (quest.progress == quest.target)
-                      Gr8Icon(Gr8Glyph.check, color: colors.onSurfaceVariant)
+                      Gr8Icon(
+                        Gr8Glyph.check,
+                        size: 20,
+                        color: colors.onSurfaceVariant,
+                      )
                     else if (onQuest != null)
                       Gr8Icon(
                         Gr8Glyph.chevronLeft,
+                        size: 20,
                         color: colors.onSurfaceVariant,
                       ),
                   ],
@@ -273,12 +361,17 @@ class MissionCard extends StatelessWidget {
             ],
           ],
           if (goal != null) ...[
-            const SizedBox(height: 10),
             Text(
               'هدف روزانه انتخابی: ${gameNumber(goal)} دقیقه.',
-              style: gameMuted(context),
+              style: gameMuted(context)?.copyWith(fontSize: 12, height: 1.9),
             ),
           ],
+          if (showInteractionNote)
+            Text(
+              'مأموریت‌ها با انجام تعامل آموزشی کامل می‌شوند، '
+              'نه کلیک مستقیم روی تیک.',
+              style: gameMuted(context)?.copyWith(fontSize: 12, height: 1.9),
+            ),
         ],
       ),
     );

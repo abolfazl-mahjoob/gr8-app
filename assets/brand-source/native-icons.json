@@ -1,0 +1,244 @@
+{
+  "sources": {
+    "assets/brand-source/app-icon.png": "78bb83c7ec80fd07b2c7d3df32bbcee64a5c4cd424915b2845645982b294067b",
+    "assets/brand-source/logo.png": "e26693416556bdaac9bc77b51ddbc6bd3745b03ea98ecb7c5aec73c4ae5e4764"
+  },
+  "generated": {
+    "android/app/src/main/res/drawable-xxxhdpi/ic_launcher_foreground.png": {
+      "sha256": "40ab9e8681e47229f4550d50912784e52b75375d2b62133d60429208976eba1b",
+      "size": [
+        432,
+        432
+      ]
+    },
+    "android/app/src/main/res/mipmap-hdpi/ic_launcher.png": {
+      "sha256": "d9479896af726408f20534993e716598114515ca461313f643a961dcba79f7a2",
+      "size": [
+        72,
+        72
+      ]
+    },
+    "android/app/src/main/res/mipmap-mdpi/ic_launcher.png": {
+      "sha256": "4cab5a83273fb413e5da313291d7975e8c1a5645bbf3a66394c9d77eeb19ede3",
+      "size": [
+        48,
+        48
+      ]
+    },
+    "android/app/src/main/res/mipmap-xhdpi/ic_launcher.png": {
+      "sha256": "54e5b98ba2ec43571de49b28ebebe2f02bae2a641fc673bcbab77372934a4b5c",
+      "size": [
+        96,
+        96
+      ]
+    },
+    "android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png": {
+      "sha256": "b1d9308e458234ee1dfb84e5f19c6f4045474bf1424d36c1d37cff7f67fc3da3",
+      "size": [
+        144,
+        144
+      ]
+    },
+    "android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png": {
+      "sha256": "a793f7224c9ca7943b232525965d16df13b734ef96bead133364e4b178a2eafc",
+      "size": [
+        192,
+        192
+      ]
+    },
+    "ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024@1x.png": {
+      "sha256": "b2add7d14d20ccd29cf60f4939514312600786d73dccb28bb537c8c1968fd889",
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    "ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-20x20@1x.png": {
+      "sha256": "d94e3649f8d5c2d2f29967ff37d53cd0df0497064a32fe5713f72fcb1567564b",
+      "size": [
+        20,
+        20
+      ]
+    },
+    "ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-20x20@2x.png": {
+      "sha256": "8f37043c514b151b49c434d2010f73dcfca261a30a283dedfc4c01cf3e97bfa2",
+      "size": [
+        40,
+        40
+      ]
+    },
+    "ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-20x20@3x.png": {
+      "sha256": "97f0852e18ce0579c7912fbfbf4e635239ea223da6e73286c7b87ae8776bfa6c",
+      "size": [
+        60,
+        60
+      ]
+    },
+    "ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-29x29@1x.png": {
+      "sha256": "083adc0afc760f3fff7329d707cc8f9aaf158d1275c5d3031fd3132d87070881",
+      "size": [
+        29,
+        29
+      ]
+    },
+    "ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-29x29@2x.png": {
+      "sha256": "8da1c3096c56f71234b011c04251faf539c1afbe065c89eab0f82204112fc35f",
+      "size": [
+        58,
+        58
+      ]
+    },
+    "ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-29x29@3x.png": {
+      "sha256": "ae0365bbce246e981c09ce9a3bab4c2614693b621359262e7b40f72d80b75a21",
+      "size": [
+        87,
+        87
+      ]
+    },
+    "ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-40x40@1x.png": {
+      "sha256": "8f37043c514b151b49c434d2010f73dcfca261a30a283dedfc4c01cf3e97bfa2",
+      "size": [
+        40,
+        40
+      ]
+    },
+    "ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-40x40@2x.png": {
+      "sha256": "6a663f6ccadd4583c75d6de8364db051e762a8c36c965a0636625e9453e2feb5",
+      "size": [
+        80,
+        80
+      ]
+    },
+    "ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-40x40@3x.png": {
+      "sha256": "8153d154f5aaf625b658517289b2c2c97cf0ce51afdb7673421bb932ae9697b0",
+      "size": [
+        120,
+        120
+      ]
+    },
+    "ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-60x60@2x.png": {
+      "sha256": "8153d154f5aaf625b658517289b2c2c97cf0ce51afdb7673421bb932ae9697b0",
+      "size": [
+        120,
+        120
+      ]
+    },
+    "ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-60x60@3x.png": {
+      "sha256": "87b957a847d8c742bab432f2c90fa035a0e95d65ae7a801805d8cbd8aa31a174",
+      "size": [
+        180,
+        180
+      ]
+    },
+    "ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-76x76@1x.png": {
+      "sha256": "bca1aa0577d5adad10dc07630bd8ae2b4175a4835e134950c0306a1dad3c794a",
+      "size": [
+        76,
+        76
+      ]
+    },
+    "ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-76x76@2x.png": {
+      "sha256": "a39e83d259d9c789faa50751c6180d020a8df1b6529c93bf07565b45b3b6f138",
+      "size": [
+        152,
+        152
+      ]
+    },
+    "ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-83.5x83.5@2x.png": {
+      "sha256": "fe8971b4a3a7632629ec91b7c6582159682b06a983b80b9efc3a835667e7f2e9",
+      "size": [
+        167,
+        167
+      ]
+    },
+    "ios/Runner/Assets.xcassets/LaunchImage.imageset/LaunchImage.png": {
+      "sha256": "0ae8719c80e197f5401c2d2e446adc2a4a4d7481f6ea07d78ba578617b109054",
+      "size": [
+        160,
+        128
+      ]
+    },
+    "ios/Runner/Assets.xcassets/LaunchImage.imageset/LaunchImage@2x.png": {
+      "sha256": "df50c6c16c8c6a27948b80371f6de6b4bb3424f0a3df447bb4900b57b15eb75d",
+      "size": [
+        320,
+        256
+      ]
+    },
+    "ios/Runner/Assets.xcassets/LaunchImage.imageset/LaunchImage@3x.png": {
+      "sha256": "1d94213900cfbf5eb92d27211f0d8cbc9b3d0df8401157e520c8735e4c80064d",
+      "size": [
+        480,
+        384
+      ]
+    },
+    "linux/runner/resources/app_icon.png": {
+      "sha256": "f7b1ce66ff16fa1899a57ec5893a98bc1e9d411a58093c22744d7129b7ba81db",
+      "size": [
+        256,
+        256
+      ]
+    },
+    "macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_1024.png": {
+      "sha256": "b2add7d14d20ccd29cf60f4939514312600786d73dccb28bb537c8c1968fd889",
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    "macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_128.png": {
+      "sha256": "4c5337933b4ede6bbe319b802778aa4e3903610bf5d7e4473e540baebb5c67d7",
+      "size": [
+        128,
+        128
+      ]
+    },
+    "macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_16.png": {
+      "sha256": "5ec671a005c0c2f78bbaad1e0f5431dc2674b0d69c1c2f0010e294b64e180718",
+      "size": [
+        16,
+        16
+      ]
+    },
+    "macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_256.png": {
+      "sha256": "f7b1ce66ff16fa1899a57ec5893a98bc1e9d411a58093c22744d7129b7ba81db",
+      "size": [
+        256,
+        256
+      ]
+    },
+    "macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_32.png": {
+      "sha256": "f74ca3e92b70f7fa0eef3abd3f7f18d1a9ec049f8c4411cd0a263ba204ff68b5",
+      "size": [
+        32,
+        32
+      ]
+    },
+    "macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_512.png": {
+      "sha256": "d5443532d6667292105085cb1bdb1a05905c91644eb9ca31c6bfc32ec822a3ea",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_64.png": {
+      "sha256": "ef82eaf914853599965b8aad959ca29d95d18d61f2213116e61322c9e0b0eba5",
+      "size": [
+        64,
+        64
+      ]
+    },
+    "windows/runner/resources/app_icon.ico": {
+      "sha256": "7ebecf25e50802863cd64d09bfea4856adfb0f369f8dbd9c79be1f653fa61037",
+      "sizes": [
+        16,
+        24,
+        32,
+        48,
+        64,
+        128,
+        256
+      ]
+    }
+  }
+}

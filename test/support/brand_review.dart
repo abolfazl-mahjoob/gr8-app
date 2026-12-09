@@ -38,24 +38,24 @@ Future<void> prepareReviewFonts(
         }
         await loader.load();
       }
-      for (final name in [BrandAssets.lightLogo, BrandAssets.darkLogo]) {
-        final stream = AssetImage(name).resolve(ImageConfiguration.empty);
-        final ready = Completer<void>();
-        final listener = ImageStreamListener(
-          (frame, synchronousCall) {
-            frame.dispose();
-            if (!ready.isCompleted) ready.complete();
-          },
-          onError: (error, stack) {
-            if (!ready.isCompleted) ready.completeError(error, stack);
-          },
-        );
-        stream.addListener(listener);
-        try {
-          await ready.future.timeout(const Duration(seconds: 15));
-        } finally {
-          stream.removeListener(listener);
-        }
+    }
+    for (final name in [BrandAssets.lightLogo, BrandAssets.icon]) {
+      final stream = AssetImage(name).resolve(ImageConfiguration.empty);
+      final ready = Completer<void>();
+      final listener = ImageStreamListener(
+        (frame, synchronousCall) {
+          frame.dispose();
+          if (!ready.isCompleted) ready.complete();
+        },
+        onError: (error, stack) {
+          if (!ready.isCompleted) ready.completeError(error, stack);
+        },
+      );
+      stream.addListener(listener);
+      try {
+        await ready.future.timeout(const Duration(seconds: 15));
+      } finally {
+        stream.removeListener(listener);
       }
     }
   });
