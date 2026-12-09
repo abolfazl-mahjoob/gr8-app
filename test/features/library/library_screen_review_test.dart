@@ -225,8 +225,55 @@ void main() {
         find.byKey(const ValueKey('path-locked-lesson')),
       );
       expect(lockedPath.onTap, isNull);
+      final nextNode = find.byKey(const ValueKey('path-sample-lesson'));
+      final lockedNode = find.byKey(const ValueKey('path-locked-lesson'));
+      final pathContent = find.byKey(
+        const Key('reference-course-path-content'),
+      );
+      final connector = find.byKey(
+        const ValueKey('path-connector-sample-lesson'),
+      );
+      expect(tester.getSize(nextNode), const Size(62, 62));
+      expect(tester.getSize(lockedNode), const Size(62, 62));
+      expect(tester.getSize(connector), const Size(3, 16));
+      expect(
+        find.byKey(const ValueKey('path-connector-locked-lesson')),
+        findsNothing,
+      );
+      expect(
+        tester.getCenter(lockedNode).dx,
+        lessThan(tester.getCenter(nextNode).dx),
+      );
+      expect(
+        find.byKey(const Key('reference-path-next-dot')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('reference-path-back')), findsOneWidget);
       await _save(tester, '12-course-path-mobile');
+      final finish = find.byKey(const Key('reference-path-finish'));
+      await tester.ensureVisible(finish);
+      await tester.pumpAndSettle();
+      await _save(tester, '21-course-path-mobile-finish-dark');
+      tester.binding.platformDispatcher.platformBrightnessTestValue =
+          Brightness.light;
+      await tester.pumpAndSettle();
+      await _save(tester, '22-course-path-mobile-finish-light');
+      await tester.ensureVisible(find.byKey(const Key('reference-path-back')));
+      await tester.pumpAndSettle();
+      await _save(tester, '23-course-path-mobile-light');
+      tester.view.physicalSize = const Size(600, 900);
+      await tester.pumpAndSettle();
+      expect(tester.getSize(nextNode), const Size(62, 62));
+      tester.view.physicalSize = const Size(601, 900);
+      await tester.pumpAndSettle();
+      expect(tester.getSize(nextNode), const Size(67, 67));
       tester.view.physicalSize = const Size(1440, 900);
+      await tester.pumpAndSettle();
+      expect(tester.getSize(pathContent).width, 580);
+      expect(tester.getSize(nextNode), const Size(67, 67));
+      await _save(tester, '24-course-path-desktop-light');
+      tester.binding.platformDispatcher.platformBrightnessTestValue =
+          Brightness.dark;
       await tester.pumpAndSettle();
       await _save(tester, '13-course-path-desktop');
       await _tap(tester, find.byKey(const Key('course-path-list')));
