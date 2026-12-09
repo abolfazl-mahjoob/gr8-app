@@ -1,0 +1,78 @@
+name: Windows media review (isolated)
+on:
+  push:
+    branches: ['review/windows-media']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: windows-media-review
+  cancel-in-progress: true
+jobs:
+  samples:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Generate original local media samples
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg openssl pango1.0-tools fonts-dejavu-core
+          python3 tools/create_player_probe.py assets/review/video
+          python3 tools/create_player_probe.py assets/review/audio --audio
+          pango-view --no-display --font="DejaVu Sans 18" --text=$'سلام GR8 مدیریت محصول\n\nشناخت مسئله آغاز یادگیری است.\n\nGR8 native PDF review\nRead, search, highlight and zoom.\n\nاین جزوه فقط برای بررسی کتاب‌خوان است.' --output=assets/review/sample.pdf
+          test -s assets/review/sample.pdf
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: synthetic-review-media
+          path: assets/review/
+          if-no-files-found: error
+          retention-days: 7
+  windows:
+    needs: samples
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: synthetic-review-media
+          path: assets/review
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          flutter-version-file: .fvmrc
+          channel: stable
+          cache: true
+      - name: Prepare review-only target and candidate dependencies
+        shell: bash
+        run: |
+          python tools/windows_review/prepare.py
+          flutter pub get
+          flutter pub get --enforce-lockfile
+          dart format review_main.dart lib/features/documents/data/pdfium_document.dart
+          flutter analyze --no-pub --fatal-infos review_main.dart lib/features/documents/data/pdfium_document.dart
+      - name: Build Windows review executable
+        run: flutter build windows --release --no-pub --target review_main.dart
+      - name: Verify native bundle and archive
+        shell: pwsh
+        run: |
+          $out = 'build/windows/x64/runner/Release'
+          if (!(Test-Path "$out/gr8_app.exe")) { throw 'Missing executable' }
+          if (!(Get-ChildItem $out -Recurse -Filter '*pdfium*.dll')) { throw 'Missing PDFium native library' }
+          if (!(Get-ChildItem $out -Recurse -Filter '*mpv*.dll')) { throw 'Missing MediaKit native library' }
+          if (!(Test-Path "$out/data/flutter_assets/assets/review/sample.pdf")) { throw 'Missing PDF' }
+          if (!(Test-Path "$out/data/flutter_assets/assets/review/video/master.m3u8")) { throw 'Missing video' }
+          if (!(Test-Path "$out/data/flutter_assets/assets/review/audio/master.m3u8")) { throw 'Missing audio' }
+          Copy-Item tools/windows_review/README.txt "$out/README-REVIEW.txt"
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Compress-Archive -Path "$out/*" -DestinationPath dist/GR8-Windows-Review.zip -Force
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: GR8-Windows-Review
+          path: dist/GR8-Windows-Review.zip
+          if-no-files-found: error
+          retention-days: 7

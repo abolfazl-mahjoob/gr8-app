@@ -1,0 +1,287 @@
+// Standalone Windows review target; never used by lib/main.dart.
+import 'dart:async';
+import 'dart:convert';
+import 'dart:math';
+import 'dart:typed_data';
+
+import 'package:cryptography/cryptography.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:gr8_app/app/app.dart';
+import 'package:gr8_app/app/bootstrap/dependencies.dart';
+import 'package:gr8_app/features/assessment/domain/assessment.dart';
+import 'package:gr8_app/features/auth/data/identity_repository.dart';
+import 'package:gr8_app/features/auth/domain/identity.dart';
+import 'package:gr8_app/features/communication/domain/activity.dart';
+import 'package:gr8_app/features/documents/data/pdfium_document.dart';
+import 'package:gr8_app/features/documents/domain/document.dart';
+import 'package:gr8_app/features/learning/domain/learning.dart';
+import 'package:gr8_app/features/library/domain/library.dart';
+import 'package:gr8_app/features/live/domain/live.dart';
+import 'package:gr8_app/features/live/presentation/live_page.dart';
+import 'package:gr8_app/features/player/domain/playback.dart';
+import 'package:gr8_app/features/player/domain/video_playback.dart';
+import 'package:gr8_app/features/settings/data/theme_preferences.dart';
+
+import 'test/features/auth/support/test_identity.dart';
+import 'test/features/communication/activity_fixture.dart';
+import 'test/features/discovery/support/review_source.dart';
+import 'test/features/learning/learning_fixture.dart' as learning;
+import 'test/features/live/live_fixture.dart' as live;
+
+const document = (course: learning.course, lessonId: 'review-pdf');
+const audio = (course: learning.course, lessonId: 'review-audio');
+const _binding = (
+  account: 'account',
+  device: 'device',
+  lesson: document,
+  asset: 'review-asset',
+  generation: 'review-generation',
+  revision: 'review-pdf-v1',
+);
+const _course = LibraryCourse(
+  ref: learning.course,
+  title: 'دوره آزمایشی GR8',
+  subtitle: 'نسخه بررسی محلی — ویدیو، صوت، PDF و آزمون',
+  access: LibraryAccess.allowed,
+  progressPercent: 35,
+  instructor: 'مدرس نمونه',
+  coverKind: CourseCoverKind.design,
+  categoryLabel: 'مدیریت محصول',
+  durationLabel: 'نمونه آزمایشی',
+);
+const _lessons = [
+  LibraryLesson(ref: learning.video, title: 'ویدیو نمونه واقعی', kind: LessonKind.video, access: LibraryAccess.allowed, durationSeconds: 12),
+  LibraryLesson(ref: audio, title: 'صوت نمونه واقعی', kind: LessonKind.audio, access: LibraryAccess.allowed, durationSeconds: 12),
+  LibraryLesson(ref: document, title: 'جزوه PDF فارسی و انگلیسی', kind: LessonKind.document, access: LibraryAccess.allowed),
+  learning.assessmentItem,
+  LibraryLesson(ref: live.liveLesson, title: 'کلاس زنده — شبیه‌سازی', kind: LessonKind.live, access: LibraryAccess.allowed),
+  learning.lockedItem,
+];
+
+class _Library implements LibrarySource {
+  @override
+  Future<LibraryPageData> readLibrary(LibraryQuery query, {String? cursor}) async =>
+      LibraryPageData(courses: cursor != null || query.filter == LibraryFilter.completed || (query.term.isNotEmpty && !_course.title.contains(query.term)) ? [] : [_course]);
+  @override
+  Future<LibraryCourseDetail> readCourse(CourseRef ref) async {
+    if (ref != learning.course) throw const LibraryFailure(LibraryError.denied);
+    return LibraryCourseDetail(course: _course, sections: [
+      LibrarySection(id: 'media', title: 'فصل اول — محتوای واقعی نمونه', lessons: _lessons.take(3)),
+      LibrarySection(id: 'practice', title: 'فصل دوم — بررسی یادگیری', lessons: _lessons.skip(3)),
+    ], resume: learning.video);
+  }
+  @override
+  Future<LibraryLessonDetail> readLesson(LessonRef ref) async {
+    for (final item in _lessons) {
+      if (item.ref == ref && item.access == LibraryAccess.allowed) {
+        return LibraryLessonDetail(ref: ref, access: LibraryAccess.allowed, lesson: item);
+      }
+    }
+    return LibraryLessonDetail(ref: ref, access: LibraryAccess.denied);
+  }
+  @override
+  Future<List<LibrarySubscription>> readSubscriptions() async => [];
+}
+
+class _Media implements MediaPlaybackAccess {
+  @override
+  Future<VideoPlaybackSession> authorize(LessonRef lesson) async {
+    final folder = lesson == learning.video ? 'video' : lesson == audio ? 'audio' : null;
+    if (folder == null) throw const PlaybackFailure(PlaybackProblem.denied);
+    return VideoPlaybackSession(lesson: lesson, source: _MediaSource(folder));
+  }
+}
+
+class _MediaSource implements AuthorizedPlaybackSource {
+  _MediaSource(this.folder);
+  final String folder;
+  final _events = StreamController<PlaybackProblem>.broadcast();
+  bool _closed = false;
+  @override
+  DateTime expiresAt = DateTime.now().add(const Duration(minutes: 30));
+  @override
+  String get watermark => 'GR8 REVIEW';
+  @override
+  Stream<PlaybackProblem> get invalidations => _events.stream;
+  @override
+  Stream<List<int>> read(String object, PlaybackObjectKind kind) async* {
+    final allowed = switch (kind) {
+      PlaybackObjectKind.manifest => RegExp(r'^(master\.m3u8|v[01]/index\.m3u8)$').hasMatch(object),
+      PlaybackObjectKind.segment => RegExp(r'^v[01]/seg-[0-9]{6}\.ts$').hasMatch(object),
+      PlaybackObjectKind.key => RegExp(r'^keys/key-[0-9]{6}$').hasMatch(object),
+    };
+    if (_closed || !allowed || !DateTime.now().isBefore(expiresAt)) {
+      throw const PlaybackFailure(PlaybackProblem.denied);
+    }
+    final data = await rootBundle.load('assets/review/$folder/$object');
+    if (_closed) throw const PlaybackFailure(PlaybackProblem.denied);
+    yield data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+  }
+  @override
+  Future<void> renew() async {
+    if (_closed) throw const PlaybackFailure(PlaybackProblem.denied);
+    expiresAt = DateTime.now().add(const Duration(minutes: 30));
+  }
+  @override
+  Future<void> close() async {
+    if (_closed) return;
+    _closed = true;
+    await _events.close();
+  }
+}
+
+class _Authority implements NativePdfAuthority {
+  _Authority(this.length, this._key, this._blocks);
+  final SecretKey _key;
+  final List<SecretBox> _blocks;
+  final _cipher = AesGcm.with256bits();
+  final events = StreamController<DocumentProblem>.broadcast();
+  final marks = <ReaderMark>[];
+  final reads = <int>[];
+  int page = 1;
+  bool closed = false;
+  bool tampered = false;
+  @override
+  final int length;
+  @override
+  int get blockSize => 16384;
+  @override
+  PdfBinding get binding => _binding;
+  @override
+  String get watermark => 'GR8 REVIEW';
+  @override
+  DateTime expiresAt = DateTime.now().add(const Duration(minutes: 5));
+  @override
+  Stream<DocumentProblem> get invalidations => events.stream;
+
+  // Fixture-only AEAD framing. Not a proposed Academy protocol.
+  static List<int> aad(int index, int length) =>
+      utf8.encode(jsonEncode([_binding.account, _binding.device, _binding.lesson.course.courseId, _binding.lesson.course.versionId, _binding.lesson.lessonId, _binding.asset, _binding.generation, _binding.revision, index, length]));
+
+  static Future<_Authority> create(Uint8List plaintext) async {
+    final cipher = AesGcm.with256bits();
+    final key = await cipher.newSecretKey();
+    final blocks = <SecretBox>[];
+    for (var offset = 0; offset < plaintext.length; offset += 16384) {
+      final end = min(offset + 16384, plaintext.length);
+      blocks.add(await cipher.encrypt(
+        Uint8List.sublistView(plaintext, offset, end),
+        secretKey: key,
+        nonce: cipher.newNonce(),
+        aad: aad(blocks.length, plaintext.length),
+      ));
+    }
+    final authority = _Authority(plaintext.length, key, blocks);
+    plaintext.fillRange(0, plaintext.length, 0);
+    return authority;
+  }
+
+  @override
+  Future<Uint8List> readVerifiedBlock(int index) async {
+    if (closed || !DateTime.now().isBefore(expiresAt)) {
+      throw const DocumentFailure(DocumentProblem.denied);
+    }
+    reads.add(index);
+    final box = _blocks[index];
+    final candidate = tampered
+        ? SecretBox([...box.cipherText]..[0] ^= 1, nonce: box.nonce, mac: box.mac)
+        : box;
+    try {
+      return Uint8List.fromList(await _cipher.decrypt(candidate, secretKey: _key, aad: aad(index, length)));
+    } catch (_) {
+      throw const DocumentFailure(DocumentProblem.corrupt);
+    }
+  }
+
+  @override
+  Future<ReaderSnapshot> readSnapshot() async => ReaderSnapshot(page: page, marks: marks);
+  @override
+  Future<void> putMark(ReaderMark mark) async {
+    marks.removeWhere((value) => value.id == mark.id);
+    marks.add(mark);
+  }
+  @override
+  Future<void> deleteMark(String id) async => marks.removeWhere((mark) => mark.id == id);
+  @override
+  Future<void> savePage(int number) async { page = number; }
+  @override
+  Future<void> renew() async { expiresAt = DateTime.now().add(const Duration(minutes: 5)); }
+  @override
+  Future<void> close() async {
+    if (closed) return;
+    closed = true;
+    await events.close();
+  }
+}
+
+
+class _PdfAccess implements DocumentAccess {
+  @override
+  Future<AuthorizedDocument> authorize(LessonRef lesson) async {
+    if (lesson != document) throw const DocumentFailure(DocumentProblem.denied);
+    final data = await rootBundle.load('assets/review/sample.pdf');
+    final bytes = Uint8List.fromList(data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes));
+    final authority = await _Authority.create(bytes);
+    return PdfiumDocument.open(authority, _binding);
+  }
+}
+
+class _Learning implements LearningAccess {
+  @override
+  Future<AuthorizedLearning> authorize(CourseRef course) async {
+    if (course != learning.course) throw const LearningFailure(LearningProblem.denied);
+    return learning.FixtureLearning();
+  }
+}
+class _Assessment implements AssessmentAccess {
+  @override
+  Future<AuthorizedAssessment> authorize(LessonRef lesson) async {
+    if (lesson != learning.assessment) throw const LearningFailure(LearningProblem.denied);
+    return learning.FixtureAssessment();
+  }
+}
+class _Live implements LiveAccess {
+  @override
+  Future<LiveSession> authorize(LessonRef lesson) async {
+    if (lesson != live.liveLesson) throw StateError('Review lesson unavailable');
+    return live.FixtureRoom();
+  }
+}
+class _Activity implements ActivityAccess {
+  @override
+  Future<ActivitySession> authorize(SessionIdentity identity) async => FixtureActivity(identity);
+}
+class _Theme implements ThemePreferences {
+  ThemeMode? _mode;
+  @override
+  Future<ThemeMode?> load() async => _mode;
+  @override
+  Future<bool> save(ThemeMode mode) async { _mode = mode; return true; }
+}
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  LicenseRegistry.addLicense(() async* {
+    yield LicenseEntryWithLineBreaks(const ['Lucide'], await rootBundle.loadString('licenses/lucide.txt'));
+  });
+  final gateway = TestGateway(DateTime.now());
+  final vault = TestVault()..token = List.filled(43, 'a').join();
+  final media = _Media();
+  configureDependencies(
+    identity: IdentityRepository(gateway: gateway, vault: vault),
+    discovery: ReviewDiscoverySource(),
+    library: _Library(),
+    playback: media,
+    audio: media,
+    documents: _PdfAccess(),
+    learning: _Learning(),
+    assessment: _Assessment(),
+    activity: _Activity(),
+    live: LiveClient(access: _Live(), trackBuilder: (_, _, _) => const Center(child: Text('نمایش آزمایشی کلاس — بدون اتصال واقعی'))),
+    themePreferences: _Theme(),
+    apiOrigin: '',
+  );
+  runApp(const Gr8App());
+}
