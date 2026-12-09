@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/router/learner_destinations.dart';
+import '../../../core/security/learner_lifecycle.dart';
 import '../../../design_system/components/gr8_brand_mark.dart';
 import '../../../design_system/components/gr8_icon.dart';
 import '../../../design_system/theme/brand_theme_control.dart';
@@ -221,9 +222,7 @@ class _WorkspaceState extends State<_Workspace> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.hidden ||
-        state == AppLifecycleState.paused ||
-        state == AppLifecycleState.detached) {
+    if (shouldEndLearnerSession(state)) {
       unawaited(_learning?.block(LearningProblem.unavailable));
     }
   }

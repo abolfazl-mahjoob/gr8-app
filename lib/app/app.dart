@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/security/learner_lifecycle.dart';
 import '../core/security/windows_security_gate.dart';
 import '../design_system/theme/app_theme.dart';
 import '../design_system/theme/brand_theme_control.dart';
@@ -84,7 +85,7 @@ class _Gr8AppState extends State<_Gr8Content> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && !_identity.isClosed) {
-      _identity.add(const IdentityResumed());
+      _identity.add(IdentityResumed(preserveRoute: isWindowsCaptureHost));
     }
   }
 

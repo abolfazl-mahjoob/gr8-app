@@ -90,3 +90,17 @@ with Win+R and %TEMP%\\gr8-offline-demo-diagnostics.log after reproducing.
 A new resume regression test exercises the actual app router and identity
 validation. Neither an exception nor a GPU/compositor defect has yet been
 reproduced on the owner's machine by the engineering environment.
+
+### Windows lifecycle isolation candidate
+
+The owner approved separating native capture exclusion from Flutter lifecycle.
+The shared learner lifecycle policy now preserves existing Windows sessions
+across temporary focus/visibility changes, including minimize, and still ends
+them on detached or route disposal. Other platforms keep their previous
+background policy. Independent grant expiry, renewal, revocation, source
+errors, logout and failed native checks remain authoritative. Windows resume
+validates identity without emitting an intermediate loading state or changing
+the route on success; validation failure still locks or signs out the session.
+The native exclusion-only handler and security gate are unchanged. The prior
+demo diagnostic surface remains available, and its unused test import is
+removed. This is a review candidate, not confirmation of the gray-screen fix.

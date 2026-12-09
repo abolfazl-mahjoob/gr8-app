@@ -41,7 +41,9 @@ final class IdentityStarted extends IdentityEvent {
 }
 
 final class IdentityResumed extends IdentityEvent {
-  const IdentityResumed();
+  const IdentityResumed({this.preserveRoute = false});
+
+  final bool preserveRoute;
 }
 
 final class ChallengeRequested extends IdentityEvent {
@@ -138,9 +140,27 @@ final class IdentityBloc extends Bloc<IdentityEvent, IdentityState> {
           );
         case IdentityResumed():
           if (state.stage != IdentityStage.signedIn) return;
-          emit(const IdentityState(IdentityStage.loading));
-          await repository.validate();
-          emit(const IdentityState(IdentityStage.signedIn));
+          // Windows already excludes the window from capture. A successful
+          // recheck must not tear down the current route or its grant.
+          if (!event.preserveRoute) {
+            emit(const IdentityState(IdentityStage.loading));
+          }
+          try {
+            await repository.validate();
+          } on IdentityFailure {
+            rethrow;
+          } catch (_) {
+            emit(
+              const IdentityState(
+                IdentityStage.locked,
+                error: IdentityError.unavailable,
+              ),
+            );
+            return;
+          }
+          if (!event.preserveRoute) {
+            emit(const IdentityState(IdentityStage.signedIn));
+          }
         case ChallengeRequested():
           if (state.stage != IdentityStage.signedOut) return;
           emit(const IdentityState(IdentityStage.signedOut, busy: true));
@@ -269,7 +289,7 @@ final class IdentityBloc extends Bloc<IdentityEvent, IdentityState> {
       } else if (repository.identity != null) {
         emit(
           IdentityState(
-            stage == IdentityStage.signedIn
+            stage == IdentityStage.signedIn && event is! IdentityResumed
                 ? IdentityStage.signedIn
                 : IdentityStage.locked,
             error: failure.kind,
