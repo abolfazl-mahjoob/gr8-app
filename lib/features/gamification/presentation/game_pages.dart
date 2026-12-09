@@ -396,10 +396,7 @@ class _ChallengeLink extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 3,
       children: [
-        Text(
-          title,
-          style: theme.textTheme.labelLarge?.copyWith(fontSize: 12),
-        ),
+        Text(title, style: theme.textTheme.labelLarge?.copyWith(fontSize: 12)),
         Text(subtitle, style: gameMuted(context)?.copyWith(fontSize: 10)),
       ],
     );
@@ -409,8 +406,8 @@ class _ChallengeLink extends StatelessWidget {
       onTap: onTap,
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final wrap = compact && constraints.maxWidth * .65 + 49 >
-              constraints.maxWidth;
+          final wrap =
+              compact && constraints.maxWidth * .65 + 49 > constraints.maxWidth;
           if (wrap) {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,

@@ -83,9 +83,7 @@ void main() {
     expect(find.text('مأموریت‌های امروز'), findsOneWidget);
     final title = find.byKey(const Key('reference-challenge-title-icon'));
     final missions = find.byKey(const Key('reference-daily-missions'));
-    final shortcuts = find.byKey(
-      const Key('reference-challenge-shortcuts'),
-    );
+    final shortcuts = find.byKey(const Key('reference-challenge-shortcuts'));
     final shop = find.byKey(const Key('game-open-shop'));
     final league = find.byKey(const Key('game-open-league'));
     final streak = find.byKey(const Key('reference-challenge-streak'));
@@ -93,18 +91,22 @@ void main() {
     final calendar = find.byKey(const Key('reference-challenge-calendar'));
     final day = find.byKey(const ValueKey('calendar-day-2026-12-08'));
     final xp = find.byKey(const Key('reference-challenge-xp'));
-    final xpBar = find.byKey(
-      const Key('reference-challenge-xp-progress'),
-    );
+    final xpBar = find.byKey(const Key('reference-challenge-xp-progress'));
     expect(tester.getSize(title), const Size(39, 39));
     expect(tester.getSize(flame), const Size(64, 64));
-    expect(tester.getSize(calendar).width, 510);
+    expect(tester.getSize(calendar).width, closeTo(510, .01));
     expect(tester.getSize(day).width, closeTo(480 / 7, .01));
     expect(tester.getSize(day).height, closeTo(480 / 7, .01));
     expect(tester.getSize(xpBar).height, 7);
     expect(tester.getTopLeft(shop).dy, tester.getTopLeft(league).dy);
-    expect(tester.getTopLeft(missions).dy, lessThan(tester.getTopLeft(shortcuts).dy));
-    expect(tester.getTopLeft(shortcuts).dy, lessThan(tester.getTopLeft(streak).dy));
+    expect(
+      tester.getTopLeft(missions).dy,
+      lessThan(tester.getTopLeft(shortcuts).dy),
+    );
+    expect(
+      tester.getTopLeft(shortcuts).dy,
+      lessThan(tester.getTopLeft(streak).dy),
+    );
     expect(tester.getTopLeft(streak).dy, lessThan(tester.getTopLeft(xp).dy));
     expect(source.commands, isEmpty);
     await save(tester, '06-challenges-desktop');
