@@ -1,0 +1,87 @@
+name: PDFium migration proof
+
+on:
+  pull_request:
+    paths:
+      - 'tools/pdfium_probe/**'
+      - 'lib/features/documents/**'
+      - 'test/features/documents/**'
+      - '.github/workflows/pdfium-proof.yml'
+      - '.fvmrc'
+      - 'pubspec.*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pdfium-proof-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  native-proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          flutter-version-file: .fvmrc
+          channel: stable
+          cache: true
+      - name: Prepare isolated candidate
+        run: |
+          set -euo pipefail
+          scratch="$RUNNER_TEMP/gr8-pdfium-proof"
+          mkdir -p "$scratch"
+          git archive HEAD | tar -x -C "$scratch"
+          cd "$scratch"
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('pubspec.yaml')
+          text = p.read_text()
+          assert text.count('  gr8_api_client:\n') == 1
+          assert text.count('dev_dependencies:\n') == 1
+          text = text.replace('  gr8_api_client:\n', '  pdfrx: 2.4.8\n  pdfrx_engine: 0.4.7\n  gr8_api_client:\n')
+          text = text.replace('dev_dependencies:\n', 'dev_dependencies:\n  cryptography: 2.9.0\n')
+          p.write_text(text)
+          PY
+          cp tools/pdfium_probe/pdfium_document.dart.in lib/features/documents/data/pdfium_document.dart
+          cp tools/pdfium_probe/pdfium_native_probe_test.dart.in test/features/documents/pdfium_native_probe_test.dart
+          flutter pub get
+          flutter pub get --enforce-lockfile
+          dart format lib/features/documents/data/pdfium_document.dart test/features/documents/pdfium_native_probe_test.dart
+          flutter analyze --no-pub --fatal-infos
+      - name: Build isolated Linux candidate with bundled PDFium
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/gr8-pdfium-proof"
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang cmake ninja-build pkg-config libgtk-3-dev libstdc++-12-dev libsecret-1-dev libmpv-dev pango1.0-tools fonts-dejavu-core
+          flutter build linux --release --no-pub
+          module="$PWD/build/linux/x64/release/bundle/lib/libpdfium.so"
+          test -s "$module"
+          ldd "$module" | tee "$RUNNER_TEMP/gr8-pdfium-linkage.txt"
+          if grep -F 'not found' "$RUNNER_TEMP/gr8-pdfium-linkage.txt"; then exit 1; fi
+          echo "GR8_PDFIUM_TEST_MODULE=$module" >> "$GITHUB_ENV"
+      - name: Native encrypted PDFium and RTL probe
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/gr8-pdfium-proof"
+          mkdir -p build/pdfium-probe
+          pango-view --no-display --font="DejaVu Sans 18" --text="سلام GR8 مدیریت محصول" --output=build/pdfium-probe/mixed.pdf
+          flutter test --no-pub test/features/documents/pdfium_native_probe_test.dart --concurrency=1
+      - name: Upload candidate lock and formatted adapter
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: gr8-pdfium-candidate
+          path: |
+            ${{ runner.temp }}/gr8-pdfium-proof/pubspec.yaml
+            ${{ runner.temp }}/gr8-pdfium-proof/pubspec.lock
+            ${{ runner.temp }}/gr8-pdfium-proof/lib/features/documents/data/pdfium_document.dart
+            ${{ runner.temp }}/gr8-pdfium-proof/test/features/documents/pdfium_native_probe_test.dart
+          if-no-files-found: warn
+          retention-days: 7
