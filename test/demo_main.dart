@@ -22,7 +22,7 @@ import 'features/communication/activity_fixture.dart';
 import 'features/discovery/support/review_source.dart';
 import 'features/documents/document_fixture.dart' as reader;
 import 'features/learning/learning_fixture.dart' as study;
-import 'features/library/support/review_library_source.dart' as library;
+import 'features/library/support/review_library_source.dart' as catalog;
 import 'features/live/live_fixture.dart' as live;
 
 Future<void> main() async {
@@ -142,7 +142,7 @@ class DemoTheme implements ThemePreferences {
 }
 
 const demoVideo = LibraryLesson(
-  ref: library.lessonRef,
+  ref: catalog.lessonRef,
   title: 'ویدیوی نمونه · ۳ دقیقه',
   kind: LessonKind.video,
   access: LibraryAccess.allowed,
@@ -170,7 +170,7 @@ class DemoLibrary implements LibrarySource {
     final exam = await _study.readCourse(study.course);
     return [
       LibraryCourseDetail(
-        course: library.sampleCourse,
+        course: catalog.sampleCourse,
         sections: [
           LibrarySection(
             id: 'demo-intro',
@@ -178,7 +178,7 @@ class DemoLibrary implements LibrarySource {
             lessons: const [
               demoVideo,
               LibraryLesson(
-                ref: library.lockedLessonRef,
+                ref: catalog.lockedLessonRef,
                 title: 'درس قفل‌شده',
                 kind: LessonKind.document,
                 access: LibraryAccess.denied,
@@ -220,7 +220,7 @@ class DemoLibrary implements LibrarySource {
         ],
         resume: study.video,
       ),
-      LibraryCourseDetail(course: library.lockedCourse, sections: []),
+      LibraryCourseDetail(course: catalog.lockedCourse, sections: []),
     ];
   }
 
@@ -232,16 +232,21 @@ class DemoLibrary implements LibrarySource {
     final all = await _courses();
     final term = query.term.trim().toLowerCase();
     return LibraryPageData(
-      courses: all.map((detail) => detail.course).where(
-        (course) =>
-            (term.isEmpty ||
-                '${course.title} ${course.subtitle}'.toLowerCase().contains(term)) &&
-            switch (query.filter) {
-              LibraryFilter.all => true,
-              LibraryFilter.active => course.access == LibraryAccess.allowed,
-              LibraryFilter.completed => course.progressPercent == 100,
-            },
-      ),
+      courses: all
+          .map((detail) => detail.course)
+          .where(
+            (course) =>
+                (term.isEmpty ||
+                    '${course.title} ${course.subtitle}'.toLowerCase().contains(
+                      term,
+                    )) &&
+                switch (query.filter) {
+                  LibraryFilter.all => true,
+                  LibraryFilter.active =>
+                    course.access == LibraryAccess.allowed,
+                  LibraryFilter.completed => course.progressPercent == 100,
+                },
+          ),
     );
   }
 
@@ -272,7 +277,7 @@ class DemoLibrary implements LibrarySource {
 
   @override
   Future<List<LibrarySubscription>> readSubscriptions() =>
-      library.ReviewLibrarySource().readSubscriptions();
+      catalog.ReviewLibrarySource().readSubscriptions();
 }
 
 class DemoMedia implements MediaPlaybackAccess {
@@ -308,12 +313,544 @@ class DemoMediaSource implements AuthorizedPlaybackSource {
   @override
   Stream<List<int>> read(String object, PlaybackObjectKind kind) async* {
     final valid = switch (kind) {
-      PlaybackObjectKind.manifest =>
-        RegExp(r'^(master\.m3u8|v[01]/index\.m3u8)$').hasMatch(object),
-      PlaybackObjectKind.segment =>
-        RegExp(r'^v[01]/seg-[0-9]{6}\.ts$').hasMatch(object),
-      PlaybackObjectKind.key =>
-        RegExp(r'^keys/key-[0-9]{6}$').hasMatch(object),
+      PlaybackObjectKind.manifest => RegExp(
+        r'^(master\.m3u8|v[01]/index\.m3u8)
+    }
+    final data = await rootBundle.load('assets/demo/$folder/$object');
+    if (_closed) throw const PlaybackFailure(PlaybackProblem.denied);
+    yield data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+  }
+
+  @override
+  Future<void> renew() async {
+    expiresAt = DateTime.now().add(const Duration(hours: 1));
+  }
+
+  @override
+  Future<void> close() async {
+    if (_closed) return;
+    _closed = true;
+    await _events.close();
+  }
+}
+
+class DemoActivity implements ActivityAccess {
+  FixtureActivity? _store;
+  @override
+  Future<ActivitySession> authorize(SessionIdentity identity) async {
+    final owner = _store ??= FixtureActivity(identity);
+    return DemoActivitySession(owner);
+  }
+}
+
+/// One local store, distinct route-scoped subscriptions. Closing a screen
+/// does not close the shared synthetic state used by the home/library HUDs.
+class DemoActivitySession implements ActivitySession {
+  DemoActivitySession(this.owner);
+  final FixtureActivity owner;
+  bool _closed = false;
+  @override
+  SessionIdentity get binding => owner.binding;
+  @override
+  Stream<void> get invalidations => owner.invalidations;
+  @override
+  Stream<ActivitySnapshot> get changes => owner.changes;
+  void _check() {
+    if (_closed) throw const ActivityFailure(ActivityProblem.denied);
+  }
+
+  @override
+  Future<ActivitySnapshot> read() async {
+    _check();
+    return owner.snapshot();
+  }
+
+  @override
+  Future<ActivitySnapshot> expand(ActivityPageRequest request) async {
+    _check();
+    return owner.expand(request);
+  }
+
+  @override
+  Future<ActivityReceipt> perform(ActivityCommand command) async {
+    _check();
+    final receipt = await owner.perform(command);
+    owner.updates.add(receipt.snapshot);
+    return receipt;
+  }
+
+  @override
+  Future<void> close() async {
+    _closed = true;
+  }
+}
+
+class DemoLearning implements LearningAccess {
+  final journal = study.FixtureJournal();
+  final resumes = <LessonRef, LessonProgress>{};
+  final receipts = <String, ResumeReceipt>{};
+  @override
+  Future<AuthorizedLearning> authorize(CourseRef course) async =>
+      DemoLearningSession(this, await DemoLibrary().readCourse(course));
+}
+
+class DemoLearningSession implements AuthorizedLearning {
+  DemoLearningSession(this.owner, this.detail);
+  final DemoLearning owner;
+  final LibraryCourseDetail detail;
+  final events = StreamController<LearningProblem>.broadcast();
+  bool closed = false;
+  @override
+  LearningBinding get binding => (
+    account: 'demo-account',
+    device: 'demo-device',
+    course: detail.course.ref,
+  );
+  @override
+  ResumeJournal get journal => owner.journal;
+  @override
+  DateTime expiresAt = DateTime.now().add(const Duration(hours: 1));
+  @override
+  Stream<LearningProblem> get invalidations => events.stream;
+  @override
+  Future<LearningSnapshot> read() async {
+    final lessons = [
+      for (final section in detail.sections)
+        for (final item in section.lessons)
+          if (item.access == LibraryAccess.allowed)
+            owner.resumes[item.ref] ??
+                LessonProgress(
+                  lesson: item.ref,
+                  revision: 0,
+                  resume: Duration.zero,
+                  completed: item.completed ?? false,
+                ),
+    ];
+    return LearningSnapshot(
+      course: detail.course.ref,
+      percent: detail.course.progressPercent ?? 0,
+      requiredCount: lessons.length,
+      completedCount: lessons.where((item) => item.completed).length,
+      next: detail.resume,
+      lessons: lessons,
+      certificate: CertificateView(
+        course: detail.course.ref,
+        stage: CertificateStage.unavailable,
+      ),
+    );
+  }
+
+  @override
+  Future<ResumeReceipt> recordResume(ResumeIntent intent) async {
+    final previous = owner.receipts[intent.id];
+    if (previous != null) return previous;
+    final old = owner.resumes[intent.lesson];
+    final applied = (old?.revision ?? 0) == intent.expectedRevision;
+    if (applied) {
+      owner.resumes[intent.lesson] = LessonProgress(
+        lesson: intent.lesson,
+        revision: intent.expectedRevision + 1,
+        resume: intent.position,
+        completed: old?.completed ?? false,
+      );
+    }
+    return owner.receipts[intent.id] = ResumeReceipt(
+      intent.id,
+      intent.lesson,
+      applied ? ResumeOutcome.applied : ResumeOutcome.conflict,
+    );
+  }
+
+  @override
+  Future<void> renew() async {
+    expiresAt = DateTime.now().add(const Duration(hours: 1));
+  }
+
+  @override
+  Future<void> close() async {
+    if (closed) return;
+    closed = true;
+    await events.close();
+  }
+}
+
+class DemoAssessment implements AssessmentAccess {
+  @override
+  Future<AuthorizedAssessment> authorize(LessonRef lesson) async {
+    if (lesson != study.assessment) {
+      throw const LearningFailure(LearningProblem.denied);
+    }
+    return study.FixtureAssessment();
+  }
+}
+
+class DemoLive implements LiveAccess {
+  @override
+  Future<LiveSession> authorize(LessonRef lesson) async {
+    if (lesson != live.liveLesson) throw StateError('Unknown demo class');
+    return live.FixtureRoom();
+  }
+}
+,
+      ).hasMatch(object),
+      PlaybackObjectKind.segment => RegExp(
+        r'^v[01]/seg-[0-9]{6}\.ts
+    }
+    final data = await rootBundle.load('assets/demo/$folder/$object');
+    if (_closed) throw const PlaybackFailure(PlaybackProblem.denied);
+    yield data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+  }
+
+  @override
+  Future<void> renew() async {
+    expiresAt = DateTime.now().add(const Duration(hours: 1));
+  }
+
+  @override
+  Future<void> close() async {
+    if (_closed) return;
+    _closed = true;
+    await _events.close();
+  }
+}
+
+class DemoActivity implements ActivityAccess {
+  FixtureActivity? _store;
+  @override
+  Future<ActivitySession> authorize(SessionIdentity identity) async {
+    final owner = _store ??= FixtureActivity(identity);
+    return DemoActivitySession(owner);
+  }
+}
+
+/// One local store, distinct route-scoped subscriptions. Closing a screen
+/// does not close the shared synthetic state used by the home/library HUDs.
+class DemoActivitySession implements ActivitySession {
+  DemoActivitySession(this.owner);
+  final FixtureActivity owner;
+  bool _closed = false;
+  @override
+  SessionIdentity get binding => owner.binding;
+  @override
+  Stream<void> get invalidations => owner.invalidations;
+  @override
+  Stream<ActivitySnapshot> get changes => owner.changes;
+  void _check() {
+    if (_closed) throw const ActivityFailure(ActivityProblem.denied);
+  }
+
+  @override
+  Future<ActivitySnapshot> read() async {
+    _check();
+    return owner.snapshot();
+  }
+
+  @override
+  Future<ActivitySnapshot> expand(ActivityPageRequest request) async {
+    _check();
+    return owner.expand(request);
+  }
+
+  @override
+  Future<ActivityReceipt> perform(ActivityCommand command) async {
+    _check();
+    final receipt = await owner.perform(command);
+    owner.updates.add(receipt.snapshot);
+    return receipt;
+  }
+
+  @override
+  Future<void> close() async {
+    _closed = true;
+  }
+}
+
+class DemoLearning implements LearningAccess {
+  final journal = study.FixtureJournal();
+  final resumes = <LessonRef, LessonProgress>{};
+  final receipts = <String, ResumeReceipt>{};
+  @override
+  Future<AuthorizedLearning> authorize(CourseRef course) async =>
+      DemoLearningSession(this, await DemoLibrary().readCourse(course));
+}
+
+class DemoLearningSession implements AuthorizedLearning {
+  DemoLearningSession(this.owner, this.detail);
+  final DemoLearning owner;
+  final LibraryCourseDetail detail;
+  final events = StreamController<LearningProblem>.broadcast();
+  bool closed = false;
+  @override
+  LearningBinding get binding => (
+    account: 'demo-account',
+    device: 'demo-device',
+    course: detail.course.ref,
+  );
+  @override
+  ResumeJournal get journal => owner.journal;
+  @override
+  DateTime expiresAt = DateTime.now().add(const Duration(hours: 1));
+  @override
+  Stream<LearningProblem> get invalidations => events.stream;
+  @override
+  Future<LearningSnapshot> read() async {
+    final lessons = [
+      for (final section in detail.sections)
+        for (final item in section.lessons)
+          if (item.access == LibraryAccess.allowed)
+            owner.resumes[item.ref] ??
+                LessonProgress(
+                  lesson: item.ref,
+                  revision: 0,
+                  resume: Duration.zero,
+                  completed: item.completed ?? false,
+                ),
+    ];
+    return LearningSnapshot(
+      course: detail.course.ref,
+      percent: detail.course.progressPercent ?? 0,
+      requiredCount: lessons.length,
+      completedCount: lessons.where((item) => item.completed).length,
+      next: detail.resume,
+      lessons: lessons,
+      certificate: CertificateView(
+        course: detail.course.ref,
+        stage: CertificateStage.unavailable,
+      ),
+    );
+  }
+
+  @override
+  Future<ResumeReceipt> recordResume(ResumeIntent intent) async {
+    final previous = owner.receipts[intent.id];
+    if (previous != null) return previous;
+    final old = owner.resumes[intent.lesson];
+    final applied = (old?.revision ?? 0) == intent.expectedRevision;
+    if (applied) {
+      owner.resumes[intent.lesson] = LessonProgress(
+        lesson: intent.lesson,
+        revision: intent.expectedRevision + 1,
+        resume: intent.position,
+        completed: old?.completed ?? false,
+      );
+    }
+    return owner.receipts[intent.id] = ResumeReceipt(
+      intent.id,
+      intent.lesson,
+      applied ? ResumeOutcome.applied : ResumeOutcome.conflict,
+    );
+  }
+
+  @override
+  Future<void> renew() async {
+    expiresAt = DateTime.now().add(const Duration(hours: 1));
+  }
+
+  @override
+  Future<void> close() async {
+    if (closed) return;
+    closed = true;
+    await events.close();
+  }
+}
+
+class DemoAssessment implements AssessmentAccess {
+  @override
+  Future<AuthorizedAssessment> authorize(LessonRef lesson) async {
+    if (lesson != study.assessment) {
+      throw const LearningFailure(LearningProblem.denied);
+    }
+    return study.FixtureAssessment();
+  }
+}
+
+class DemoLive implements LiveAccess {
+  @override
+  Future<LiveSession> authorize(LessonRef lesson) async {
+    if (lesson != live.liveLesson) throw StateError('Unknown demo class');
+    return live.FixtureRoom();
+  }
+}
+,
+      ).hasMatch(object),
+      PlaybackObjectKind.key => RegExp(r'^keys/key-[0-9]{6}
+    }
+    final data = await rootBundle.load('assets/demo/$folder/$object');
+    if (_closed) throw const PlaybackFailure(PlaybackProblem.denied);
+    yield data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+  }
+
+  @override
+  Future<void> renew() async {
+    expiresAt = DateTime.now().add(const Duration(hours: 1));
+  }
+
+  @override
+  Future<void> close() async {
+    if (_closed) return;
+    _closed = true;
+    await _events.close();
+  }
+}
+
+class DemoActivity implements ActivityAccess {
+  FixtureActivity? _store;
+  @override
+  Future<ActivitySession> authorize(SessionIdentity identity) async {
+    final owner = _store ??= FixtureActivity(identity);
+    return DemoActivitySession(owner);
+  }
+}
+
+/// One local store, distinct route-scoped subscriptions. Closing a screen
+/// does not close the shared synthetic state used by the home/library HUDs.
+class DemoActivitySession implements ActivitySession {
+  DemoActivitySession(this.owner);
+  final FixtureActivity owner;
+  bool _closed = false;
+  @override
+  SessionIdentity get binding => owner.binding;
+  @override
+  Stream<void> get invalidations => owner.invalidations;
+  @override
+  Stream<ActivitySnapshot> get changes => owner.changes;
+  void _check() {
+    if (_closed) throw const ActivityFailure(ActivityProblem.denied);
+  }
+
+  @override
+  Future<ActivitySnapshot> read() async {
+    _check();
+    return owner.snapshot();
+  }
+
+  @override
+  Future<ActivitySnapshot> expand(ActivityPageRequest request) async {
+    _check();
+    return owner.expand(request);
+  }
+
+  @override
+  Future<ActivityReceipt> perform(ActivityCommand command) async {
+    _check();
+    final receipt = await owner.perform(command);
+    owner.updates.add(receipt.snapshot);
+    return receipt;
+  }
+
+  @override
+  Future<void> close() async {
+    _closed = true;
+  }
+}
+
+class DemoLearning implements LearningAccess {
+  final journal = study.FixtureJournal();
+  final resumes = <LessonRef, LessonProgress>{};
+  final receipts = <String, ResumeReceipt>{};
+  @override
+  Future<AuthorizedLearning> authorize(CourseRef course) async =>
+      DemoLearningSession(this, await DemoLibrary().readCourse(course));
+}
+
+class DemoLearningSession implements AuthorizedLearning {
+  DemoLearningSession(this.owner, this.detail);
+  final DemoLearning owner;
+  final LibraryCourseDetail detail;
+  final events = StreamController<LearningProblem>.broadcast();
+  bool closed = false;
+  @override
+  LearningBinding get binding => (
+    account: 'demo-account',
+    device: 'demo-device',
+    course: detail.course.ref,
+  );
+  @override
+  ResumeJournal get journal => owner.journal;
+  @override
+  DateTime expiresAt = DateTime.now().add(const Duration(hours: 1));
+  @override
+  Stream<LearningProblem> get invalidations => events.stream;
+  @override
+  Future<LearningSnapshot> read() async {
+    final lessons = [
+      for (final section in detail.sections)
+        for (final item in section.lessons)
+          if (item.access == LibraryAccess.allowed)
+            owner.resumes[item.ref] ??
+                LessonProgress(
+                  lesson: item.ref,
+                  revision: 0,
+                  resume: Duration.zero,
+                  completed: item.completed ?? false,
+                ),
+    ];
+    return LearningSnapshot(
+      course: detail.course.ref,
+      percent: detail.course.progressPercent ?? 0,
+      requiredCount: lessons.length,
+      completedCount: lessons.where((item) => item.completed).length,
+      next: detail.resume,
+      lessons: lessons,
+      certificate: CertificateView(
+        course: detail.course.ref,
+        stage: CertificateStage.unavailable,
+      ),
+    );
+  }
+
+  @override
+  Future<ResumeReceipt> recordResume(ResumeIntent intent) async {
+    final previous = owner.receipts[intent.id];
+    if (previous != null) return previous;
+    final old = owner.resumes[intent.lesson];
+    final applied = (old?.revision ?? 0) == intent.expectedRevision;
+    if (applied) {
+      owner.resumes[intent.lesson] = LessonProgress(
+        lesson: intent.lesson,
+        revision: intent.expectedRevision + 1,
+        resume: intent.position,
+        completed: old?.completed ?? false,
+      );
+    }
+    return owner.receipts[intent.id] = ResumeReceipt(
+      intent.id,
+      intent.lesson,
+      applied ? ResumeOutcome.applied : ResumeOutcome.conflict,
+    );
+  }
+
+  @override
+  Future<void> renew() async {
+    expiresAt = DateTime.now().add(const Duration(hours: 1));
+  }
+
+  @override
+  Future<void> close() async {
+    if (closed) return;
+    closed = true;
+    await events.close();
+  }
+}
+
+class DemoAssessment implements AssessmentAccess {
+  @override
+  Future<AuthorizedAssessment> authorize(LessonRef lesson) async {
+    if (lesson != study.assessment) {
+      throw const LearningFailure(LearningProblem.denied);
+    }
+    return study.FixtureAssessment();
+  }
+}
+
+class DemoLive implements LiveAccess {
+  @override
+  Future<LiveSession> authorize(LessonRef lesson) async {
+    if (lesson != live.liveLesson) throw StateError('Unknown demo class');
+    return live.FixtureRoom();
+  }
+}
+).hasMatch(object),
     };
     if (_closed || !valid) {
       throw const PlaybackFailure(PlaybackProblem.denied);
