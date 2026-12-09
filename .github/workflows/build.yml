@@ -46,16 +46,19 @@ jobs:
       - name: Generate three-minute video and audio fixtures
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends ffmpeg openssl
+          sudo apt-get install -y --no-install-recommends ffmpeg openssl python3-fonttools python3-brotli
           mkdir -p build
           python3 tools/prepare_demo_media.py
+          /usr/bin/python3 tools/prepare_demo_fonts.py
       - name: Upload local demo media
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: demo-media
           path: |
             assets/demo/
+            assets/brand/
             build/demo-assets.yaml
+            build/demo-fonts.yaml
           if-no-files-found: error
           retention-days: 1
 
@@ -87,7 +90,10 @@ jobs:
         run: |
           test -f assets/demo/video/master.m3u8
           test -f assets/demo/audio/master.m3u8
-          cat build/demo-assets.yaml >> pubspec.yaml
+          cat build/demo-assets.yaml build/demo-fonts.yaml >> pubspec.yaml
+          for font in Dana-Regular Dana-DemiBold Dana-Bold Pinar-Bold Nunito-Regular; do
+            test -s "assets/brand/$font.ttf"
+          done
       - name: Resolve locked dependencies
         run: flutter pub get --enforce-lockfile
       - name: Install Linux desktop dependencies
@@ -95,23 +101,23 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libstdc++-12-dev libsecret-1-dev libmpv-dev
       - name: Android debug APK
         if: matrix.target == 'android'
-        run: flutter build apk --debug --target test/demo_main.dart
+        run: flutter build apk --debug --target test/demo_main.dart --dart-define=GR8_BRAND_ASSETS=true
       - name: iOS simulator app
         if: matrix.target == 'ios-simulator'
-        run: flutter build ios --simulator --debug --target test/demo_main.dart
+        run: flutter build ios --simulator --debug --target test/demo_main.dart --dart-define=GR8_BRAND_ASSETS=true
       - name: Windows build
         if: matrix.target == 'windows'
-        run: flutter build windows --release --target test/demo_main.dart
+        run: flutter build windows --release --target test/demo_main.dart --dart-define=GR8_BRAND_ASSETS=true
       - name: Package and smoke-test Windows installer
         if: matrix.target == 'windows'
         shell: pwsh
         run: ./windows/installer/package.ps1 -SmokeTest
       - name: macOS debug app
         if: matrix.target == 'macos'
-        run: flutter build macos --debug --target test/demo_main.dart
+        run: flutter build macos --debug --target test/demo_main.dart --dart-define=GR8_BRAND_ASSETS=true
       - name: Linux build
         if: matrix.target == 'linux'
-        run: flutter build linux --release --target test/demo_main.dart
+        run: flutter build linux --release --target test/demo_main.dart --dart-define=GR8_BRAND_ASSETS=true
       - name: Verify development output
         shell: bash
         env:

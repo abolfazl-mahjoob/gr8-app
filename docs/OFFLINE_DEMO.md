@@ -17,3 +17,8 @@ own AppId and directory; it cannot upgrade the normal installation.
 Android debug APK retains the development package identifier.
 The iOS build is simulator-only; macOS/Linux are development bundles.
 Do not merge this branch or treat the review fixtures as production adapters.
+
+Offline review builds bundle the approved Dana (400/600/700), Pinar (700)
+and Nunito (400) typefaces. The WOFF2 source assets are converted to native
+TrueType once in the plan job and transported with local media. All five
+native builds enable GR8_BRAND_ASSETS; no font download is needed at runtime.
