@@ -35,15 +35,15 @@ void main() {
       await WindowsCaptureLease.preflight(windows: true, channel: channel),
       isTrue,
     );
-    expect(calls, ['preflight', 'preflight']);
+    expect(calls, ['enable', 'enable']);
   });
 
-  test('acquisition is idempotent and release is paired', () async {
+  test('acquisition is idempotent and release keeps protection', () async {
     final lease = WindowsCaptureLease(windows: true, channel: channel);
     expect(await Future.wait([lease.acquire(), lease.acquire()]), [true, true]);
     await lease.release();
     await lease.release();
-    expect(calls, ['acquire', 'release']);
+    expect(calls, ['enable']);
   });
 
   test(
@@ -56,7 +56,7 @@ void main() {
       fail = false;
       expect(await lease.acquire(), isTrue);
       await lease.release();
-      expect(calls, ['acquire', 'acquire', 'release']);
+      expect(calls, ['enable', 'enable']);
     },
   );
 

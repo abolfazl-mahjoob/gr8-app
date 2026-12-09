@@ -21,7 +21,7 @@ final class WindowsCaptureLease {
   }) async {
     if (!(windows ?? Platform.isWindows)) return true;
     try {
-      await channel.invokeMethod<void>('preflight');
+      await channel.invokeMethod<void>('enable');
       return true;
     } on PlatformException {
       return false;
@@ -47,7 +47,7 @@ final class WindowsCaptureLease {
   Future<bool> _enable() async {
     if (!_enabled) return true;
     try {
-      await _channel.invokeMethod<void>('acquire');
+      await _channel.invokeMethod<void>('enable');
       return true;
     } on PlatformException {
       return false;
@@ -57,16 +57,10 @@ final class WindowsCaptureLease {
   }
 
   Future<void> release() async {
+    // Drop only the route's cached check. The window stays excluded until
+    // destruction; leaving a player never changes the native affinity.
     final pending = _pending;
     _pending = null;
-    if (pending == null || !await pending || !_enabled) return;
-    try {
-      await _channel.invokeMethod<void>('release');
-    } on PlatformException {
-      // An unexpected native failure must close the app-wide security gate.
-      securityFailures.value++;
-    } on MissingPluginException {
-      // The window or engine is already gone.
-    }
+    await pending;
   }
 }

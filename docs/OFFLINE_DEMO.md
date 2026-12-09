@@ -30,9 +30,11 @@ readback. The owner accepted disappearance/reappearance but rejected gray
 masking. Explicit monitor-only fallback is removed; Windows 10 version 2004
 (build 19041) or newer is required to avoid the older OS implicit fallback.
 An unsupported OS or failed exclusion keeps the learner gate closed.
-Foreground activation posts a redraw after message handling; deactivation
-no longer forcibly focuses the Flutter child. A failed runtime recheck
-closes the learner gate. No hooks or capture overlays are introduced.
+The separate native content-protection handler follows the companion app's
+method-channel enable structure and applies exclusion only after the first
+window show. The runner has no capture-specific activation or redraw messages.
+A failed runtime recheck closes the learner gate. No hooks, capture overlays,
+or monitor-mask fallback are introduced.
 Genuine hidden/paused playback still follows the existing fail-closed policy.
 This is a hypothesis-driven change, not a verified fix for the owner's
 graphics issue. Capture exclusion is not commercial DRM.
@@ -60,3 +62,16 @@ for per-monitor DPI and non-client chrome. The discovery review exercises
 320 x 480 in addition to the existing large-text 320 x 640 test. Other
 platforms retain responsive layout; no artificial larger canvas is imposed
 on narrow displays. Native resizing still requires interactive acceptance.
+
+### Third Windows interactive candidate
+
+The owner still observed gray rendering after the previous exclusion-only
+build. This candidate removes the custom focus/refresh recovery path and
+moves protection out of FlutterWindow into the companion app's separate
+handler structure. The first visible frame is the security gate, never
+learner content; native enable waits for the window to be shown. All checks
+use one enable method. The OS build and exact exclusion readback remain
+mandatory, unlike the companion app's unconditional success response.
+No native disable action is exposed: the whole-window protection policy
+remains active until destruction. This isolates changes to capture plumbing;
+root cause and interactive acceptance are not yet established.
