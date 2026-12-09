@@ -121,10 +121,38 @@ void main() {
       await _tap(tester, find.text('مبانی طراحی تجربه کاربری'));
       expect(source.courseReads.last, courseRef);
       expect(find.text('سرفصل‌ها'), findsOneWidget);
+      final cover = find.byKey(const Key('reference-course-cover'));
+      expect(tester.getSize(cover).height, 160);
+      expect(
+        tester.getTopLeft(cover).dy,
+        lessThan(
+          tester
+              .getTopLeft(find.byKey(const Key('reference-course-access')))
+              .dy,
+        ),
+      );
+      expect(
+        tester
+            .getTopLeft(find.byKey(const Key('reference-course-progress')))
+            .dy,
+        lessThan(
+          tester.getTopLeft(find.byKey(const Key('reference-course-path'))).dy,
+        ),
+      );
       await _save(tester, '05-course-desktop');
       await tester.binding.setSurfaceSize(const Size(390, 844));
       await tester.pumpAndSettle();
+      expect(tester.getSize(cover).height, 160);
       await _save(tester, '06-course-mobile');
+      tester.binding.platformDispatcher.platformBrightnessTestValue =
+          Brightness.light;
+      await tester.pumpAndSettle();
+      await _save(tester, '14-course-mobile-light');
+      await tester.binding.setSurfaceSize(const Size(1440, 900));
+      await tester.pumpAndSettle();
+      await _save(tester, '15-course-desktop-light');
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      await tester.pumpAndSettle();
       await _tap(
         tester,
         find.byKey(const ValueKey('section-toggle-section-1')),

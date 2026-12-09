@@ -1,6 +1,7 @@
 #include "flutter_window.h"
 
 #include <optional>
+#include <flutter/standard_method_codec.h>
 
 #include "flutter/generated_plugin_registrant.h"
 
@@ -27,6 +28,29 @@ bool FlutterWindow::OnCreate() {
   RegisterPlugins(flutter_controller_->engine());
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
+  capture_channel_ =
+      std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
+          flutter_controller_->engine()->messenger(),
+          "academy.gr8/capture_guard",
+          &flutter::StandardMethodCodec::GetInstance());
+  capture_channel_->SetMethodCallHandler(
+      [this](const auto& call, auto result) {
+        if (call.method_name() != "acquire" &&
+            call.method_name() != "release") {
+          result->NotImplemented();
+          return;
+        }
+        // WDA_EXCLUDEFROMCAPTURE is 0x11 on supported Windows versions.
+        const DWORD desired =
+            call.method_name() == "acquire" ? 0x00000011 : WDA_NONE;
+        DWORD actual = WDA_NONE;
+        const HWND window = GetHandle();
+        const bool ok =
+            window != nullptr && SetWindowDisplayAffinity(window, desired) &&
+            GetWindowDisplayAffinity(window, &actual) && actual == desired;
+        result->Success(flutter::EncodableValue(ok));
+      });
+
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
     this->Show();
   });
@@ -40,6 +64,7 @@ bool FlutterWindow::OnCreate() {
 }
 
 void FlutterWindow::OnDestroy() {
+  capture_channel_.reset();
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
   }

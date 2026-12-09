@@ -3,6 +3,7 @@
     <application
         android:label="GR8"
         android:allowBackup="false"
+        android:allowAudioPlaybackCapture="false"
         android:usesCleartextTraffic="false"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">

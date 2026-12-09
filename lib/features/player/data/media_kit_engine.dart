@@ -7,6 +7,7 @@ import 'package:media_kit_video/media_kit_video.dart';
 import '../domain/playback.dart';
 import '../domain/video_playback.dart';
 import 'hls_relay.dart';
+import 'native_capture_guard.dart';
 import 'playback_driver.dart';
 
 const gr8PlayerConfiguration = PlayerConfiguration(
@@ -54,6 +55,7 @@ final class MediaKitEngine implements PlaybackDriver, PlaybackQualityDriver {
   final _failures = StreamController<void>.broadcast();
   final _subscriptions = <StreamSubscription<Object?>>[];
   bool _disposed = false;
+  Future<CaptureLease>? _capture;
 
   @override
   PlaybackFrame get frame => PlaybackFrame(
@@ -80,11 +82,25 @@ final class MediaKitEngine implements PlaybackDriver, PlaybackQualityDriver {
 
   @override
   Future<void> open(HlsRelay relay) async {
-    if (!relay.isOpen) throw StateError('Playback unavailable');
+    if (!relay.isOpen || _disposed) {
+      throw StateError('Playback unavailable');
+    }
+    if (_controller != null) {
+      _capture ??= NativeCaptureGuard.shared.acquire(() {
+        if (!_disposed) _failures.add(null);
+      });
+      await _capture;
+      if (_disposed || !relay.isOpen) {
+        throw StateError('Playback unavailable');
+      }
+    }
     if (_controller == null && _player.platform is NativePlayer) {
       await (_player.platform as NativePlayer).setProperty('vid', 'no');
     }
     await relay.prepare();
+    if (_disposed || !relay.isOpen) {
+      throw StateError('Playback unavailable');
+    }
     final initial = relay.initialRendition;
     final uri = initial == null
         ? relay.entry
@@ -127,7 +143,19 @@ final class MediaKitEngine implements PlaybackDriver, PlaybackQualityDriver {
     for (final subscription in _subscriptions) {
       await subscription.cancel();
     }
+    // Release only after the native player has disposed. An acquire still
+    // in flight is drained here, not left to unlock a newer player.
     await _player.dispose();
+    final pending = _capture;
+    if (pending != null) {
+      CaptureLease? lease;
+      try {
+        lease = await pending;
+      } catch (_) {
+        // Admission failed; the guard already attempted cleanup.
+      }
+      await lease?.close();
+    }
     await _frames.close();
     await _failures.close();
   }
