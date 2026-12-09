@@ -153,10 +153,63 @@ void main() {
       await _tap(tester, find.text('مبانی طراحی تجربه کاربری'));
       expect(source.courseReads.last, courseRef);
       expect(find.text('سرفصل‌ها'), findsOneWidget);
+      final cover = find.byKey(const Key('reference-course-cover'));
+      final access = find.byKey(const Key('reference-course-access'));
+      final progress = find.byKey(const Key('reference-course-progress'));
+      final bar = find.byKey(const Key('reference-course-progress-bar'));
+      final path = find.byKey(const Key('reference-course-path'));
+      final syllabus = find.byKey(
+        const ValueKey('section-toggle-section-1'),
+      );
+      expect(tester.getSize(cover).height, 160);
+      expect(tester.getSize(bar).height, 7);
+      expect(
+        tester.getSize(find.byKey(const Key('library-resume'))).height,
+        44,
+      );
+      expect(
+        tester.getTopLeft(cover).dy,
+        lessThan(tester.getTopLeft(access).dy),
+      );
+      expect(
+        tester.getTopLeft(access).dy,
+        lessThan(tester.getTopLeft(progress).dy),
+      );
+      expect(
+        tester.getTopLeft(progress).dy,
+        lessThan(tester.getTopLeft(path).dy),
+      );
+      expect(
+        tester.getTopLeft(path).dy,
+        lessThan(tester.getTopLeft(syllabus).dy),
+      );
       await _save(tester, '05-course-desktop');
+      await tester.ensureVisible(syllabus);
+      await tester.pumpAndSettle();
+      await _save(tester, '16-course-desktop-syllabus-dark');
+      await tester.ensureVisible(cover);
+      await tester.pumpAndSettle();
+      tester.binding.platformDispatcher.platformBrightnessTestValue =
+          Brightness.light;
+      await tester.pumpAndSettle();
+      await _save(tester, '17-course-desktop-light');
       tester.view.physicalSize = const Size(390, 844);
       await tester.pumpAndSettle();
+      expect(tester.getSize(cover).height, 160);
+      expect(tester.getSize(bar).height, 7);
+      await _save(tester, '18-course-mobile-light');
+      await tester.ensureVisible(syllabus);
+      await tester.pumpAndSettle();
+      await _save(tester, '19-course-mobile-syllabus-light');
+      await tester.ensureVisible(cover);
+      await tester.pumpAndSettle();
+      tester.binding.platformDispatcher.platformBrightnessTestValue =
+          Brightness.dark;
+      await tester.pumpAndSettle();
       await _save(tester, '06-course-mobile');
+      await tester.ensureVisible(syllabus);
+      await tester.pumpAndSettle();
+      await _save(tester, '20-course-mobile-syllabus-dark');
       await _tap(
         tester,
         find.byKey(const ValueKey('section-toggle-section-1')),

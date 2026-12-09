@@ -9,7 +9,6 @@ import '../../../design_system/components/gr8_icon.dart';
 import '../../../design_system/layouts/gr8_workspace.dart';
 import '../../../design_system/tokens/brand_colors.dart';
 import '../../gamification/presentation/game_components.dart';
-import '../../gamification/presentation/game_surfaces.dart';
 import '../domain/library.dart';
 import '../domain/library_validation.dart';
 import 'course_cover.dart';
@@ -167,46 +166,11 @@ class _LibraryScreenState extends State<_LibraryScreen> {
             ],
           ),
           if (features.discovery)
-            Material(
-              color: colors.primaryContainer,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(17),
-                side: const BorderSide(color: Color(0xFFB5C4E4)),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                key: const Key('reference-library-paths'),
-                onTap: () => context.go('/paths'),
-                child: Padding(
-                  padding: const EdgeInsets.all(13),
-                  child: Row(
-                    children: [
-                      const GameBadge(Gr8Glyph.compass),
-                      const SizedBox(width: 11),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          spacing: 4,
-                          children: [
-                            Text(
-                              'مسیرها و سطح‌ها',
-                              style: theme.textTheme.labelLarge?.copyWith(
-                                fontSize: 14,
-                                height: 1.6,
-                              ),
-                            ),
-                            Text(
-                              'دیدن مراحل بعدی و بسته‌ها',
-                              style: gameMuted(context)?.copyWith(fontSize: 10),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Gr8Icon(Gr8Glyph.chevronLeft, color: colors.onSurface),
-                    ],
-                  ),
-                ),
-              ),
+            _LibraryPathEntry(
+              key: const Key('reference-library-paths'),
+              title: 'مسیرها و سطح‌ها',
+              subtitle: 'دیدن مراحل بعدی و بسته‌ها',
+              onTap: () => context.go('/paths'),
             ),
           DecoratedBox(
             key: const Key('reference-library-search'),
@@ -516,9 +480,9 @@ class LibraryCoursePage extends StatelessWidget {
       title: pathOnly ? 'مسیر یادگیری' : 'جزئیات دوره',
       render: (context, value) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: MediaQuery.sizeOf(context).width >= 640 ? 20 : 16,
         children: [
           rewardHeader,
-          const SizedBox(height: 12),
           if (pathOnly && value.course.access == LibraryAccess.allowed)
             CoursePath(
               detail: value,
@@ -561,12 +525,26 @@ class _CourseContent extends StatelessWidget {
     final course = value.course;
     final theme = Theme.of(context);
     final allowed = course.access == LibraryAccess.allowed;
+    final colors = theme.colorScheme;
+    final gap = MediaQuery.sizeOf(context).width >= 640 ? 20.0 : 16.0;
     return Column(
+      key: const Key('reference-course-detail'),
+      spacing: gap,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Align(
           alignment: AlignmentDirectional.centerStart,
           child: TextButton.icon(
+            style: TextButton.styleFrom(
+              foregroundColor: colors.primary,
+              minimumSize: Size.zero,
+              padding: const EdgeInsets.symmetric(vertical: 5),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              textStyle: const TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
             onPressed: () {
               if (context.canPop()) {
                 context.pop();
@@ -578,58 +556,96 @@ class _CourseContent extends StatelessWidget {
             label: const Text('دوره‌ها'),
           ),
         ),
-        CourseCover(course: course, height: 160, radius: 20),
-        const SizedBox(height: 10),
-        Text(course.title, style: theme.textTheme.headlineSmall),
+        CourseCover(
+          key: const Key('reference-course-cover'),
+          course: course,
+          height: 160,
+          radius: 20,
+        ),
+        Text(
+          course.title,
+          style: theme.textTheme.headlineSmall?.copyWith(
+            fontSize: 24,
+            height: 1.7,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
         Text(
           [
             course.subtitle,
             if (course.durationLabel != null) course.durationLabel!,
           ].where((text) => text.isNotEmpty).join(' · '),
-          style: gameMuted(context),
+          style: gameMuted(context)?.copyWith(fontSize: 13, height: 1.95),
         ),
-        const SizedBox(height: 12),
         GameCard(
+          key: const Key('reference-course-access'),
           radius: 16,
           padding: 14,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 9,
             children: [
-              _AccessLine(access: course.access),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      allowed
+                          ? 'دسترسی به دوره فعال است'
+                          : _accessLabel(course.access),
+                      style: theme.textTheme.labelLarge?.copyWith(height: 1.8),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Gr8Icon(
+                    allowed ? Gr8Glyph.check : Gr8Glyph.lock,
+                    size: 20,
+                    color: colors.onSurface,
+                  ),
+                ],
+              ),
               if (!allowed) ...[
-                const SizedBox(height: 8),
                 const Text(
                   'برای مشاهده درس‌ها، دسترسی معتبر از سرور لازم است.',
                 ),
-                const SizedBox(height: 8),
-                OutlinedButton(
+                FilledButton(
+                  style: _detailButtonStyle(),
                   onPressed: () => context.push<void>('/subscriptions'),
                   child: const Text('بررسی اشتراک‌ها'),
                 ),
               ],
               if (context.read<LearnerFeatures>().discovery)
                 OutlinedButton(
+                  style: _detailButtonStyle(),
                   onPressed: () => context.go('/paths'),
-                  child: const Text('مشاهده کل مسیر و سطح‌ها'),
+                  child: const Wrap(
+                    spacing: 8,
+                    alignment: WrapAlignment.center,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text('مشاهده کل مسیر و سطح‌ها'),
+                      Gr8Icon(Gr8Glyph.arrowLeft, size: 17),
+                    ],
+                  ),
                 ),
             ],
           ),
         ),
         if (allowed) ...[
-          const SizedBox(height: 12),
           GameCard(
+            key: const Key('reference-course-progress'),
             radius: 16,
-            padding: 14,
+            padding: 15,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 10,
               children: [
                 if (course.progressPercent != null)
                   _Progress(percent: course.progressPercent!)
                 else
                   const Text('پیشرفت دوره هنوز دریافت نشده است.'),
-                const SizedBox(height: 10),
                 FilledButton.icon(
                   key: const Key('library-resume'),
+                  style: _detailButtonStyle(),
                   onPressed: value.resume == null
                       ? null
                       : () => _openLesson(context, value.resume!),
@@ -639,53 +655,153 @@ class _CourseContent extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 12),
-          _LibraryTile(
-            glyph: Gr8Glyph.compass,
+          _LibraryPathEntry(
+            key: const Key('reference-course-path'),
             title: 'مسیر یادگیری تعاملی',
             subtitle: 'قدم‌به‌قدم · درس‌های مجاز حساب',
-            highlighted: true,
+            iconSize: 26,
             onTap: () => _open(context, '/library-path'),
           ),
-          const SizedBox(height: 16),
-          Text('سرفصل‌ها', style: theme.textTheme.titleLarge),
-          const SizedBox(height: 8),
+          Padding(
+            padding: const EdgeInsets.only(top: 5),
+            child: Text(
+              'سرفصل‌ها',
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontSize: 17,
+                height: 1.7,
+              ),
+            ),
+          ),
           if (value.sections.isEmpty)
             const _Status(
               title: 'سرفصلی در دسترس نیست',
               glyph: Gr8Glyph.bookOpen,
             ),
-          for (final section in value.sections) ...[
+          for (final section in value.sections)
             _SectionCard(key: ValueKey(section.id), section: section),
-            const SizedBox(height: 9),
-          ],
-          GameLink(
+          _LibraryTile(
             title: 'گواهی پایان دوره',
             subtitle: canReviewCertificate
                 ? 'بررسی شرایط و دریافت'
                 : 'اطلاعات گواهی هنوز در دسترس نیست',
             glyph: Gr8Glyph.graduationCap,
-            warm: true,
+            toneIndex: 3,
             onTap: canReviewCertificate
                 ? () => _open(context, '/library-study')
                 : null,
           ),
-          const SizedBox(height: 10),
-          const GameCard(
+          GameCard(
             radius: 16,
+            padding: 15,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 10,
               children: [
-                Text('منابع و لینک‌های درس'),
-                SizedBox(height: 5),
+                Padding(
+                  padding: const EdgeInsets.only(top: 3, bottom: 7),
+                  child: Text(
+                    'منابع و لینک‌های درس',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontSize: 16,
+                      height: 1.7,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
                 Text(
-                  'منابع مجاز هر درس پس از ورود و بررسی دسترسی نمایش داده می‌شوند.',
+                  'لینک واقعی فقط پس از دریافت محتوای مجاز از سرور.',
+                  style: gameMuted(context)?.copyWith(fontSize: 13, height: 1.95),
                 ),
               ],
             ),
           ),
         ],
       ],
+    );
+  }
+}
+
+ButtonStyle _detailButtonStyle() => const ButtonStyle(
+  minimumSize: WidgetStatePropertyAll(Size(0, 44)),
+  padding: WidgetStatePropertyAll(
+    EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+  ),
+  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+  textStyle: WidgetStatePropertyAll(
+    TextStyle(fontSize: 13, fontWeight: FontWeight.w700, height: 1.55),
+  ),
+);
+
+class _LibraryPathEntry extends StatelessWidget {
+  const _LibraryPathEntry({
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+    this.iconSize = 20,
+    super.key,
+  });
+
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+  final double iconSize;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Material(
+      color: colors.primaryContainer,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(17),
+        side: const BorderSide(color: Color(0xFFB5C4E4)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(13),
+          child: Row(
+            children: [
+              Container(
+                width: 39,
+                height: 39,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: colors.primaryContainer,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Gr8Icon(
+                  Gr8Glyph.compass,
+                  size: iconSize,
+                  color: colors.primary,
+                ),
+              ),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 4,
+                  children: [
+                    Text(
+                      title,
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        fontSize: 14,
+                        height: 1.6,
+                      ),
+                    ),
+                    Text(
+                      subtitle,
+                      style: gameMuted(context)?.copyWith(fontSize: 10),
+                    ),
+                  ],
+                ),
+              ),
+              Gr8Icon(Gr8Glyph.chevronLeft, color: colors.onSurface),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -708,50 +824,90 @@ class _SectionCardState extends State<_SectionCard> {
   bool _expanded = true;
 
   @override
-  Widget build(BuildContext context) => GameCard(
-    radius: 16,
-    padding: 10,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        TextButton(
-          key: ValueKey('section-toggle-${widget.section.id}'),
-          onPressed: () => setState(() => _expanded = !_expanded),
-          child: Row(
-            children: [
-              Expanded(child: Text(widget.section.title)),
-              Text('${gameNumber(widget.section.lessons.length)} درس'),
-              const SizedBox(width: 7),
-              RotatedBox(
-                quarterTurns: _expanded ? 3 : 0,
-                child: const Gr8Icon(Gr8Glyph.chevronLeft, size: 17),
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return GameCard(
+      radius: 16,
+      padding: 15,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 10,
+        children: [
+          Semantics(
+            expanded: _expanded,
+            child: TextButton(
+              key: ValueKey('section-toggle-${widget.section.id}'),
+              onPressed: () => setState(() => _expanded = !_expanded),
+              style: TextButton.styleFrom(
+                foregroundColor: colors.onSurface,
+                minimumSize: Size.zero,
+                padding: EdgeInsets.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                textStyle: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
-            ],
-          ),
-        ),
-        if (_expanded)
-          for (final (index, lesson) in widget.section.lessons.indexed) ...[
-            if (index > 0) const Divider(height: 1),
-            _LibraryTile(
-              glyph: lesson.access != LibraryAccess.allowed
-                  ? Gr8Glyph.lock
-                  : lessonGlyph(lesson.kind),
-              title: lesson.title,
-              subtitle: lessonMeta(lesson),
-              embedded: true,
-              toneIndex: index % 4,
-              completed:
-                  lesson.completed == true &&
-                  lesson.access == LibraryAccess.allowed,
-              onTap: lesson.access == LibraryAccess.allowed
-                  ? () => _openLesson(context, lesson.ref)
-                  : null,
+              child: Row(
+                children: [
+                  Icon(
+                    _expanded ? Icons.arrow_drop_down : Icons.arrow_left,
+                    size: 16,
+                    color: colors.onSurface,
+                  ),
+                  Expanded(
+                    child: Text(
+                      '${widget.section.title} · '
+                      '${gameNumber(widget.section.lessons.length)} درس',
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ],
-      ],
-    ),
-  );
+          ),
+          if (_expanded)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(5, 13, 5, 5),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final (index, lesson) in widget.section.lessons.indexed)
+                    ...[
+                      if (index > 0)
+                        Divider(height: 1, color: colors.outlineVariant),
+                      _LibraryTile(
+                        glyph: lesson.access != LibraryAccess.allowed
+                            ? Gr8Glyph.lock
+                            : _detailLessonGlyph(lesson.kind),
+                        title: lesson.title,
+                        subtitle: lessonMeta(lesson),
+                        embedded: true,
+                        toneIndex: index % 4,
+                        completed:
+                            lesson.completed == true &&
+                            lesson.access == LibraryAccess.allowed,
+                        onTap: lesson.access == LibraryAccess.allowed
+                            ? () => _openLesson(context, lesson.ref)
+                            : null,
+                      ),
+                    ],
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 }
+
+Gr8Glyph _detailLessonGlyph(LessonKind kind) => switch (kind) {
+  LessonKind.video => Gr8Glyph.video,
+  LessonKind.audio => Gr8Glyph.headphones,
+  LessonKind.document || LessonKind.text => Gr8Glyph.bookOpen,
+  LessonKind.assessment => Gr8Glyph.check,
+  LessonKind.live => Gr8Glyph.video,
+  LessonKind.other => Gr8Glyph.wallet,
+};
 
 class LibraryLessonPage extends StatelessWidget {
   const LibraryLessonPage({
@@ -996,7 +1152,6 @@ class _LibraryTile extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.onTap,
-    this.highlighted = false,
     this.embedded = false,
     this.completed = false,
     this.toneIndex = 0,
@@ -1005,7 +1160,6 @@ class _LibraryTile extends StatelessWidget {
   final String title;
   final String subtitle;
   final VoidCallback? onTap;
-  final bool highlighted;
   final bool embedded;
   final bool completed;
   final int toneIndex;
@@ -1013,12 +1167,7 @@ class _LibraryTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final (background, foreground) = switch (toneIndex) {
-      1 => (const Color(0xFFE9E2FA), const Color(0xFF554472)),
-      2 => (const Color(0xFFFBE6D7), const Color(0xFF82522F)),
-      3 => (const Color(0xFFFAEDC7), const Color(0xFF82602E)),
-      _ => (colors.primaryContainer, colors.onPrimaryContainer),
-    };
+    final warm = toneIndex == 2 || toneIndex == 3;
     final content = Row(
       children: [
         Container(
@@ -1026,41 +1175,56 @@ class _LibraryTile extends StatelessWidget {
           height: 39,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: background,
+            color: warm ? const Color(0xFFFFF6D8) : colors.primaryContainer,
             borderRadius: BorderRadius.circular(12),
           ),
-          child: Gr8Icon(glyph, color: foreground, size: 20),
+          child: Gr8Icon(
+            glyph,
+            color: warm ? const Color(0xFF795300) : colors.primary,
+            size: embedded ? 19 : 20,
+          ),
         ),
-        const SizedBox(width: 10),
+        SizedBox(width: embedded ? 9 : 10),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 3,
             children: [
-              Text(title, style: Theme.of(context).textTheme.labelLarge),
-              Text(subtitle, style: gameMuted(context)),
+              Text(
+                title,
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                  fontSize: 12,
+                  height: 1.75,
+                ),
+              ),
+              Text(subtitle, style: gameMuted(context)?.copyWith(fontSize: 10)),
             ],
           ),
         ),
-        if (completed)
-          Gr8Icon(Gr8Glyph.check, color: colors.primary, size: 17)
-        else if (onTap != null)
-          const Gr8Icon(Gr8Glyph.chevronLeft, size: 17)
-        else if (embedded)
-          const Gr8Icon(Gr8Glyph.lock, size: 17),
+        SizedBox(width: embedded ? 9 : 10),
+        Gr8Icon(
+          completed
+              ? Gr8Glyph.check
+              : embedded && onTap == null
+              ? Gr8Glyph.lock
+              : Gr8Glyph.chevronLeft,
+          color: completed ? colors.primary : colors.onSurfaceVariant,
+          size: embedded ? 17 : 20,
+        ),
       ],
     );
     if (embedded) {
       return InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 5),
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
           child: content,
         ),
       );
     }
     return GameCard(
-      radius: highlighted ? 17 : 16,
-      color: highlighted ? colors.primaryContainer : null,
+      radius: 16,
+      padding: 11,
       onTap: onTap,
       child: content,
     );
@@ -1097,20 +1261,34 @@ class _Progress extends StatelessWidget {
   final int percent;
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Wrap(
-        alignment: WrapAlignment.spaceBetween,
-        children: [const Text('پیشرفت دوره'), Text('${gameNumber(percent)}٪')],
-      ),
-      const SizedBox(height: 6),
-      LinearProgressIndicator(
-        value: percent / 100,
-        semanticsLabel: 'پیشرفت دوره',
-      ),
-    ],
-  );
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final style = Theme.of(context).textTheme.labelLarge?.copyWith(fontSize: 12);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 10,
+      children: [
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 7,
+          children: [
+            Text('پیشرفت دوره', style: style),
+            Text('${gameNumber(percent)}٪', style: style),
+          ],
+        ),
+        LinearProgressIndicator(
+          key: const Key('reference-course-progress-bar'),
+          value: percent / 100,
+          minHeight: 7,
+          borderRadius: BorderRadius.circular(100),
+          color: BrandColors.primary,
+          backgroundColor: colors.outlineVariant,
+          semanticsLabel: 'پیشرفت دوره',
+        ),
+      ],
+    );
+  }
 }
 
 class _Loading extends StatelessWidget {
