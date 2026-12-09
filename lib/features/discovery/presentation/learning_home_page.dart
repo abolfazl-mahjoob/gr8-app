@@ -411,7 +411,7 @@ class _Hero extends StatelessWidget {
                                 vertical: 8,
                               ),
                               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                              textStyle: const TextStyle(
+                              textStyle: theme.textTheme.labelLarge?.copyWith(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -435,7 +435,9 @@ class _Hero extends StatelessWidget {
                                 vertical: 7,
                               ),
                               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                              textStyle: const TextStyle(fontSize: 12),
+                              textStyle: theme.textTheme.labelLarge?.copyWith(
+                                fontSize: 12,
+                              ),
                             ),
                             onPressed: () => context.go('/paths'),
                             child: const Row(
@@ -587,7 +589,7 @@ class _Heading extends StatelessWidget {
             minimumSize: Size.zero,
             padding: const EdgeInsets.symmetric(vertical: 5),
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            textStyle: const TextStyle(
+            textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
               fontSize: 11,
               fontWeight: FontWeight.w700,
             ),

@@ -101,7 +101,14 @@ void main() {
       expect(find.text('۲۴۰'), findsOneWidget);
       expect(find.text('ثبت یک یادداشت تازه'), findsOneWidget);
       expect(find.text('ادامه دوره'), findsWidgets);
-      expect(find.byKey(const Key('home-resume')), findsOneWidget);
+      final resume = find.byKey(const Key('home-resume'));
+      expect(resume, findsOneWidget);
+      final button = tester.widget<FilledButton>(resume);
+      final label = Theme.of(tester.element(resume)).textTheme.labelLarge;
+      final style = button.style?.textStyle?.resolve({});
+      expect(style?.fontFamily, label?.fontFamily);
+      expect(style?.fontFamilyFallback, label?.fontFamilyFallback);
+      expect(style?.fontWeight, FontWeight.w700);
       final bottom = find.byKey(const Key('gr8-bottom-navigation'));
       for (final label in ['خانه', 'دوره‌ها', 'یادداشت‌ها', 'چالش‌ها', 'من']) {
         expect(
@@ -114,6 +121,10 @@ void main() {
       expect(mark, findsNothing);
       expect(tester.getSize(art).height, 132);
       await _save(tester, '01-home-mobile');
+      tester.view.physicalSize = const Size(320, 480);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(resume, findsOneWidget);
       tester.view.physicalSize = const Size(479, 844);
       await tester.pumpAndSettle();
       expect(mark, findsNothing);

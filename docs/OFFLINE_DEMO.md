@@ -50,3 +50,13 @@ and recording, minimize/restore, and returning from the player. The window
 should not appear in supported captures and must remain usable on the local
 monitor. Any gray rendering on the local display is still a defect. Verify all text surfaces in
 light/dark mode. Device acceptance remains pending.
+
+### Minimum viewport and home typography
+
+The home hero and section actions inherit the shared label typography rather
+than replacing it with unbranded TextStyle instances. Windows native resize
+tracking enforces a minimum 320 x 480 logical-pixel client area, accounting
+for per-monitor DPI and non-client chrome. The discovery review exercises
+320 x 480 in addition to the existing large-text 320 x 640 test. Other
+platforms retain responsive layout; no artificial larger canvas is imposed
+on narrow displays. Native resizing still requires interactive acceptance.
