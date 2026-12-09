@@ -44,7 +44,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('learner content'), findsOneWidget);
     final gate =
-        tester.state(find.byType(WindowsSecurityGate)) as WidgetsBindingObserver;
+        tester.state(find.byType(WindowsSecurityGate))
+            as WidgetsBindingObserver;
     gate.didChangeAppLifecycleState(AppLifecycleState.resumed);
     await tester.pumpAndSettle();
     expect(find.text('learner content'), findsOneWidget);
