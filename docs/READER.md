@@ -123,3 +123,15 @@ The native encrypted fixture compares region pixels against the corresponding
 full-page pixels. This is a bounded viewport render, not a complete tiled
 LRU/prefetch system or measured device performance claim. Actual device
 latency, memory, crop/rotation and interaction acceptance remain open.
+
+### Persian search and selection follow-up
+
+Search-only normalization folds Arabic/Persian yeh and kaf, both digit sets,
+common Arabic combining marks, joiners and whitespace. The original PDFium
+word text, indices, geometry and persisted marks remain authoritative. Match
+substrings once per original word range; the existing 100-hit, 12-word,
+page-size and time bounds remain. Exact taps still require a word hit; drag
+extension tolerates only a small same-line gap. Starting a new selection
+resets both endpoints. These are bounded source improvements, not a claim
+of full Unicode shaping, arbitrary mixed-script reading order, OCR or
+installed-device acceptance.

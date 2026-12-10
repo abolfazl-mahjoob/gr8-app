@@ -8,6 +8,7 @@ import '../../library/domain/library.dart';
 import '../../library/domain/library_validation.dart';
 import '../data/page_image.dart';
 import '../domain/document.dart';
+import '../domain/reader_text.dart';
 
 enum ReaderStage { loading, ready, blocked }
 
@@ -332,18 +333,12 @@ final class ReaderBloc extends Cubit<ReaderState> {
     ++_searchRevision;
   }
 
-  String _normalized(String value) => value
-      .toLowerCase()
-      .replaceAll('ي', 'ی')
-      .replaceAll('ك', 'ک')
-      .replaceAll('‌', '');
-
   Future<ReaderSearchResult> search(String query) async {
-    final needle = _normalized(query.trim());
+    final revision = ++_searchRevision;
+    final needle = query.length <= 256 ? normalizeReaderText(query) : '';
     if (!_valid || needle.isEmpty || needle.length > 100) {
       return ReaderSearchResult(const [], complete: false);
     }
-    final revision = ++_searchRevision;
     final hits = <ReaderHit>[];
     final clock = Stopwatch()..start();
     final count = _info!.pages.length;
@@ -373,23 +368,11 @@ final class ReaderBloc extends Cubit<ReaderState> {
       } catch (_) {
         return ReaderSearchResult(hits, complete: false);
       }
-      for (var first = 0; first < words.length; first++) {
-        var text = '';
-        for (
-          var last = first;
-          last < words.length && last < first + 12;
-          last++
-        ) {
-          text = last == first ? words[last].text : '$text ${words[last].text}';
-          if (_normalized(text).contains(needle)) {
-            hits.add(ReaderHit(page, first, last, text));
-            break;
-          }
-          if (text.length >= needle.length + 256) break;
-        }
-        if (hits.length >= 100) {
-          return ReaderSearchResult(hits, complete: false);
-        }
+      hits.addAll(
+        matchReaderPage(words, needle, page, limit: 100 - hits.length),
+      );
+      if (hits.length >= 100) {
+        return ReaderSearchResult(hits, complete: false);
       }
     }
     return ReaderSearchResult(hits, complete: true);

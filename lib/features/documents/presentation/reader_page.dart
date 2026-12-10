@@ -10,6 +10,7 @@ import '../../../core/security/learner_lifecycle.dart';
 import '../../../design_system/components/gr8_icon.dart';
 import '../data/page_image.dart';
 import '../domain/document.dart';
+import '../domain/reader_text.dart';
 import 'reader_bloc.dart';
 
 enum _Paper { light, dark, sepia }
@@ -269,24 +270,29 @@ class _ReaderSurfaceState extends State<_ReaderSurface> {
     if (!state.saving) unawaited(bloc.goTo(value));
   }
 
-  int? _word(Offset position, Size size) {
+  int? _word(Offset position, Size size, {required bool extend}) {
     if (size.width <= 0 || size.height <= 0) return null;
-    final x = position.dx / size.width;
-    final y = position.dy / size.height;
-    for (var i = 0; i < state.words.length; i++) {
-      if (state.words[i].box.contains(x, y)) return i;
-    }
-    return null;
+    return readerWordAt(
+      state.words,
+      position.dx / size.width,
+      position.dy / size.height,
+      pageWidth: size.width,
+      extend: extend,
+    );
   }
 
   void _select(Offset position, Size size, {required bool start}) {
-    final word = _word(position, size);
+    final word = _word(position, size, extend: !start);
     if (word == null) return;
     setState(() {
       _hideTools = false;
       _tool = _Tool.select;
-      if (start || _first == null) _first = word;
-      if ((word - _first!).abs() < 500) _last = word;
+      if (start || _first == null) {
+        _first = word;
+        _last = word;
+      } else if ((word - _first!).abs() < 500) {
+        _last = word;
+      }
     });
     _hideTimer?.cancel();
   }
