@@ -80,6 +80,49 @@ void main() {
     expect(bloc.state.nextCursor, isNull);
   });
 
+  test('retained discovery rows never exceed 500 after a full page', () async {
+    final source = ControlledSource();
+    final bloc = DiscoveryBloc(source, first);
+    addTearDown(bloc.close);
+    DiscoveryPageData page(int start, int count) => DiscoveryPageData(
+      entries: [
+        for (var i = start; i < start + count; i++) entry('entry-$i'),
+      ],
+      nextCursor: 'cursor-${start + count}',
+    );
+    final initial = bloc.load(first);
+    source.requests.last.result.complete(page(0, 40));
+    await initial;
+    for (var start = 40; start < 500; start += 50) {
+      final next = bloc.next();
+      source.requests.last.result.complete(page(start, 50));
+      await next;
+    }
+    expect(bloc.state.entries, hasLength(500));
+    expect(bloc.state.entries.last.id, 'entry-499');
+    expect(bloc.state.nextCursor, isNull);
+  });
+
+  test('page denial clears previously retained discovery results', () async {
+    final source = ControlledSource();
+    final bloc = DiscoveryBloc(source, first);
+    addTearDown(bloc.close);
+    final initial = bloc.load(first);
+    source.requests.last.result.complete(
+      DiscoveryPageData(entries: [entry('a')], nextCursor: 'page-2'),
+    );
+    await initial;
+    final next = bloc.next();
+    source.requests.last.result.completeError(
+      const DiscoveryFailure(DiscoveryError.denied),
+    );
+    await next;
+    expect(bloc.state.stage, DiscoveryStage.failed);
+    expect(bloc.state.error, DiscoveryError.denied);
+    expect(bloc.state.entries, isEmpty);
+    expect(bloc.state.nextCursor, isNull);
+  });
+
   test('new search invalidates pagination and stale rows', () async {
     final source = ControlledSource();
     final bloc = DiscoveryBloc(source, first);

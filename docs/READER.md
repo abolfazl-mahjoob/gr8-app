@@ -88,8 +88,8 @@ nested entries retain traversal order, not an interactive outline tree.
 Do not launch PDF actions or external URLs. An outline-free document retains
 the existing page navigation. The encrypted fixture includes a nested chapter
 and an external URI action that must not become a chapter. The limits bound
-the app's projection, not the native parser's allocation. Exact native proof
-and device acceptance are pending; no contract or native dependency change.
+the app's projection, not the native parser's allocation. Native proof passed on the merged promotion; installed device acceptance
+remains pending. No new contract or native dependency change in this follow-up.
 
 ### Temporary Apple runner deferral — PR #41 only (owner decision, 2026-12-10)
 
@@ -135,3 +135,13 @@ extension tolerates only a small same-line gap. Starting a new selection
 resets both endpoints. These are bounded source improvements, not a claim
 of full Unicode shaping, arbitrary mixed-script reading order, OCR or
 installed-device acceptance.
+
+
+### Source audit follow-up
+
+PR #42 native build 48592743388 passed all five targets, including macOS and
+iOS simulator; the older PR #41 exception is historical, not a release
+waiver. PR #43 source/native proof passed. Search cancellation and expired
+sessions must discard prior partial text, including on asynchronous read
+errors. Only active searches may return bounded partial results on timeout.
+Actual SDK, installed-device and performance evidence remain open.

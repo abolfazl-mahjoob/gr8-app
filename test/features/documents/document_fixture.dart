@@ -219,6 +219,7 @@ final class FixtureDocument implements AuthorizedDocument {
   final FixtureDocumentAccess owner;
   final events = StreamController<DocumentProblem>.broadcast();
   bool closed = false;
+  Completer<List<PageWord>>? secondPageWords;
   @override
   final DocumentInfo info;
   @override
@@ -234,8 +235,10 @@ final class FixtureDocument implements AuthorizedDocument {
   }
 
   @override
-  Future<List<PageWord>> readWords(int number) async =>
-      number == 1 ? owner.fixture.words : const [];
+  Future<List<PageWord>> readWords(int number) async {
+    if (number == 1) return owner.fixture.words;
+    return secondPageWords == null ? const [] : await secondPageWords!.future;
+  }
   @override
   Future<ReaderSnapshot> readSnapshot() async =>
       ReaderSnapshot(page: owner.page, marks: owner.marks);

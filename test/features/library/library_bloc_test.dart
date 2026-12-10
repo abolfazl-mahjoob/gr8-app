@@ -240,6 +240,35 @@ void main() {
     },
   );
 
+  test('retained library rows never exceed 500 after a full page', () async {
+    final source = ControlledLibrary();
+    final bloc = LibraryListBloc(source);
+    addTearDown(bloc.close);
+    LibraryPageData page(int start, int count) => LibraryPageData(
+      courses: [
+        for (var i = start; i < start + count; i++)
+          LibraryCourse(
+            ref: (courseId: 'course-$i', versionId: 'v'),
+            title: 'Course $i',
+            subtitle: '',
+            access: LibraryAccess.allowed,
+          ),
+      ],
+      nextCursor: 'cursor-${start + count}',
+    );
+    final initial = bloc.load(const LibraryQuery());
+    source.requests.last.result.complete(page(0, 40));
+    await initial;
+    for (var start = 40; start < 500; start += 50) {
+      final next = bloc.next();
+      source.requests.last.result.complete(page(start, 50));
+      await next;
+    }
+    expect(bloc.state.courses, hasLength(500));
+    expect(bloc.state.courses.last.ref.courseId, 'course-499');
+    expect(bloc.state.nextCursor, isNull);
+  });
+
   test('latest query wins and stale pages cannot leak', () async {
     final source = ControlledLibrary();
     final bloc = LibraryListBloc(source);
