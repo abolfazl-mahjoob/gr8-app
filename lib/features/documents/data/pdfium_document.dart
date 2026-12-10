@@ -70,11 +70,15 @@ final class PdfiumDocument implements AuthorizedDocument, NativePageRenderer {
           ),
         );
       }
+      final outline = await document.loadOutline();
+      active.ensureOpen();
+      final chapters = _chapters(outline, pages.length);
       final info = DocumentInfo(
         lesson: expected.lesson,
         revision: expected.revision,
         watermark: authority.watermark,
         pages: pages,
+        chapters: chapters,
         pdfBinding: expected,
       );
       active.ensureOpen();
@@ -88,6 +92,43 @@ final class PdfiumDocument implements AuthorizedDocument, NativePageRenderer {
       }
       rethrow;
     }
+  }
+
+  /// Only local, in-range page destinations are admitted. Bound the Dart
+  /// projection without following external links or executing PDF actions.
+  static List<DocumentChapter> _chapters(
+    List<PdfOutlineNode> nodes,
+    int pageCount,
+  ) {
+    final chapters = <DocumentChapter>[];
+    var visited = 0;
+    void visit(List<PdfOutlineNode> items, int depth) {
+      if (depth > 12) return;
+      for (final node in items) {
+        if (visited >= 1000 || chapters.length >= 300) return;
+        visited++;
+        final page = node.dest?.pageNumber;
+        final title = node.title.trim().replaceAll(RegExp(r'\s+'), ' ');
+        if (page != null &&
+            page >= 1 &&
+            page <= pageCount &&
+            title.isNotEmpty &&
+            title.length <= 300 &&
+            !title.runes.any(
+              (rune) =>
+                  rune < 32 ||
+                  rune == 127 ||
+                  (rune >= 0x202a && rune <= 0x202e) ||
+                  (rune >= 0x2066 && rune <= 0x2069),
+            )) {
+          chapters.add(DocumentChapter(title, page));
+        }
+        visit(node.children, depth + 1);
+      }
+    }
+
+    visit(nodes, 0);
+    return List.unmodifiable(chapters);
   }
 
   @override

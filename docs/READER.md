@@ -78,3 +78,15 @@ Promote the pinned pdfrx 2.4.8 / pdfrx_engine 0.4.7 dependency set from the succ
 The native candidate supports a bounded facing-page render sharing the existing preview queue. The secondary page never modifies the saved reading position; switching active pages must use the existing reader operation. Real device, large/rotated/cropped/scanned document, live authority, durable marks and measured resource gates remain open. No source proof is represented as installed-device acceptance.
 
 The optional two-page view follows right-to-left reading order in expanded viewports; both pages display the authorized watermark and stored marks. Tap the facing page to activate it for selection, writing and zoom. Smaller viewports retain single-page mode. The facing page is bounded, read-only until activated, and released when its view is disposed.
+
+### Native outline follow-up (candidate)
+
+Read PDFium's internal outline from the same authorized native document before
+publishing immutable metadata. Only bounded local destinations within the
+admitted page range are exposed through the existing chapter navigation;
+nested entries retain traversal order, not an interactive outline tree.
+Do not launch PDF actions or external URLs. An outline-free document retains
+the existing page navigation. The encrypted fixture includes a nested chapter
+and an external URI action that must not become a chapter. The limits bound
+the app's projection, not the native parser's allocation. Exact native proof
+and device acceptance are pending; no contract or native dependency change.
