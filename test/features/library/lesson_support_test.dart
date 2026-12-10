@@ -8,12 +8,19 @@ import '../learning/learning_fixture.dart' as fixture;
 
 void main() {
   testWidgets('scoped demo completion and notes', (tester) async {
-    final library = DemoLibrary();
-    final detail = await library.readCourse(fixture.course);
     final access = DemoLearning();
+    final detail = await DemoLibrary().readCourse(fixture.course);
     final lessons = detail.sections.expand((section) => section.lessons);
-    final bloc = LearningBloc(access, fixture.course, lessons);
-    await bloc.start();
+    final bloc = (await tester.runAsync(() async {
+      final owner = LearningBloc(access, fixture.course, lessons);
+      await owner.start();
+      return owner;
+    }))!;
+    addTearDown(() async {
+      if (!bloc.isClosed) {
+        await bloc.close().timeout(const Duration(seconds: 5));
+      }
+    });
     final lesson = lessons.firstWhere((item) => item.ref == fixture.video);
     final position = ValueNotifier<Duration?>(const Duration(seconds: 23));
     addTearDown(position.dispose);
@@ -75,11 +82,11 @@ void main() {
     expect(note.position, const Duration(seconds: 23));
     expect(access.notes.containsKey(fixture.assessment), isFalse);
     await tester.pumpWidget(const SizedBox());
-    var closed = false;
-    final closing = bloc.close().then((_) => closed = true);
     await tester.pump();
-    expect(closed, isTrue, reason: 'lesson session must close');
-    await closing;
+    await tester.runAsync(() async {
+      await bloc.close().timeout(const Duration(seconds: 5));
+    });
+    expect(bloc.isClosed, isTrue, reason: 'lesson session must close');
     expect(tester.takeException(), isNull);
   });
 }
