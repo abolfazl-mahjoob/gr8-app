@@ -53,17 +53,20 @@ void main() {
     final body = find.byKey(const Key('lesson-note-text'));
     await tester.ensureVisible(title);
     await tester.enterText(title, 'عنوان نمونه');
+    await tester.pump();
     await tester.ensureVisible(body);
+    await tester.pump();
     final save = find.byKey(const Key('lesson-note-save'));
     expect(tester.widget<FilledButton>(save).onPressed, isNull);
     await tester.enterText(body, 'متن نمونه');
     // Apply the onChanged rebuild before testing or tapping the enabled CTA.
-    await tester.pumpAndSettle();
+    await tester.pump();
     expect(tester.widget<FilledButton>(save).onPressed, isNotNull);
     await tester.ensureVisible(save);
-    await tester.pumpAndSettle();
+    await tester.pump();
     await tester.tap(save);
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('یادداشت نمونه در همین اجرا ذخیره شد.'), findsOneWidget);
     final notes = access.notes[fixture.video];
     expect(notes, hasLength(1));
@@ -72,7 +75,11 @@ void main() {
     expect(note.position, const Duration(seconds: 23));
     expect(access.notes.containsKey(fixture.assessment), isFalse);
     await tester.pumpWidget(const SizedBox());
-    await bloc.close();
+    var closed = false;
+    final closing = bloc.close().then((_) => closed = true);
+    await tester.pump();
+    expect(closed, isTrue, reason: 'lesson session must close');
+    await closing;
     expect(tester.takeException(), isNull);
   });
 }
