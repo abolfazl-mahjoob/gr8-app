@@ -1074,8 +1074,11 @@ class _FacingPageState extends State<_FacingPage> {
           child: Semantics(
             button: true,
             label: 'انتخاب صفحه ${widget.number}',
-            child: GestureDetector(
+            child: InkWell(
               onTap: widget.onActivate,
+              focusColor: Theme.of(context).colorScheme.primary.withValues(
+                alpha: .16,
+              ),
               child: SizedBox(
                 width: width,
                 height: width / ratio,

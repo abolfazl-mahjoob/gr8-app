@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/router/learner_destinations.dart';
 import '../../../design_system/components/gr8_icon.dart';
 import '../../../design_system/layouts/gr8_workspace.dart';
+import '../../../design_system/layouts/gr8_lazy_rows.dart';
 import '../../../design_system/tokens/brand_colors.dart';
 import '../../gamification/presentation/game_components.dart';
 import '../domain/library.dart';
@@ -97,7 +98,7 @@ class _LibraryScreenState extends State<_LibraryScreen> {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final features = context.read<LearnerFeatures>();
-    return Gr8Workspace(
+    return Gr8Workspace.slivers(
       title: 'فضای یادگیری',
       destinations: [
         ...learnerDestinations(context, '/library'),
@@ -126,7 +127,9 @@ class _LibraryScreenState extends State<_LibraryScreen> {
               : null,
         ),
       ],
-      child: Column(
+      slivers: [
+        SliverToBoxAdapter(
+          child: Column(
         key: const Key('reference-library-content'),
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: MediaQuery.sizeOf(context).width >= 640 ? 20 : 16,
@@ -263,9 +266,16 @@ class _LibraryScreenState extends State<_LibraryScreen> {
                 ),
             ],
           ),
-          const _LibraryResults(),
         ],
       ),
+        ),
+        SliverToBoxAdapter(
+          child: SizedBox(
+            height: MediaQuery.sizeOf(context).width >= 640 ? 20 : 16,
+          ),
+        ),
+        const _LibraryResults(),
+      ],
     );
   }
 }
@@ -278,16 +288,21 @@ class _LibraryResults extends StatelessWidget {
       BlocBuilder<LibraryListBloc, LibraryListState>(
         builder: (context, state) {
           final bloc = context.read<LibraryListBloc>();
-          if (state.stage == LibraryStage.loading) return const _Loading();
+          if (state.stage == LibraryStage.loading) {
+            return const SliverToBoxAdapter(child: _Loading());
+          }
           if (state.stage == LibraryStage.failed) {
-            return _Status(
-              title: _errorLabel(state.error!),
-              glyph: Gr8Glyph.circleAlert,
-              action: () => bloc.load(state.query),
+            return SliverToBoxAdapter(
+              child: _Status(
+                title: _errorLabel(state.error!),
+                glyph: Gr8Glyph.circleAlert,
+                action: () => bloc.load(state.query),
+              ),
             );
           }
           if (state.courses.isEmpty) {
-            return Padding(
+            return SliverToBoxAdapter(
+              child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
               child: Column(
                 spacing: 12,
@@ -303,37 +318,26 @@ class _LibraryResults extends StatelessWidget {
                   ),
                 ],
               ),
+            ),
             );
           }
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  final columns =
-                      MediaQuery.sizeOf(context).width >= 1024 &&
-                          MediaQuery.textScalerOf(context).scale(16) <= 24
-                      ? 2
-                      : 1;
-                  final width =
-                      (constraints.maxWidth - (columns - 1) * 9) / columns;
-                  return Wrap(
-                    key: const Key('reference-library-grid'),
-                    spacing: 9,
-                    runSpacing: 9,
-                    children: [
-                      for (final course in state.courses)
-                        SizedBox(
-                          width: width,
-                          child: _CourseCard(
-                            key: ValueKey(course.ref),
-                            course: course,
-                          ),
-                        ),
-                    ],
-                  );
+          return SliverMainAxisGroup(
+            slivers: [
+              Gr8LazyRows(
+                key: const Key('reference-library-grid'),
+                itemCount: state.courses.length,
+                expandedOnly: true,
+                twoColumnsAt: 550,
+                spacing: 9,
+                itemBuilder: (context, index) {
+                  final course = state.courses[index];
+                  return _CourseCard(key: ValueKey(course.ref), course: course);
                 },
               ),
+              SliverToBoxAdapter(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
               if (state.pageError case final error?) ...[
                 const SizedBox(height: 8),
                 Text(_errorLabel(error)),
@@ -351,6 +355,9 @@ class _LibraryResults extends StatelessWidget {
                     ),
                   ),
               ],
+                  ],
+                ),
+              ),
             ],
           );
         },

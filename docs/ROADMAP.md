@@ -70,3 +70,10 @@ Reader/player source follow-up: Persian normalization and exact word-range
 search/selection, plus discontinuity-safe adaptation evidence and end-of-media
 headroom. Keep the existing engines and authorization. Installed device,
 actual SDK and performance acceptance remain separate gates; no deployment.
+
+
+P11 performance source candidate: one lazy catalog viewport, stable theme and
+native surface, duplicate frame suppression, localized live/watermark timers,
+focus and reduced-motion refinements. See [P11 acceptance](PLATFORM_UX.md).
+Physical device and profiling acceptance remain open. Optical/lab experiments
+remain archived and excluded from the active flow.

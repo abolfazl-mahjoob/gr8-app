@@ -34,10 +34,21 @@ class Gr8Workspace extends StatelessWidget {
     this.trailingActions = const [],
     this.destinations = const [],
     super.key,
-  });
+  }) : slivers = const [];
+
+  const Gr8Workspace.slivers({
+    required this.title,
+    required this.slivers,
+    this.leading,
+    this.actions = const [],
+    this.trailingActions = const [],
+    this.destinations = const [],
+    super.key,
+  }) : child = null;
 
   final String title;
-  final Widget child;
+  final Widget? child;
+  final List<Widget> slivers;
   final Widget? leading;
   final List<Widget> actions;
   final List<Widget> trailingActions;
@@ -125,21 +136,45 @@ class Gr8Workspace extends StatelessWidget {
                       ),
                     ),
                     Expanded(
-                      child: SingleChildScrollView(
-                        padding: EdgeInsets.all(padding),
-                        child: Align(
-                          alignment: Alignment.topCenter,
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(
-                              maxWidth: BrandMetrics.contentMaxWidth,
+                      child: child == null
+                          ? LayoutBuilder(
+                              builder: (context, body) {
+                                final inset =
+                                    ((body.maxWidth -
+                                                BrandMetrics.contentMaxWidth) /
+                                            2)
+                                        .clamp(padding, double.infinity)
+                                        .toDouble();
+                                return CustomScrollView(
+                                  slivers: [
+                                    SliverPadding(
+                                      padding: EdgeInsets.symmetric(
+                                        horizontal: inset,
+                                        vertical: padding,
+                                      ),
+                                      sliver: SliverMainAxisGroup(
+                                        slivers: slivers,
+                                      ),
+                                    ),
+                                  ],
+                                );
+                              },
+                            )
+                          : SingleChildScrollView(
+                              padding: EdgeInsets.all(padding),
+                              child: Align(
+                                alignment: Alignment.topCenter,
+                                child: ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    maxWidth: BrandMetrics.contentMaxWidth,
+                                  ),
+                                  child: SizedBox(
+                                    width: double.infinity,
+                                    child: child,
+                                  ),
+                                ),
+                              ),
                             ),
-                            child: SizedBox(
-                              width: double.infinity,
-                              child: child,
-                            ),
-                          ),
-                        ),
-                      ),
                     ),
                     if (compact && destinations.isNotEmpty)
                       _BottomNavigation(
@@ -262,6 +297,7 @@ class _DestinationTile extends StatelessWidget {
         child: InkWell(
           borderRadius: BorderRadius.circular(BrandMetrics.radiusMedium),
           onTap: onTap ?? item.onTap,
+          focusColor: colors.primary.withValues(alpha: .16),
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 48),
             child: Padding(
@@ -323,6 +359,7 @@ class _BottomNavigation extends StatelessWidget {
                     borderRadius: BorderRadius.circular(8),
                     child: InkWell(
                       onTap: item.onTap,
+                      focusColor: colors.primary.withValues(alpha: .16),
                       borderRadius: BorderRadius.circular(8),
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(minHeight: 54),

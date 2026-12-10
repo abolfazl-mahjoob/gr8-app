@@ -90,4 +90,16 @@ final class PlaybackFrame {
   final double rate;
   final double volume;
   final double aspectRatio;
+
+  /// Native streams can report the same complete snapshot several times.
+  bool sameValues(PlaybackFrame other) =>
+      position == other.position &&
+      duration == other.duration &&
+      buffer == other.buffer &&
+      playing == other.playing &&
+      buffering == other.buffering &&
+      completed == other.completed &&
+      rate == other.rate &&
+      volume == other.volume &&
+      aspectRatio == other.aspectRatio;
 }

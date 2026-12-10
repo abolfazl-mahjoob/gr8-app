@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/router/learner_destinations.dart';
 import '../../../design_system/components/gr8_icon.dart';
 import '../../../design_system/layouts/gr8_workspace.dart';
+import '../../../design_system/layouts/gr8_lazy_rows.dart';
 import '../../../design_system/tokens/brand_colors.dart';
 import '../../gamification/presentation/game_components.dart';
 import '../../auth/domain/identity.dart';
@@ -111,10 +112,12 @@ class _DiscoveryScreenState extends State<_DiscoveryScreen> {
   };
 
   @override
-  Widget build(BuildContext context) => Gr8Workspace(
+  Widget build(BuildContext context) => Gr8Workspace.slivers(
     title: _title,
     destinations: learnerDestinations(context, _route),
-    child: Column(
+    slivers: [
+      SliverToBoxAdapter(
+        child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (widget.mode == DiscoveryMode.related) ...[
@@ -232,9 +235,11 @@ class _DiscoveryScreenState extends State<_DiscoveryScreen> {
           const SizedBox(height: 18),
         ],
         const SizedBox(height: 10),
-        const _Results(),
       ],
     ),
+      ),
+      const _Results(),
+    ],
   );
 }
 
@@ -372,65 +377,60 @@ class _Results extends StatelessWidget {
       final bloc = context.read<DiscoveryBloc>();
       switch (state.stage) {
         case DiscoveryStage.prompt:
-          return const _DiscoveryStatus(
-            glyph: Gr8Glyph.search,
-            title: 'از یک موضوع شروع کن',
-            description: 'موضوع مورد علاقه‌ات را وارد کن.',
+          return const SliverToBoxAdapter(
+            child: _DiscoveryStatus(
+              glyph: Gr8Glyph.search,
+              title: 'از یک موضوع شروع کن',
+              description: 'موضوع مورد علاقه‌ات را وارد کن.',
+            ),
           );
         case DiscoveryStage.loading:
-          return const Center(
-            child: Padding(
-              padding: EdgeInsets.all(28),
-              child: CircularProgressIndicator(),
+          return const SliverToBoxAdapter(
+            child: Center(
+              child: Padding(
+                padding: EdgeInsets.all(28),
+                child: CircularProgressIndicator(),
+              ),
             ),
           );
         case DiscoveryStage.failed:
-          return _DiscoveryStatus(
-            glyph: Gr8Glyph.circleAlert,
-            title: _error(state.error!),
-            description: 'دوباره تلاش کن.',
-            action: OutlinedButton(
-              key: const Key('discovery-retry'),
-              onPressed: () => bloc.load(state.query),
-              child: const Text('تلاش دوباره'),
+          return SliverToBoxAdapter(
+            child: _DiscoveryStatus(
+              glyph: Gr8Glyph.circleAlert,
+              title: _error(state.error!),
+              description: 'دوباره تلاش کن.',
+              action: OutlinedButton(
+                key: const Key('discovery-retry'),
+                onPressed: () => bloc.load(state.query),
+                child: const Text('تلاش دوباره'),
+              ),
             ),
           );
         case DiscoveryStage.ready:
           if (state.entries.isEmpty) {
-            return const _DiscoveryStatus(
-              glyph: Gr8Glyph.search,
-              title: 'نتیجه‌ای پیدا نشد',
-              description: 'موضوع یا فیلترهای دیگری را امتحان کن.',
+            return const SliverToBoxAdapter(
+              child: _DiscoveryStatus(
+                glyph: Gr8Glyph.search,
+                title: 'نتیجه‌ای پیدا نشد',
+                description: 'موضوع یا فیلترهای دیگری را امتحان کن.',
+              ),
             );
           }
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
+          return SliverMainAxisGroup(
+            slivers: [
               if (state.query.mode == DiscoveryMode.paths)
-                _PathResults(entries: state.entries)
+                SliverToBoxAdapter(child: _PathResults(entries: state.entries))
               else
-                LayoutBuilder(
-                  builder: (context, constraints) {
-                    final columns =
-                        constraints.maxWidth >= 700 &&
-                            MediaQuery.textScalerOf(context).scale(16) <= 24
-                        ? 2
-                        : 1;
-                    final width =
-                        (constraints.maxWidth - (columns - 1) * 10) / columns;
-                    return Wrap(
-                      spacing: 10,
-                      runSpacing: 10,
-                      children: [
-                        for (final entry in state.entries)
-                          SizedBox(
-                            width: width,
-                            child: _EntryCard(entry: entry),
-                          ),
-                      ],
-                    );
-                  },
+                Gr8LazyRows(
+                  itemCount: state.entries.length,
+                  twoColumnsAt: 700,
+                  itemBuilder: (context, index) =>
+                      _EntryCard(entry: state.entries[index]),
                 ),
+              SliverToBoxAdapter(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
               if (state.pageError case final error?) ...[
                 const SizedBox(height: 10),
                 Text(_error(error)),
@@ -448,6 +448,9 @@ class _Results extends StatelessWidget {
                     ),
                   ),
               ],
+                  ],
+                ),
+              ),
             ],
           );
       }

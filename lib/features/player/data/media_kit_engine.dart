@@ -54,6 +54,7 @@ final class MediaKitEngine implements PlaybackDriver, PlaybackQualityDriver {
   final _failures = StreamController<void>.broadcast();
   final _subscriptions = <StreamSubscription<Object?>>[];
   bool _disposed = false;
+  PlaybackFrame? _lastFrame;
 
   @override
   PlaybackFrame get frame => PlaybackFrame(
@@ -69,7 +70,11 @@ final class MediaKitEngine implements PlaybackDriver, PlaybackQualityDriver {
   );
 
   void _emit() {
-    if (!_disposed) _frames.add(frame);
+    if (_disposed) return;
+    final next = frame;
+    if (_lastFrame?.sameValues(next) ?? false) return;
+    _lastFrame = next;
+    _frames.add(next);
   }
 
   @override

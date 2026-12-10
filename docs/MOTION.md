@@ -25,3 +25,8 @@ and modal/dialog animations retain their framework behavior for now; no
 duplicate animation library or new dependency is introduced. An actual
 installed-device visual check, interactive gesture check, and frame-time
 profiling remain acceptance gates. No backend migration or deployment.
+
+
+P11 candidate: cache the existing native player surface for its admitted
+session; localize the visible watermark timer and honor reduced-motion for
+watermark movement and control fades. No optical experiment is introduced.
