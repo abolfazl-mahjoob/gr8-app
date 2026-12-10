@@ -21,7 +21,8 @@ abstract interface class NativePdfAuthority implements AuthorizedPdfBytes {
 
 /// Native renderer for the existing ReaderBloc. The authorized SDK must
 /// explicitly supply its authority; no production route activates it yet.
-final class PdfiumDocument implements AuthorizedDocument, NativePageRenderer {
+final class PdfiumDocument
+    implements AuthorizedDocument, NativePageRenderer, NativeRegionRenderer {
   PdfiumDocument._(this._authority, this._reader, this._document, this.info);
 
   final NativePdfAuthority _authority;
@@ -170,28 +171,58 @@ final class PdfiumDocument implements AuthorizedDocument, NativePageRenderer {
             width * height > 20000000) {
           throw const DocumentFailure(DocumentProblem.corrupt);
         }
-        final rendered = await _page(number).render(
-          width: width,
-          height: height,
-          fullWidth: width.toDouble(),
-          fullHeight: height.toDouble(),
-        );
-        if (rendered == null) {
-          throw const DocumentFailure(DocumentProblem.unavailable);
-        }
-        ui.Image? image;
-        try {
-          _ensure();
-          image = await rendered.createImage();
-          _ensure();
-          final result = image;
-          image = null;
-          return result;
-        } finally {
-          image?.dispose();
-          rendered.dispose();
-        }
+        return _render(number, 0, 0, width, height, width, height);
       });
+
+  @override
+  Future<ui.Image> renderRegion(int number, NativeRenderRegion region) => _run(
+    () => _render(
+      number,
+      region.x,
+      region.y,
+      region.width,
+      region.height,
+      region.fullWidth,
+      region.fullHeight,
+    ),
+  );
+
+  Future<ui.Image> _render(
+    int number,
+    int x,
+    int y,
+    int width,
+    int height,
+    int fullWidth,
+    int fullHeight,
+  ) async {
+    final rendered = await _page(number).render(
+      x: x,
+      y: y,
+      width: width,
+      height: height,
+      fullWidth: fullWidth.toDouble(),
+      fullHeight: fullHeight.toDouble(),
+    );
+    if (rendered == null) {
+      throw const DocumentFailure(DocumentProblem.unavailable);
+    }
+    ui.Image? image;
+    try {
+      _ensure();
+      image = await rendered.createImage();
+      _ensure();
+      if (image.width != width || image.height != height) {
+        throw const DocumentFailure(DocumentProblem.corrupt);
+      }
+      final result = image;
+      image = null;
+      return result;
+    } finally {
+      image?.dispose();
+      rendered.dispose();
+    }
+  }
 
   // Recover logical order only for unambiguous horizontal single-script
   // words. Preserve the engine order for mixed, marked or ambiguous tokens.
