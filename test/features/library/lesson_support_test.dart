@@ -7,9 +7,7 @@ import '../../demo_main.dart' show DemoLearning, DemoLibrary;
 import '../learning/learning_fixture.dart' as fixture;
 
 void main() {
-  testWidgets('lesson support uses scoped demo completion and notes', (
-    tester,
-  ) async {
+  testWidgets('scoped demo completion and notes', (tester) async {
     final library = DemoLibrary();
     final detail = await library.readCourse(fixture.course);
     final access = DemoLearning();
@@ -55,14 +53,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(bloc.state.snapshot?.progress(fixture.video)?.completed, isTrue);
     expect(await bloc.completeDemoLesson(fixture.locked), isFalse);
-    await tester.enterText(
-      find.byKey(const Key('lesson-note-title')),
-      'عنوان نمونه',
-    );
-    await tester.enterText(
-      find.byKey(const Key('lesson-note-text')),
-      'متن نمونه',
-    );
+    final title = find.byKey(const Key('lesson-note-title'));
+    final body = find.byKey(const Key('lesson-note-text'));
+    await tester.ensureVisible(title);
+    await tester.enterText(title, 'عنوان نمونه');
+    await tester.ensureVisible(body);
+    await tester.enterText(body, 'متن نمونه');
     await tester.ensureVisible(find.byKey(const Key('lesson-note-save')));
     await tester.tap(find.byKey(const Key('lesson-note-save')));
     await tester.pumpAndSettle();
