@@ -175,18 +175,17 @@ final class PdfiumDocument
       });
 
   @override
-  Future<ui.Image> renderRegion(int number, NativeRenderRegion region) =>
-      _run(
-        () => _render(
-          number,
-          region.x,
-          region.y,
-          region.width,
-          region.height,
-          region.fullWidth,
-          region.fullHeight,
-        ),
-      );
+  Future<ui.Image> renderRegion(int number, NativeRenderRegion region) => _run(
+    () => _render(
+      number,
+      region.x,
+      region.y,
+      region.width,
+      region.height,
+      region.fullWidth,
+      region.fullHeight,
+    ),
+  );
 
   Future<ui.Image> _render(
     int number,
