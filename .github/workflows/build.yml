@@ -46,9 +46,18 @@ jobs:
           EVENT: ${{ github.event_name }}
           BASE: ${{ github.event.pull_request.base.sha }}
           TARGET: ${{ inputs.target }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD: ${{ github.event.pull_request.head.ref }}
         run: |
           if [ "$EVENT" = "pull_request" ]; then
             targets=$(python3 tools/native_impact.py --base "$BASE")
+            # Owner-approved, one-PR exception for the unavailable Apple runners.
+            # No effect on future PRs or manual full/Apple builds.
+            if [ "$GITHUB_REPOSITORY" = "abolfazl-mahjoob/gr8-app" ] && [ "$PR_NUMBER" = "41" ] && [ "$PR_HEAD" = "feature/native-pdfium-reader-stabilization" ]; then
+              echo "::warning::PR 41 Apple native builds deferred by owner; not verified on this candidate"
+              echo "PR 41: macOS and iOS simulator native builds explicitly deferred. Release acceptance remains open." >> "$GITHUB_STEP_SUMMARY"
+              targets=$(printf '%s' "$targets" | python3 -c 'import json,sys; print(json.dumps([t for t in json.load(sys.stdin) if t not in ("macos","ios-simulator")]))')
+            fi
           else
             targets=$(python3 tools/native_impact.py --target "$TARGET")
           fi

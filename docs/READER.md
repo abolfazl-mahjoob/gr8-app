@@ -70,3 +70,38 @@ The BoundedPdfReader port consumes only owned, authenticated/decrypted blocks fr
 ### Isolated native proof and promotion gate
 
 The existing Flutter lock requires 3.44 / Dart 3.12. Candidate pdfrx 2.4.8 and pdfrx_engine 0.4.7 are pinned for the isolated proof (pdfrx 2.5.0 requires Flutter 3.47; 2.6.0+ raises Dart too). No change to the app lock or dependency set before the proof. The workflow copies the exact candidate into a scratch tree, resolves the pinned packages, enforces the resulting lock, analyzes the actual adapter, runs real PDFium over a test-only AES-GCM authenticated block source and uploads the proposed lock/adapter. The staged files are not a second production reader and are moved into the existing feature only on reviewed promotion. The synthetic vector/graphics-only PDF and Pango Persian/Latin fixture cover seekable reads, render/sharpen, mark geometry, mixed-script extraction, invalidation and tamper; no OCR or proof on real installed devices. AES-GCM framing belongs to the test fixture only, not a newly invented server protocol. The proof must pass before choosing dependency/native builds; review license and redistribution, actual byte-source memory/latency, large/rotated/cropped/scanned PDF and installed security. Backend encrypted document delivery, actual signed metadata and durable marks in P13 remain external gates. This is not a completed migration or accepted production feature.
+
+## Native engine promotion candidate — 2026-12-10
+
+Promote the pinned pdfrx 2.4.8 / pdfrx_engine 0.4.7 dependency set from the successful isolated proof into the existing reader feature. The dependency manifest and lock match that proof artifact byte-for-byte; the adapter candidate is now compiled from the normal source tree. The dedicated workflow stages only the synthetic encrypted test fixture, never a second renderer or a different dependency resolution. Retain the current approved route, normalized mark model and exact authorization binding. No production SDK injection or original URL fallback. The PDFium package notices and native redistribution obligations require review before product release.
+
+The native candidate supports a bounded facing-page render sharing the existing preview queue. The secondary page never modifies the saved reading position; switching active pages must use the existing reader operation. Real device, large/rotated/cropped/scanned document, live authority, durable marks and measured resource gates remain open. No source proof is represented as installed-device acceptance.
+
+The optional two-page view follows right-to-left reading order in expanded viewports; both pages display the authorized watermark and stored marks. Tap the facing page to activate it for selection, writing and zoom. Smaller viewports retain single-page mode. The facing page is bounded, read-only until activated, and released when its view is disposed.
+
+### Native outline follow-up (candidate)
+
+Read PDFium's internal outline from the same authorized native document before
+publishing immutable metadata. Only bounded local destinations within the
+admitted page range are exposed through the existing chapter navigation;
+nested entries retain traversal order, not an interactive outline tree.
+Do not launch PDF actions or external URLs. An outline-free document retains
+the existing page navigation. The encrypted fixture includes a nested chapter
+and an external URI action that must not become a chapter. The limits bound
+the app's projection, not the native parser's allocation. Exact native proof
+and device acceptance are pending; no contract or native dependency change.
+
+### Temporary Apple runner deferral — PR #41 only (owner decision, 2026-12-10)
+
+The previous promotion candidate built all five native targets; its subsequent
+format-only correction passed source CI and native PDFium proof, plus Windows,
+Android and Linux. Both macOS-15 jobs waited without a runner and were cancelled.
+For this PR only, the owner defers macOS and iOS simulator compilation so
+source development can continue. The PR planner explicitly reports the omitted
+Apple jobs; no pass is claimed for them on the new outline commit. All remaining
+source, encrypted PDFium and affected Windows/Android/Linux checks must pass on
+the exact candidate before merge. The exception is scoped to PR #41 and its
+head branch, never applies to future PRs or manual builds, and must not be used
+for Apple distribution or final device acceptance. Re-run both Apple targets
+on the accepted Main commit when runners are available. No production API or
+server activation.

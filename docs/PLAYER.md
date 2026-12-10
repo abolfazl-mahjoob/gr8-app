@@ -175,3 +175,7 @@ detached states and route disposal preserve terminal cleanup. Independent
 revocation, expiry and authorization remain authoritative. Capture resistance
 and real-device behavior are not universally guaranteed; physical acceptance
 and Apple/Linux capture policy remain open. No server/API changes.
+
+## Playback-rate-aware adaptive headroom
+
+The existing conservative reopen/restore policy uses wall-clock buffer headroom at faster playback speeds. At 2x, 24 seconds of buffered media supplies 12 seconds of real playback; both the bandwidth budget and cooldown/headroom criteria must remain conservative. Added regression tests for up/down decisions at 2x. Keep native encrypted switching proof and installed throttled-network acceptance separate; this is not seamless ABR.

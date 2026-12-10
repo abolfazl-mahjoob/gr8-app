@@ -19,8 +19,8 @@ abstract interface class NativePdfAuthority implements AuthorizedPdfBytes {
   Future<void> renew();
 }
 
-/// Staged adapter for the existing ReaderBloc. It is compiled in an isolated
-/// copy of the app by the PDFium proof, not reachable from production routing.
+/// Native renderer for the existing ReaderBloc. The authorized SDK must
+/// explicitly supply its authority; no production route activates it yet.
 final class PdfiumDocument implements AuthorizedDocument, NativePageRenderer {
   PdfiumDocument._(this._authority, this._reader, this._document, this.info);
 
@@ -33,7 +33,10 @@ final class PdfiumDocument implements AuthorizedDocument, NativePageRenderer {
   Future<void>? _closing;
   bool _closed = false;
 
-  static Future<PdfiumDocument> open(NativePdfAuthority authority, PdfBinding expected) async {
+  static Future<PdfiumDocument> open(
+    NativePdfAuthority authority,
+    PdfBinding expected,
+  ) async {
     BoundedPdfReader? reader;
     PdfDocument? document;
     try {
@@ -53,21 +56,29 @@ final class PdfiumDocument implements AuthorizedDocument, NativePageRenderer {
       }
       final pages = <DocumentPageRef>[];
       for (final page in document.pages) {
-        if (!page.width.isFinite || !page.height.isFinite ||
-            page.width <= 0 || page.height <= 0) {
+        if (!page.width.isFinite ||
+            !page.height.isFinite ||
+            page.width <= 0 ||
+            page.height <= 0) {
           throw const DocumentFailure(DocumentProblem.corrupt);
         }
-        pages.add(DocumentPageRef.native(
-          number: pages.length + 1,
-          width: page.width.ceil(),
-          height: page.height.ceil(),
-        ));
+        pages.add(
+          DocumentPageRef.native(
+            number: pages.length + 1,
+            width: page.width.ceil(),
+            height: page.height.ceil(),
+          ),
+        );
       }
+      final outline = await document.loadOutline();
+      active.ensureOpen();
+      final chapters = _chapters(outline, pages.length);
       final info = DocumentInfo(
         lesson: expected.lesson,
         revision: expected.revision,
         watermark: authority.watermark,
         pages: pages,
+        chapters: chapters,
         pdfBinding: expected,
       );
       active.ensureOpen();
@@ -81,6 +92,43 @@ final class PdfiumDocument implements AuthorizedDocument, NativePageRenderer {
       }
       rethrow;
     }
+  }
+
+  /// Only local, in-range page destinations are admitted. Bound the Dart
+  /// projection without following external links or executing PDF actions.
+  static List<DocumentChapter> _chapters(
+    List<PdfOutlineNode> nodes,
+    int pageCount,
+  ) {
+    final chapters = <DocumentChapter>[];
+    var visited = 0;
+    void visit(List<PdfOutlineNode> items, int depth) {
+      if (depth > 12) return;
+      for (final node in items) {
+        if (visited >= 1000 || chapters.length >= 300) return;
+        visited++;
+        final page = node.dest?.pageNumber;
+        final title = node.title.trim().replaceAll(RegExp(r'\s+'), ' ');
+        if (page != null &&
+            page >= 1 &&
+            page <= pageCount &&
+            title.isNotEmpty &&
+            title.length <= 300 &&
+            !title.runes.any(
+              (rune) =>
+                  rune < 32 ||
+                  rune == 127 ||
+                  (rune >= 0x202a && rune <= 0x202e) ||
+                  (rune >= 0x2066 && rune <= 0x2069),
+            )) {
+          chapters.add(DocumentChapter(title, page));
+        }
+        visit(node.children, depth + 1);
+      }
+    }
+
+    visit(nodes, 0);
+    return List.unmodifiable(chapters);
   }
 
   @override
@@ -114,48 +162,56 @@ final class PdfiumDocument implements AuthorizedDocument, NativePageRenderer {
   }
 
   @override
-  Future<ui.Image> renderPage(int number, int width, int height) => _run(() async {
-    if (width < 1 || height < 1 || width > 4096 || width * height > 20000000) {
-      throw const DocumentFailure(DocumentProblem.corrupt);
-    }
-    final rendered = await _page(number).render(
-      width: width,
-      height: height,
-      fullWidth: width.toDouble(),
-      fullHeight: height.toDouble(),
-    );
-    if (rendered == null) {
-      throw const DocumentFailure(DocumentProblem.unavailable);
-    }
-    ui.Image? image;
-    try {
-      _ensure();
-      image = await rendered.createImage();
-      _ensure();
-      final result = image;
-      image = null;
-      return result;
-    } finally {
-      image?.dispose();
-      rendered.dispose();
-    }
-  });
+  Future<ui.Image> renderPage(int number, int width, int height) =>
+      _run(() async {
+        if (width < 1 ||
+            height < 1 ||
+            width > 4096 ||
+            width * height > 20000000) {
+          throw const DocumentFailure(DocumentProblem.corrupt);
+        }
+        final rendered = await _page(number).render(
+          width: width,
+          height: height,
+          fullWidth: width.toDouble(),
+          fullHeight: height.toDouble(),
+        );
+        if (rendered == null) {
+          throw const DocumentFailure(DocumentProblem.unavailable);
+        }
+        ui.Image? image;
+        try {
+          _ensure();
+          image = await rendered.createImage();
+          _ensure();
+          final result = image;
+          image = null;
+          return result;
+        } finally {
+          image?.dispose();
+          rendered.dispose();
+        }
+      });
 
   // Recover logical order only for unambiguous horizontal single-script
   // words. Preserve the engine order for mixed, marked or ambiguous tokens.
-  static final _rtlLetters = RegExp(r'^[\u0621-\u063a\u0641-\u064a\u066e-\u066f\u0671-\u06d3]+$');
+  static final _rtlLetters = RegExp(
+    r'^[\u0621-\u063a\u0641-\u064a\u066e-\u066f\u0671-\u06d3]+$',
+  );
   static final _ltrLettersAndDigits = RegExp(r'^[A-Za-z0-9]+$');
 
   static String _logicalWord(String word, List<ui.Rect> boxes) {
     final rtl = _rtlLetters.hasMatch(word);
     if ((!rtl && !_ltrLettersAndDigits.hasMatch(word)) ||
-        word.length < 2 || boxes.length != word.length ||
+        word.length < 2 ||
+        boxes.length != word.length ||
         boxes.any((box) => box.isEmpty)) {
       return word;
     }
     final indices = List<int>.generate(word.length, (index) => index)
       ..sort((a, b) => boxes[a].center.dx.compareTo(boxes[b].center.dx));
-    final horizontal = boxes[indices.last].center.dx - boxes[indices.first].center.dx;
+    final horizontal =
+        boxes[indices.last].center.dx - boxes[indices.first].center.dx;
     var minY = boxes.first.center.dy;
     var maxY = minY;
     for (final box in boxes) {
@@ -168,7 +224,9 @@ final class PdfiumDocument implements AuthorizedDocument, NativePageRenderer {
       final after = boxes[indices[i]];
       if (after.center.dx - before.center.dx < 0.01) return word;
     }
-    return String.fromCharCodes((rtl ? indices.reversed : indices).map((index) => word.codeUnitAt(index)));
+    return String.fromCharCodes(
+      (rtl ? indices.reversed : indices).map((index) => word.codeUnitAt(index)),
+    );
   }
 
   @override
@@ -177,7 +235,8 @@ final class PdfiumDocument implements AuthorizedDocument, NativePageRenderer {
     final raw = await page.loadText();
     _ensure();
     if (raw == null || raw.fullText.trim().isEmpty) return const <PageWord>[];
-    if (raw.fullText.length > 160000 || raw.charRects.length != raw.fullText.length) {
+    if (raw.fullText.length > 160000 ||
+        raw.charRects.length != raw.fullText.length) {
       throw const DocumentFailure(DocumentProblem.corrupt);
     }
     final words = <PageWord>[];
@@ -190,8 +249,10 @@ final class PdfiumDocument implements AuthorizedDocument, NativePageRenderer {
       final boxes = <ui.Rect>[];
       for (var index = match.start; index < match.end; index++) {
         final box = raw.charRects[index].toRect(page: page);
-        if (!box.left.isFinite || !box.top.isFinite ||
-            !box.right.isFinite || !box.bottom.isFinite) {
+        if (!box.left.isFinite ||
+            !box.top.isFinite ||
+            !box.right.isFinite ||
+            !box.bottom.isFinite) {
           throw const DocumentFailure(DocumentProblem.corrupt);
         }
         boxes.add(box);
@@ -205,7 +266,12 @@ final class PdfiumDocument implements AuthorizedDocument, NativePageRenderer {
       final top = (bounds.top / page.height).clamp(0.0, 1.0).toDouble();
       final bottom = (bounds.bottom / page.height).clamp(0.0, 1.0).toDouble();
       if (right <= left || bottom <= top) continue;
-      words.add(PageWord(text: _logicalWord(word, boxes), box: PageBox(left, top, right, bottom)));
+      words.add(
+        PageWord(
+          text: _logicalWord(word, boxes),
+          box: PageBox(left, top, right, bottom),
+        ),
+      );
     }
     _ensure();
     return List<PageWord>.unmodifiable(words);

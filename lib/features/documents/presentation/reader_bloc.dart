@@ -397,7 +397,23 @@ final class ReaderBloc extends Cubit<ReaderState> {
 
   /// Only visible page-list tiles request previews. A single queue avoids
   /// parallel full-size page downloads; disposed tiles are skipped.
-  Future<ui.Image?> preview(int page, bool Function() active) {
+  Future<ui.Image?> preview(int page, bool Function() active) =>
+      _preview(page, active, 112);
+
+  /// One native facing page shares the existing serialized preview queue.
+  /// It never changes the active page or saved reading position.
+  Future<ui.Image?> facingPage(int page, bool Function() active) {
+    final info = _info;
+    if (info == null ||
+        info.pdfBinding == null ||
+        facingPageNumber(_page, info.pages.length) != page) {
+      return Future<ui.Image?>.value();
+    }
+    final revision = _revision;
+    return _preview(page, () => revision == _revision && active(), 1200);
+  }
+
+  Future<ui.Image?> _preview(int page, bool Function() active, int width) {
     final operation = _previews.then<ui.Image?>((_) async {
       if (!_valid || !active() || page < 1 || page > _info!.pages.length) {
         return null;
@@ -408,7 +424,7 @@ final class ReaderBloc extends Cubit<ReaderState> {
         image = await readDocumentImage(
           _source!,
           _info!.pages[page - 1],
-          thumbnailWidth: 112,
+          thumbnailWidth: width,
         );
         if (!_valid || !active()) {
           image.dispose();
