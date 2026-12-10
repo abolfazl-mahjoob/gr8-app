@@ -21,7 +21,8 @@ abstract interface class NativePdfAuthority implements AuthorizedPdfBytes {
 
 /// Native renderer for the existing ReaderBloc. The authorized SDK must
 /// explicitly supply its authority; no production route activates it yet.
-final class PdfiumDocument implements AuthorizedDocument, NativePageRenderer, NativeRegionRenderer {
+final class PdfiumDocument
+    implements AuthorizedDocument, NativePageRenderer, NativeRegionRenderer {
   PdfiumDocument._(this._authority, this._reader, this._document, this.info);
 
   final NativePdfAuthority _authority;

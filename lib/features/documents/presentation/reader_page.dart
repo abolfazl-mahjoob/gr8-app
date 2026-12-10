@@ -148,6 +148,11 @@ class _ReaderSurfaceState extends State<_ReaderSurface> {
   ui.Image? _detailImage;
   NativeRenderRegion? _detailRegion;
   int _detailRevision = 0;
+  Timer? _detailTimer;
+  Size? _detailPageSize;
+  Size? _detailViewportSize;
+  double _detailDpr = 1;
+  bool _interacting = false;
 
   ReaderState get state => widget.state;
   ReaderBloc get bloc => widget.bloc;
@@ -155,6 +160,7 @@ class _ReaderSurfaceState extends State<_ReaderSurface> {
   @override
   void initState() {
     super.initState();
+    _transform.addListener(_scheduleDetail);
     _scheduleHide();
   }
 
@@ -191,15 +197,30 @@ class _ReaderSurfaceState extends State<_ReaderSurface> {
     _hideTimer?.cancel();
     _clearDetail();
     bloc.cancelSearch();
+    _transform.removeListener(_scheduleDetail);
     _transform.dispose();
     super.dispose();
   }
 
   void _clearDetail() {
+    _detailTimer?.cancel();
+    _detailPageSize = null;
+    _detailViewportSize = null;
     ++_detailRevision;
     _detailImage?.dispose();
     _detailImage = null;
     _detailRegion = null;
+  }
+
+  void _scheduleDetail() {
+    _detailTimer?.cancel();
+    ++_detailRevision;
+    final page = _detailPageSize;
+    final viewport = _detailViewportSize;
+    if (_interacting || page == null || viewport == null) return;
+    _detailTimer = Timer(const Duration(milliseconds: 150), () {
+      unawaited(_renderViewport(page, viewport, _detailDpr));
+    });
   }
 
   Future<void> _renderViewport(Size page, Size viewport, double dpr) async {
@@ -804,19 +825,18 @@ class _ReaderSurfaceState extends State<_ReaderSurface> {
           minScale: 1,
           maxScale: 5,
           onInteractionStart: (_) {
+            _interacting = true;
             if (_detailImage != null || state.info?.pdfBinding != null) {
               setState(_clearDetail);
             }
           },
           onInteractionEnd: (details) {
+            _interacting = false;
             if (state.info?.pdfBinding != null && _tool == _Tool.read) {
-              unawaited(
-                _renderViewport(
-                  size,
-                  constraints.biggest,
-                  MediaQuery.devicePixelRatioOf(context),
-                ),
-              );
+              _detailPageSize = size;
+              _detailViewportSize = constraints.biggest;
+              _detailDpr = MediaQuery.devicePixelRatioOf(context);
+              _scheduleDetail();
             }
             if (_tool != _Tool.read ||
                 _transform.value.getMaxScaleOnAxis() > 1.05) {
