@@ -41,13 +41,11 @@ ThemeData buildAppTheme([Brightness brightness = Brightness.light]) {
     );
   }
 
-  return ThemeData(
+  final theme = ThemeData(
     useMaterial3: true,
     pageTransitionsTheme: Gr8Motion.pageTransitions,
     fontFamily: BrandAssets.enabled ? BrandAssets.bodyFamily : null,
-    fontFamilyFallback: BrandAssets.enabled
-        ? const [BrandAssets.numberFamily]
-        : null,
+    fontFamilyFallback: BrandAssets.enabled ? BrandAssets.bodyFallback : null,
     colorScheme: scheme,
     scaffoldBackgroundColor: dark ? BrandColors.ink : BrandColors.background,
     materialTapTargetSize: MaterialTapTargetSize.padded,
@@ -136,4 +134,17 @@ ThemeData buildAppTheme([Brightness brightness = Brightness.light]) {
       ),
     ),
   );
+  return BrandAssets.enabled ? applyBrandTypography(theme) : theme;
 }
+
+/// Apply the same families to every Material text slot, including controls.
+ThemeData applyBrandTypography(ThemeData theme) => theme.copyWith(
+  textTheme: theme.textTheme.apply(
+    fontFamily: BrandAssets.bodyFamily,
+    fontFamilyFallback: BrandAssets.bodyFallback,
+  ),
+  primaryTextTheme: theme.primaryTextTheme.apply(
+    fontFamily: BrandAssets.bodyFamily,
+    fontFamilyFallback: BrandAssets.bodyFallback,
+  ),
+);

@@ -21,7 +21,7 @@ DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
-MinVersion=10.0
+MinVersion=10.0.19041
 OutputDir={#OutputDir}
 OutputBaseFilename=GR8 Installer
 SetupIconFile=..\runner\resources\app_icon.ico
@@ -34,12 +34,6 @@ RestartApplications=no
 
 [Tasks]
 Name: "desktopicon"; Description: "Create a desktop shortcut"; Flags: unchecked
-
-[InstallDelete]
-; Clean up only the exact old executable/shortcuts when upgrading.
-Type: files; Name: "{app}\gr8_app.exe"
-Type: files; Name: "{userprograms}\GR8.lnk"
-Type: files; Name: "{userdesktop}\GR8.lnk"
 
 [Files]
 Source: "{#ReleaseDir}\gr8_app.exe"; DestDir: "{app}"; DestName: "GR8 Academy.exe"; Flags: ignoreversion

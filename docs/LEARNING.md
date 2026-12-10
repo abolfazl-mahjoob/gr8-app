@@ -31,3 +31,13 @@ production endpoint.
 New screens extend the approved P07 workspace design; final visual approval,
 real service integration, actual journal composition/logout integration and installed
 device acceptance remain open. No server, schema or staging changes.
+
+## Lesson workspace support
+
+The owner-approved workspace includes the completion card, previous/course
+path/next navigation, and lesson note form below the content. The existing
+sidebar and reader/player ownership are unchanged. Completion displays only
+authorized server progress; completion submission and lesson-note editing
+remain disabled until the approved mutation adapter exists. Do not copy the
+local demo learning adapter into the shipped client. Note timestamps reflect
+observed playback positions, not invented data.

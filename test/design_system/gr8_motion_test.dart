@@ -27,10 +27,11 @@ void main() {
     tester,
   ) async {
     const child = SizedBox(key: Key('target'), width: 80, height: 80);
-    await tester.pumpWidget(
-      _host(const Gr8SectionEntrance(child: child)),
+    await tester.pumpWidget(_host(const Gr8SectionEntrance(child: child)));
+    final scale = find.descendant(
+      of: find.byType(Gr8SectionEntrance),
+      matching: find.byType(ScaleTransition),
     );
-    final scale = find.byType(ScaleTransition);
     expect(scale, findsOneWidget);
     expect(tester.widget<ScaleTransition>(scale).scale.value, .98);
     await tester.pumpAndSettle();
@@ -65,10 +66,7 @@ void main() {
     await tester.pumpWidget(
       _host(
         Center(
-          child: GameCard(
-            onTap: () => taps++,
-            child: const Text('course'),
-          ),
+          child: GameCard(onTap: () => taps++, child: const Text('course')),
         ),
       ),
     );
@@ -116,9 +114,15 @@ void main() {
     await tester.pumpAndSettle();
     router.push<void>('/library-course');
     await tester.pump();
-    expect(find.byType(CupertinoPageTransition), findsWidgets);
+    await tester.pump(const Duration(milliseconds: 80));
+    final detail = find.text('detail');
+    expect(detail, findsOneWidget);
+    final detailRoute = ModalRoute.of(tester.element(detail))!;
+    expect(detailRoute.animation!.value, inExclusiveRange(0, 1));
+    final moving = tester.getTopLeft(detail);
     await tester.pumpAndSettle();
-    expect(find.text('detail'), findsOneWidget);
+    expect(find.byType(CupertinoPageTransition), findsWidgets);
+    expect((moving.dx - tester.getTopLeft(detail).dx).abs(), greaterThan(1));
     router.pop();
     await tester.pumpAndSettle();
     expect(find.text('home'), findsOneWidget);

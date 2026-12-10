@@ -138,9 +138,21 @@ final class IdentityBloc extends Bloc<IdentityEvent, IdentityState> {
           );
         case IdentityResumed():
           if (state.stage != IdentityStage.signedIn) return;
-          emit(const IdentityState(IdentityStage.loading));
-          await repository.validate();
-          emit(const IdentityState(IdentityStage.signedIn));
+          // A successful foreground check must not replace the current route.
+          // Failed checks still lock or sign out the session.
+          try {
+            await repository.validate();
+          } on IdentityFailure {
+            rethrow;
+          } catch (_) {
+            emit(
+              const IdentityState(
+                IdentityStage.locked,
+                error: IdentityError.unavailable,
+              ),
+            );
+            return;
+          }
         case ChallengeRequested():
           if (state.stage != IdentityStage.signedOut) return;
           emit(const IdentityState(IdentityStage.signedOut, busy: true));
@@ -269,7 +281,7 @@ final class IdentityBloc extends Bloc<IdentityEvent, IdentityState> {
       } else if (repository.identity != null) {
         emit(
           IdentityState(
-            stage == IdentityStage.signedIn
+            stage == IdentityStage.signedIn && event is! IdentityResumed
                 ? IdentityStage.signedIn
                 : IdentityStage.locked,
             error: failure.kind,

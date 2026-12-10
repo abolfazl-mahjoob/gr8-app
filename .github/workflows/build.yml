@@ -118,7 +118,7 @@ jobs:
         if: matrix.target == 'windows'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: GR8 Installer
+          name: GR8-Windows-Installer
           path: 'dist/GR8 Installer.exe'
           if-no-files-found: error
           retention-days: 7

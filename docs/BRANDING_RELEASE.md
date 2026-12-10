@@ -41,9 +41,8 @@ SmartScreen reputation, installed physical-device checks, actual API/media
 acceptance, and final visual/typographic acceptance remain release gates.
 No backend deployment or schema migration is performed here.
 
-The installed executable and both shortcut names are GR8 Academy, while the
-internal Flutter/CMake build target stays gr8_app for tooling compatibility.
-The installer remaps the executable, verifies its exact installed payload
-hash, removes only old GR8 executable/shortcut names, and preserves AppId
-and the existing per-user install location. Physical upgrade acceptance
-remains separate from the clean-runner smoke test.
+The production installer keeps the original AppId and installation directory.
+The installed program is `GR8 Academy.exe`; Windows 10 version 2004 or newer
+is required by the native capture policy. Fresh install/uninstall is covered
+by the CI smoke test; upgrade from an existing older installer still needs
+interactive acceptance. No demo assets or private font files are imported.

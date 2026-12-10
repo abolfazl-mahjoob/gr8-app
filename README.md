@@ -35,7 +35,7 @@ Native targets are generated from the pinned Flutter SDK and committed. Owner-su
 ## Windows installer
 
 The Native build workflow produces `GR8 Installer.exe` for every Windows build.
-Download the `GR8 Installer` artifact and extract/send the EXE, not its
+Download the `GR8-Windows-Installer` artifact and extract/send the EXE, not its
 GitHub transport archive. For a local Windows build (Visual Studio C++ tools
 and Inno Setup 6 installed):
 
@@ -50,7 +50,7 @@ installer checks, private font staging and remaining release gates.
 
 ## Project status
 
-P01–P09 development handoffs are merged. P10 learner activity and settings is in progress. See the [roadmap](docs/ROADMAP.md) and [reader handoff](docs/READER.md). Live API and document/annotation SDK integration, installed-device acceptance and licensed release packaging remain required; platform targets are not a claim of released or certified binaries.
+P01–P06 and P08–P10 development handoffs are merged. P07 reader development is merged with PDFium migration pending. P11–P12 installed-device and release acceptance remain open. See the [roadmap](docs/ROADMAP.md) and [reader handoff](docs/READER.md). Live API and document/annotation SDK integration, installed-device acceptance and licensed release packaging remain required; platform targets are not a claim of released or certified binaries.
 
 ## Security
 
