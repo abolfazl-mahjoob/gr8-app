@@ -39,12 +39,8 @@ void main() {
       ),
     );
     expect(find.text('00:23'), findsOneWidget);
-    expect(
-      tester.widget<OutlinedButton>(
-        find.widgetWithText(OutlinedButton, 'درس قبلی'),
-      ).onPressed,
-      isNull,
-    );
+    final previous = find.widgetWithText(OutlinedButton, 'درس قبلی');
+    expect(tester.widget<OutlinedButton>(previous).onPressed, isNull);
     await tester.tap(find.text('مسیر یادگیری'));
     await tester.tap(find.text('بعدی'));
     expect(paths, 1);
@@ -58,11 +54,20 @@ void main() {
     await tester.ensureVisible(title);
     await tester.enterText(title, 'عنوان نمونه');
     await tester.ensureVisible(body);
+    final save = find.byKey(const Key('lesson-note-save'));
+    expect(tester.widget<FilledButton>(save).onPressed, isNull);
     await tester.enterText(body, 'متن نمونه');
-    await tester.ensureVisible(find.byKey(const Key('lesson-note-save')));
-    await tester.tap(find.byKey(const Key('lesson-note-save')));
+    // Apply the onChanged rebuild before testing or tapping the enabled CTA.
     await tester.pumpAndSettle();
-    final note = access.notes[fixture.video]!.single;
+    expect(tester.widget<FilledButton>(save).onPressed, isNotNull);
+    await tester.ensureVisible(save);
+    await tester.pumpAndSettle();
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(find.text('یادداشت نمونه در همین اجرا ذخیره شد.'), findsOneWidget);
+    final notes = access.notes[fixture.video];
+    expect(notes, hasLength(1));
+    final note = notes!.single;
     expect(note.text, 'متن نمونه');
     expect(note.position, const Duration(seconds: 23));
     expect(access.notes.containsKey(fixture.assessment), isFalse);
