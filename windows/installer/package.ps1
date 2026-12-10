@@ -7,7 +7,7 @@ Set-StrictMode -Version Latest
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $release = (Resolve-Path (Join-Path $root 'build\windows\x64\runner\Release')).Path
 $dist = Join-Path $root 'dist'
-$setup = Join-Path $dist 'GR8-Setup.exe'
+$setup = Join-Path $dist 'GR8 Installer.exe'
 $logo = 'data\flutter_assets\assets\brand-source\logo.png'
 $icon = 'data\flutter_assets\assets\brand-source\app-icon.png'
 foreach ($file in @('gr8_app.exe', 'flutter_windows.dll', $logo, $icon)) {
@@ -61,20 +61,22 @@ if ($SmokeTest) {
         foreach ($file in Get-ChildItem -LiteralPath $release -Recurse -File) {
             if ($file.Extension -eq '.pdb') { continue }
             $relative = [System.IO.Path]::GetRelativePath($release, $file.FullName)
-            $installed = Join-Path $install $relative
+            $installedName = if ($relative -eq 'gr8_app.exe') { 'GR8 Academy.exe' } else { $relative }
+            $installed = Join-Path $install $installedName
             if (-not (Test-Path $installed -PathType Leaf)) { throw "Missing installed file: $relative" }
             if ((Get-FileHash $file.FullName).Hash -ne (Get-FileHash $installed).Hash) {
                 throw "Installed file differs: $relative"
             }
         }
-        $linkPath = Join-Path ([Environment]::GetFolderPath('Programs')) 'GR8.lnk'
+        $linkPath = Join-Path ([Environment]::GetFolderPath('Programs')) 'GR8 Academy.lnk'
         if (-not (Test-Path $linkPath)) { throw 'GR8 Start menu shortcut missing' }
         $shell = New-Object -ComObject WScript.Shell
         $link = $shell.CreateShortcut($linkPath)
-        $installedExe = Join-Path $install 'gr8_app.exe'
+        $installedExe = Join-Path $install 'GR8 Academy.exe'
         if ($link.TargetPath -ne $installedExe -or -not $link.IconLocation.StartsWith($installedExe)) {
             throw 'Unexpected GR8 shortcut target or icon'
         }
+        if (Test-Path (Join-Path $install 'gr8_app.exe')) { throw 'Legacy executable was included' }
         $process = Start-Process -FilePath $installedExe -WorkingDirectory $install -PassThru
         Start-Sleep -Seconds 5
         $process.Refresh()
@@ -91,7 +93,8 @@ if ($SmokeTest) {
             if ($result.ExitCode -ne 0) { throw "Uninstaller exit code: $($result.ExitCode)" }
         }
     }
-    if (Test-Path (Join-Path $install 'gr8_app.exe')) { throw 'Uninstall left the executable installed' }
+    if (Test-Path (Join-Path $install 'GR8 Academy.exe')) { throw 'Uninstall left the executable installed' }
+    if (Test-Path $linkPath) { throw 'Uninstall left the Start menu shortcut' }
     if (Test-Path $uninstallKey) { throw 'Uninstall registration remains' }
     Write-Host 'Uninstall verified.'
 }

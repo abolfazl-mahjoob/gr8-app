@@ -11,21 +11,21 @@
 
 [Setup]
 AppId={{8E66BD25-24AA-45FA-A699-435FBC7BB175}
-AppName=GR8
+AppName=GR8 Academy
 AppVersion={#AppVersion}
 AppPublisher=GR8 Academy
 AppPublisherURL=https://gr8.academy
 DefaultDirName={localappdata}\Programs\GR8
-DefaultGroupName=GR8
+DefaultGroupName=GR8 Academy
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
-MinVersion=10.0
+MinVersion=10.0.19041
 OutputDir={#OutputDir}
-OutputBaseFilename=GR8-Setup
+OutputBaseFilename=GR8 Installer
 SetupIconFile=..\runner\resources\app_icon.ico
-UninstallDisplayIcon={app}\gr8_app.exe
+UninstallDisplayIcon={app}\GR8 Academy.exe
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
@@ -36,11 +36,12 @@ RestartApplications=no
 Name: "desktopicon"; Description: "Create a desktop shortcut"; Flags: unchecked
 
 [Files]
-Source: "{#ReleaseDir}\*"; DestDir: "{app}"; Excludes: "*.pdb"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#ReleaseDir}\gr8_app.exe"; DestDir: "{app}"; DestName: "GR8 Academy.exe"; Flags: ignoreversion
+Source: "{#ReleaseDir}\*"; DestDir: "{app}"; Excludes: "*.pdb,gr8_app.exe"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{userprograms}\GR8"; Filename: "{app}\gr8_app.exe"; WorkingDir: "{app}"; IconFilename: "{app}\gr8_app.exe"
-Name: "{userdesktop}\GR8"; Filename: "{app}\gr8_app.exe"; WorkingDir: "{app}"; IconFilename: "{app}\gr8_app.exe"; Tasks: desktopicon
+Name: "{userprograms}\GR8 Academy"; Filename: "{app}\GR8 Academy.exe"; WorkingDir: "{app}"; IconFilename: "{app}\GR8 Academy.exe"
+Name: "{userdesktop}\GR8 Academy"; Filename: "{app}\GR8 Academy.exe"; WorkingDir: "{app}"; IconFilename: "{app}\GR8 Academy.exe"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\gr8_app.exe"; Description: "Open GR8"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\GR8 Academy.exe"; Description: "Open GR8 Academy"; Flags: nowait postinstall skipifsilent

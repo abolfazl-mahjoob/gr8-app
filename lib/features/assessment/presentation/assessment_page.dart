@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/security/learner_lifecycle.dart';
 import '../../../design_system/components/gr8_icon.dart';
 import '../../learning/domain/learning.dart';
 import '../domain/assessment.dart';
@@ -48,9 +49,7 @@ class _AssessmentPageState extends State<AssessmentPage>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.hidden ||
-        state == AppLifecycleState.paused ||
-        state == AppLifecycleState.detached) {
+    if (shouldEndLearnerSession(state)) {
       unawaited(_bloc.block(LearningProblem.unavailable));
     }
   }

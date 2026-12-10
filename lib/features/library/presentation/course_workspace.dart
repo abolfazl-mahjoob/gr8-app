@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/router/learner_destinations.dart';
+import '../../../core/security/learner_lifecycle.dart';
 import '../../../design_system/components/gr8_brand_mark.dart';
 import '../../../design_system/components/gr8_icon.dart';
 import '../../../design_system/theme/brand_theme_control.dart';
@@ -24,6 +25,7 @@ import '../../player/presentation/player_page.dart';
 import '../domain/library.dart';
 import '../domain/library_validation.dart';
 import 'library_bloc.dart';
+import 'lesson_support.dart';
 
 Gr8Glyph lessonGlyph(LessonKind kind) => switch (kind) {
   LessonKind.video => Gr8Glyph.play,
@@ -176,6 +178,7 @@ class _WorkspaceState extends State<_Workspace> with WidgetsBindingObserver {
   LibraryLesson? _selected;
   bool _focus = false;
   final _collapsed = <String>{};
+  final _position = ValueNotifier<Duration?>(null);
 
   List<LibraryLesson> get _lessons => [
     for (final section in widget.data.sections) ...section.lessons,
@@ -221,9 +224,7 @@ class _WorkspaceState extends State<_Workspace> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.hidden ||
-        state == AppLifecycleState.paused ||
-        state == AppLifecycleState.detached) {
+    if (shouldEndLearnerSession(state)) {
       unawaited(_learning?.block(LearningProblem.unavailable));
     }
   }
@@ -233,6 +234,7 @@ class _WorkspaceState extends State<_Workspace> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     unawaited(_learningStates?.cancel());
     unawaited(_learning?.close());
+    _position.dispose();
     super.dispose();
   }
 
@@ -252,6 +254,7 @@ class _WorkspaceState extends State<_Workspace> with WidgetsBindingObserver {
     if (_selected?.ref == lesson.ref) return;
     _learning?.reopenLesson(lesson.ref);
     _sync();
+    _position.value = null;
     setState(() {
       _selected = lesson;
       _focus = false;
@@ -431,7 +434,7 @@ class _WorkspaceState extends State<_Workspace> with WidgetsBindingObserver {
                           ? _welcome()
                           : KeyedSubtree(
                               key: ValueKey(selected.ref),
-                              child: _content(selected),
+                              child: _lessonBody(selected),
                             ),
                     ),
                   ],
@@ -447,13 +450,6 @@ class _WorkspaceState extends State<_Workspace> with WidgetsBindingObserver {
                     ),
                     child: Row(
                       children: [
-                        IconButton(
-                          tooltip: 'درس قبل',
-                          onPressed: _adjacent(-1) == null
-                              ? null
-                              : () => _select(_adjacent(-1)!),
-                          icon: const Gr8Icon(Gr8Glyph.chevronRight),
-                        ),
                         Expanded(
                           child: TextButton.icon(
                             onPressed: _sheet,
@@ -475,19 +471,63 @@ class _WorkspaceState extends State<_Workspace> with WidgetsBindingObserver {
                             ),
                             icon: const Gr8Icon(Gr8Glyph.download),
                           ),
-                        IconButton(
-                          tooltip: 'درس بعد',
-                          onPressed: _adjacent(1) == null
-                              ? null
-                              : () => _select(_adjacent(1)!),
-                          icon: const Gr8Icon(Gr8Glyph.chevronLeft),
-                        ),
                       ],
                     ),
                   ),
                 ),
             ],
           ),
+        ),
+      );
+    },
+  );
+
+  Widget _lessonBody(LibraryLesson lesson) => LayoutBuilder(
+    builder: (context, viewport) {
+      final previous = _adjacent(-1);
+      final next = _adjacent(1);
+      void selectPrevious() {
+        if (previous != null) _select(previous);
+      }
+
+      void selectNext() {
+        if (next != null) _select(next);
+      }
+
+      final height = viewport.maxHeight;
+      final contentHeight = !_focus && height > 400 ? height - 56 : height;
+      return SingleChildScrollView(
+        primary: false,
+        key: const Key('lesson-body-scroll'),
+        physics: _focus ? const NeverScrollableScrollPhysics() : null,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(height: contentHeight, child: _content(lesson)),
+            Offstage(
+              offstage: _focus,
+              child: ExcludeFocus(
+                excluding: _focus,
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: LessonSupport(
+                    lesson: lesson,
+                    learning: _learning,
+                    position: _position,
+                    onPrevious: previous == null ? null : selectPrevious,
+                    onNext: next == null ? null : selectNext,
+                    onPath: () {
+                      _sync();
+                      context.push<void>(
+                        '/library-path',
+                        extra: widget.data.course.ref,
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       );
     },
@@ -576,7 +616,14 @@ class _WorkspaceState extends State<_Workspace> with WidgetsBindingObserver {
           access: access,
           lesson: lesson.ref,
           kind: lesson.kind,
-          onPosition: (position) => _learning?.observe(lesson.ref, position),
+          onPosition: (position) {
+            _learning?.observe(lesson.ref, position);
+            if (mounted &&
+                _selected?.ref == lesson.ref &&
+                _position.value?.inSeconds != position.inSeconds) {
+              _position.value = Duration(seconds: position.inSeconds);
+            }
+          },
           driver: audio ? MediaKitEngine.createAudio : MediaKitEngine.create,
         ),
       );

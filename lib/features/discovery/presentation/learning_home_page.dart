@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/router/learner_destinations.dart';
+import '../../../core/security/learner_lifecycle.dart';
 import '../../../design_system/components/gr8_icon.dart';
 import '../../../design_system/layouts/gr8_workspace.dart';
 import '../../../design_system/tokens/brand_assets.dart';
@@ -62,9 +63,7 @@ class _LearningHomePageState extends State<LearningHomePage>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.hidden ||
-        state == AppLifecycleState.paused ||
-        state == AppLifecycleState.detached) {
+    if (shouldEndLearnerSession(state)) {
       _activity?.block(ActivityProblem.unavailable);
     }
   }
@@ -411,7 +410,7 @@ class _Hero extends StatelessWidget {
                                 vertical: 8,
                               ),
                               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                              textStyle: const TextStyle(
+                              textStyle: theme.textTheme.labelLarge?.copyWith(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -435,7 +434,9 @@ class _Hero extends StatelessWidget {
                                 vertical: 7,
                               ),
                               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                              textStyle: const TextStyle(fontSize: 12),
+                              textStyle: theme.textTheme.labelLarge?.copyWith(
+                                fontSize: 12,
+                              ),
                             ),
                             onPressed: () => context.go('/paths'),
                             child: const Row(
@@ -587,7 +588,7 @@ class _Heading extends StatelessWidget {
             minimumSize: Size.zero,
             padding: const EdgeInsets.symmetric(vertical: 5),
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            textStyle: const TextStyle(
+            textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
               fontSize: 11,
               fontWeight: FontWeight.w700,
             ),

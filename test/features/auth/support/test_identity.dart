@@ -28,6 +28,8 @@ final class TestGateway implements IdentityGateway {
   int refreshes = 0;
   bool failRefresh = false;
   bool denyCurrent = false;
+  int currentChecks = 0;
+  Completer<void>? currentBarrier;
   bool failRevoke = false;
   bool wrongPrincipal = false;
   RevocationMode? revoked;
@@ -86,6 +88,8 @@ final class TestGateway implements IdentityGateway {
 
   @override
   Future<SessionIdentity> current(String accessToken) async {
+    currentChecks++;
+    await currentBarrier?.future;
     if (denyCurrent) throw const IdentityFailure(IdentityError.denied);
     if (wrongPrincipal) {
       return SessionIdentity(
