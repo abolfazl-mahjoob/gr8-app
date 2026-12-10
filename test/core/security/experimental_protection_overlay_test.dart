@@ -46,15 +46,20 @@ void main() {
       if (decoded[index] != -1) expect(decoded[index], bit);
       decoded[index] = bit;
     }
-    final bits = marker.split('').map(
-      (digit) => int.parse(digit, radix: 16).toRadixString(2).padLeft(4, '0'),
-    );
+    final bits = marker
+        .split('')
+        .map(
+          (digit) =>
+              int.parse(digit, radix: 16).toRadixString(2).padLeft(4, '0'),
+        );
     expect(decoded.join(), bits.join());
     expect(differences, greaterThan(0));
     expect(() => InvisibleForensicTile('invalid'), throwsArgumentError);
   });
 
-  testWidgets('layers can be mounted and removed independently', (tester) async {
+  testWidgets('layers can be mounted and removed independently', (
+    tester,
+  ) async {
     Future<void> mount(bool optical, String? token) => tester.pumpWidget(
       Directionality(
         textDirection: TextDirection.ltr,
