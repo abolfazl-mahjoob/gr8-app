@@ -36,3 +36,15 @@ P01 accepted and closed (2026-12-07), at source, development-build and contract-
 ### P11 motion stabilization candidate
 
 The shared GoRouter motion policy and artwork-only Hero transition are tracked in [Motion](MOTION.md). Preserve Main native capture/lifecycle and typography changes. CI must verify reduced motion, route transitions and media immediacy; physical gestures, frame pacing and upgrade acceptance remain open. No demo sources, API or server changes.
+
+## Future work — native distribution and release packaging (P12)
+
+**Deferred (2026-12-10).** Continue higher-priority product, media protection, reader and platform UX work on the existing roadmap. Resume this packaging work only when prioritized again; development/test builds remain available through the existing pipeline. This deferral does not waive release acceptance or prevent real-device engineering tests.
+
+- Windows: stabilize `GR8 Installer.exe` / `GR8 Academy.exe`, signed installer, install/uninstall and upgrade verification.
+- Android: optimized release APK and AAB, release signing and store readiness; Android TV/Google TV: verify compatibility and APK installation on real hardware.
+- iOS: repair device IPA packaging (the `lipo` architecture verification step), authorized signing/provisioning and TestFlight/App Store or approved distribution paths. Simulator builds are not device installers.
+- macOS: standard distribution package (proposed DMG), signing and notarization where required; Linux: portable distribution (proposed AppImage). Validate each proposed format before adoption.
+- Shared release work: consistent names/icons/versioning, separate demo and production artifacts, reduce package size, one affected-scope build pipeline, trusted signing outside public CI, immutable verified release artifacts and secure install/update/regression checks. Review target store rules and distribution rights before publication.
+
+No signing credentials, developer accounts, certificate purchase, store publication, new build formats or release automation are authorized by this entry. See [branding and packaging](BRANDING_RELEASE.md) for existing behavior. P12 remains open.
