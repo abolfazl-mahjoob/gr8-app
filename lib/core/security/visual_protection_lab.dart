@@ -82,9 +82,10 @@ class LabOpticalTile extends StaticProtectionTexture {
       LabPattern.horizontal => b.isEven,
       LabPattern.vertical => a.isEven,
       LabPattern.checker => (a + b).isEven,
-      LabPattern.multi => x < 48
-          ? (y < 48 ? a.isEven : (b ~/ 2).isEven)
-          : (y < 48 ? b.isEven : (a ~/ 2).isEven),
+      LabPattern.multi =>
+        x < 48
+            ? (y < 48 ? a.isEven : (b ~/ 2).isEven)
+            : (y < 48 ? b.isEven : (a ~/ 2).isEven),
     };
     return light ? 2 : 1;
   }

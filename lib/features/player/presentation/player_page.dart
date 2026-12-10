@@ -159,9 +159,7 @@ class PlayerExperience extends StatefulWidget {
 }
 
 class _PlayerExperienceState extends State<PlayerExperience> {
-  static const _labEnabled = bool.fromEnvironment(
-    'GR8_VISUAL_PROTECTION_DEMO',
-  );
+  static const _labEnabled = bool.fromEnvironment('GR8_VISUAL_PROTECTION_DEMO');
   final _lab = VisualProtectionLabController();
   bool _focusMode = false;
   bool _controls = true;
