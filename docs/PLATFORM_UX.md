@@ -28,7 +28,8 @@ capture gate, expiry, authorization, route ownership and SDK boundaries remain.
 
 Source: format/analyze, existing RTL/responsive/route/lifecycle/authorization
 tests, lazy 500-card construction regression and native-frame identity tests,
-existing encrypted media and PDFium proof where affected. No native dependency,
+clock-isolation regression using the existing live fixture, remote-select
+activation, existing encrypted media and PDFium proof where affected. No native dependency,
 SDK/schema, database or deployment changes. Respect affected build planner.
 
 Installed measurements (not yet executed): profile mode, low-tier Android

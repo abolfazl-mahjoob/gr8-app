@@ -366,71 +366,71 @@ class _DiscoveryScreenState extends State<_DiscoveryScreen> {
         DiscoveryError.invalidResponse => 'پاسخ کاتالوگ قابل استفاده نیست.',
       };
 
-      class _Results extends StatelessWidget {
-        const _Results();
+class _Results extends StatelessWidget {
+  const _Results();
 
-        @override
-        Widget build(
-          BuildContext context,
-        ) => BlocBuilder<DiscoveryBloc, DiscoveryState>(
-          builder: (context, state) {
-            final bloc = context.read<DiscoveryBloc>();
-            switch (state.stage) {
-              case DiscoveryStage.prompt:
-                return const SliverToBoxAdapter(
-                  child: _DiscoveryStatus(
-                    glyph: Gr8Glyph.search,
-                    title: 'از یک موضوع شروع کن',
-                    description: 'موضوع مورد علاقه‌ات را وارد کن.',
-                  ),
-                );
-              case DiscoveryStage.loading:
-                return const SliverToBoxAdapter(
-                  child: Center(
-                    child: Padding(
-                      padding: EdgeInsets.all(28),
-                      child: CircularProgressIndicator(),
-                    ),
-                  ),
-                );
-              case DiscoveryStage.failed:
-                return SliverToBoxAdapter(
-                  child: _DiscoveryStatus(
-                    glyph: Gr8Glyph.circleAlert,
-                    title: _error(state.error!),
-                    description: 'دوباره تلاش کن.',
-                    action: OutlinedButton(
-                      key: const Key('discovery-retry'),
-                      onPressed: () => bloc.load(state.query),
-                      child: const Text('تلاش دوباره'),
-                    ),
-                  ),
-                );
-              case DiscoveryStage.ready:
-                if (state.entries.isEmpty) {
-                  return const SliverToBoxAdapter(
-                    child: _DiscoveryStatus(
-                      glyph: Gr8Glyph.search,
-                      title: 'نتیجه‌ای پیدا نشد',
-                      description: 'موضوع یا فیلترهای دیگری را امتحان کن.',
-                    ),
-                  );
-                }
-                return SliverMainAxisGroup(
-                  slivers: [
-                    if (state.query.mode == DiscoveryMode.paths)
-                      SliverToBoxAdapter(child: _PathResults(entries: state.entries))
-                    else
-                      Gr8LazyRows(
-                        itemCount: state.entries.length,
-                        twoColumnsAt: 700,
-                        itemBuilder: (context, index) =>
-                            _EntryCard(entry: state.entries[index]),
-                      ),
-                    SliverToBoxAdapter(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
+  @override
+  Widget build(
+    BuildContext context,
+  ) => BlocBuilder<DiscoveryBloc, DiscoveryState>(
+    builder: (context, state) {
+      final bloc = context.read<DiscoveryBloc>();
+      switch (state.stage) {
+        case DiscoveryStage.prompt:
+          return const SliverToBoxAdapter(
+            child: _DiscoveryStatus(
+              glyph: Gr8Glyph.search,
+              title: 'از یک موضوع شروع کن',
+              description: 'موضوع مورد علاقه‌ات را وارد کن.',
+            ),
+          );
+        case DiscoveryStage.loading:
+          return const SliverToBoxAdapter(
+            child: Center(
+              child: Padding(
+                padding: EdgeInsets.all(28),
+                child: CircularProgressIndicator(),
+              ),
+            ),
+          );
+        case DiscoveryStage.failed:
+          return SliverToBoxAdapter(
+            child: _DiscoveryStatus(
+              glyph: Gr8Glyph.circleAlert,
+              title: _error(state.error!),
+              description: 'دوباره تلاش کن.',
+              action: OutlinedButton(
+                key: const Key('discovery-retry'),
+                onPressed: () => bloc.load(state.query),
+                child: const Text('تلاش دوباره'),
+              ),
+            ),
+          );
+        case DiscoveryStage.ready:
+          if (state.entries.isEmpty) {
+            return const SliverToBoxAdapter(
+              child: _DiscoveryStatus(
+                glyph: Gr8Glyph.search,
+                title: 'نتیجه‌ای پیدا نشد',
+                description: 'موضوع یا فیلترهای دیگری را امتحان کن.',
+              ),
+            );
+          }
+          return SliverMainAxisGroup(
+            slivers: [
+              if (state.query.mode == DiscoveryMode.paths)
+                SliverToBoxAdapter(child: _PathResults(entries: state.entries))
+              else
+                Gr8LazyRows(
+                  itemCount: state.entries.length,
+                  twoColumnsAt: 700,
+                  itemBuilder: (context, index) =>
+                      _EntryCard(entry: state.entries[index]),
+                ),
+              SliverToBoxAdapter(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
                     if (state.pageError case final error?) ...[
                       const SizedBox(height: 10),
                       Text(_error(error)),
@@ -444,7 +444,9 @@ class _DiscoveryScreenState extends State<_DiscoveryScreen> {
                           key: const Key('discovery-next'),
                           onPressed: bloc.next,
                           child: Text(
-                            state.pageError == null ? 'مشاهده بیشتر' : 'تلاش دوباره',
+                            state.pageError == null
+                                ? 'مشاهده بیشتر'
+                                : 'تلاش دوباره',
                           ),
                         ),
                     ],

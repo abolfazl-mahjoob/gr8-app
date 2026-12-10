@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:gr8_app/design_system/components/gr8_icon.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gr8_app/design_system/components/gr8_icon.dart';
 import 'package:gr8_app/design_system/layouts/gr8_lazy_rows.dart';
 import 'package:gr8_app/design_system/layouts/gr8_workspace.dart';
 import 'package:gr8_app/features/player/domain/video_playback.dart';
@@ -43,6 +43,8 @@ void main() {
     tester,
   ) async {
     var opened = 0;
+    await tester.binding.setSurfaceSize(const Size(1440, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
       MaterialApp(
         home: Gr8Workspace(

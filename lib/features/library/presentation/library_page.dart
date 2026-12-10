@@ -280,64 +280,67 @@ class _LibraryScreenState extends State<_LibraryScreen> {
           }
         }
 
-        class _LibraryResults extends StatelessWidget {
-          const _LibraryResults();
+class _LibraryResults extends StatelessWidget {
+  const _LibraryResults();
 
-          @override
-          Widget build(BuildContext context) =>
-              BlocBuilder<LibraryListBloc, LibraryListState>(
-                builder: (context, state) {
-                  final bloc = context.read<LibraryListBloc>();
-                  if (state.stage == LibraryStage.loading) {
-                    return const SliverToBoxAdapter(child: _Loading());
-                  }
-                  if (state.stage == LibraryStage.failed) {
-                    return SliverToBoxAdapter(
-                      child: _Status(
-                        title: _errorLabel(state.error!),
-                        glyph: Gr8Glyph.circleAlert,
-                        action: () => bloc.load(state.query),
-                      ),
-                    );
-                  }
-                  if (state.courses.isEmpty) {
-                    return SliverToBoxAdapter(
-                      child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
-                      child: Column(
-                        spacing: 12,
-                        children: [
-                          Gr8Icon(
-                            Gr8Glyph.search,
-                            size: 34,
-                            color: Theme.of(context).colorScheme.primary,
-                          ),
-                          const Text(
-                            'دوره‌ای با این فیلتر پیدا نشد.',
-                            textAlign: TextAlign.center,
-                          ),
-                        ],
-                      ),
+  @override
+  Widget build(BuildContext context) =>
+      BlocBuilder<LibraryListBloc, LibraryListState>(
+        builder: (context, state) {
+          final bloc = context.read<LibraryListBloc>();
+          if (state.stage == LibraryStage.loading) {
+            return const SliverToBoxAdapter(child: _Loading());
+          }
+          if (state.stage == LibraryStage.failed) {
+            return SliverToBoxAdapter(
+              child: _Status(
+                title: _errorLabel(state.error!),
+                glyph: Gr8Glyph.circleAlert,
+                action: () => bloc.load(state.query),
+              ),
+            );
+          }
+          if (state.courses.isEmpty) {
+            return SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  vertical: 28,
+                  horizontal: 16,
+                ),
+                child: Column(
+                  spacing: 12,
+                  children: [
+                    Gr8Icon(
+                      Gr8Glyph.search,
+                      size: 34,
+                      color: Theme.of(context).colorScheme.primary,
                     ),
-                  );
-                }
-                return SliverMainAxisGroup(
-                  slivers: [
-                    Gr8LazyRows(
-                      key: const Key('reference-library-grid'),
-                      itemCount: state.courses.length,
-                      expandedOnly: true,
-                      twoColumnsAt: 550,
-                      spacing: 9,
-                      itemBuilder: (context, index) {
-                        final course = state.courses[index];
-                        return _CourseCard(key: ValueKey(course.ref), course: course);
-                      },
+                    const Text(
+                      'دوره‌ای با این فیلتر پیدا نشد.',
+                      textAlign: TextAlign.center,
                     ),
-                    SliverToBoxAdapter(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
+                  ],
+                ),
+              ),
+            );
+          }
+          return SliverMainAxisGroup(
+            slivers: [
+              Gr8LazyRows(
+                key: const Key('reference-library-grid'),
+                itemCount: state.courses.length,
+                expandedOnly: true,
+                twoColumnsAt: 550,
+                spacing: 9,
+                itemBuilder: (context, index) {
+                  final course = state.courses[index];
+                  return _CourseCard(key: ValueKey(course.ref), course: course);
+                },
+              ),
+              SliverToBoxAdapter(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
                     if (state.pageError case final error?) ...[
                       const SizedBox(height: 8),
                       Text(_errorLabel(error)),
@@ -351,7 +354,9 @@ class _LibraryScreenState extends State<_LibraryScreen> {
                           key: const Key('library-next'),
                           onPressed: bloc.next,
                           child: Text(
-                            state.pageError == null ? 'مشاهده بیشتر' : 'تلاش دوباره',
+                            state.pageError == null
+                                ? 'مشاهده بیشتر'
+                                : 'تلاش دوباره',
                           ),
                         ),
                     ],

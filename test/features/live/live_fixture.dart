@@ -58,6 +58,7 @@ final class FixtureRoom implements LiveAccess, LiveSession {
   bool waiting = false;
   bool hand = false;
   bool audioOnly = false;
+  DateTime? startedAt;
 
   @override
   LessonRef get lesson => liveLesson;
@@ -78,6 +79,7 @@ final class FixtureRoom implements LiveAccess, LiveSession {
         phase: phase,
         title: 'کلاس زنده',
         instructor: 'مدرس',
+        startedAt: startedAt,
         canMicrophone: true,
         canRaiseHand: true,
         canChat: true,
