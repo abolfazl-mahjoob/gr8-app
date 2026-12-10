@@ -120,10 +120,7 @@ class _DiscoveryScreenState extends State<_DiscoveryScreen> {
         destinations: destinations,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _heading(context),
-            const _Results(sliver: false),
-          ],
+          children: [_heading(context), const _Results(sliver: false)],
         ),
       );
     }
@@ -138,125 +135,125 @@ class _DiscoveryScreenState extends State<_DiscoveryScreen> {
   }
 
   Widget _heading(BuildContext context) => Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (widget.mode == DiscoveryMode.related) ...[
-          _BackToSearch(),
-          const SizedBox(height: 12),
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      if (widget.mode == DiscoveryMode.related) ...[
+        _BackToSearch(),
+        const SizedBox(height: 12),
+        _PageHeading(
+          glyph: Gr8Glyph.bookOpen,
+          title: _title,
+          subtitle: widget.anchor?.title ?? '',
+        ),
+        const SizedBox(height: 16),
+      ] else ...[
+        if (widget.mode == DiscoveryMode.paths)
+          const _PathHero()
+        else
           _PageHeading(
-            glyph: Gr8Glyph.bookOpen,
+            glyph: widget.mode == DiscoveryMode.paths
+                ? Gr8Glyph.compass
+                : widget.mode == DiscoveryMode.recommendations
+                ? Gr8Glyph.bookOpen
+                : Gr8Glyph.search,
             title: _title,
-            subtitle: widget.anchor?.title ?? '',
+            subtitle: switch (widget.mode) {
+              DiscoveryMode.paths =>
+                'از یک مهارت تا مجموعه‌ای از دوره‌های به‌هم‌پیوسته؛ با پیشرفت مستقل هر دوره.',
+              DiscoveryMode.recommendations =>
+                'موضوع و سطح را انتخاب کن؛ پیشنهادها بر همین انتخاب‌ها استوارند.',
+              _ => 'دوره، مدرس یا مسیر آموزشی مورد نظرت را پیدا کن.',
+            },
           ),
-          const SizedBox(height: 16),
-        ] else ...[
-          if (widget.mode == DiscoveryMode.paths)
-            const _PathHero()
-          else
-            _PageHeading(
-              glyph: widget.mode == DiscoveryMode.paths
-                  ? Gr8Glyph.compass
-                  : widget.mode == DiscoveryMode.recommendations
-                  ? Gr8Glyph.bookOpen
-                  : Gr8Glyph.search,
-              title: _title,
-              subtitle: switch (widget.mode) {
-                DiscoveryMode.paths =>
-                  'از یک مهارت تا مجموعه‌ای از دوره‌های به‌هم‌پیوسته؛ با پیشرفت مستقل هر دوره.',
-                DiscoveryMode.recommendations =>
-                  'موضوع و سطح را انتخاب کن؛ پیشنهادها بر همین انتخاب‌ها استوارند.',
-                _ => 'دوره، مدرس یا مسیر آموزشی مورد نظرت را پیدا کن.',
+        const SizedBox(height: 14),
+        if (widget.mode == DiscoveryMode.search)
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              for (final kind in DiscoveryKind.values)
+                ChoiceChip(
+                  key: ValueKey('discovery-kind-${kind.name}'),
+                  label: Text(
+                    _kindLabel(kind),
+                    style: Theme.of(context).textTheme.labelLarge,
+                  ),
+                  selected: _kind == kind,
+                  showCheckmark: false,
+                  onSelected: (selected) {
+                    if (!selected || kind == _kind) return;
+                    setState(() {
+                      _kind = kind;
+                      _level = DiscoveryLevel.any;
+                    });
+                    _submit();
+                  },
+                ),
+            ],
+          ),
+        const SizedBox(height: 8),
+        TextField(
+          key: const Key('discovery-query'),
+          controller: _term,
+          maxLength: 100,
+          textInputAction: TextInputAction.search,
+          onSubmitted: (_) => _submit(),
+          decoration: InputDecoration(
+            prefixIcon: const Gr8Icon(Gr8Glyph.search),
+            labelText: 'موضوع یا عنوان',
+            hintText: widget.mode == DiscoveryMode.paths
+                ? 'دنبال چه مسیری هستی؟'
+                : 'دنبال چه دوره‌ای هستی؟',
+            counterText: '',
+            suffixIcon: IconButton(
+              tooltip: 'پاک کردن جست‌وجو',
+              onPressed: () {
+                _term.clear();
+                _submit();
               },
-            ),
-          const SizedBox(height: 14),
-          if (widget.mode == DiscoveryMode.search)
-            Wrap(
-              spacing: 8,
-              runSpacing: 6,
-              children: [
-                for (final kind in DiscoveryKind.values)
-                  ChoiceChip(
-                    key: ValueKey('discovery-kind-${kind.name}'),
-                    label: Text(
-                      _kindLabel(kind),
-                      style: Theme.of(context).textTheme.labelLarge,
-                    ),
-                    selected: _kind == kind,
-                    showCheckmark: false,
-                    onSelected: (selected) {
-                      if (!selected || kind == _kind) return;
-                      setState(() {
-                        _kind = kind;
-                        _level = DiscoveryLevel.any;
-                      });
-                      _submit();
-                    },
-                  ),
-              ],
-            ),
-          const SizedBox(height: 8),
-          TextField(
-            key: const Key('discovery-query'),
-            controller: _term,
-            maxLength: 100,
-            textInputAction: TextInputAction.search,
-            onSubmitted: (_) => _submit(),
-            decoration: InputDecoration(
-              prefixIcon: const Gr8Icon(Gr8Glyph.search),
-              labelText: 'موضوع یا عنوان',
-              hintText: widget.mode == DiscoveryMode.paths
-                  ? 'دنبال چه مسیری هستی؟'
-                  : 'دنبال چه دوره‌ای هستی؟',
-              counterText: '',
-              suffixIcon: IconButton(
-                tooltip: 'پاک کردن جست‌وجو',
-                onPressed: () {
-                  _term.clear();
-                  _submit();
-                },
-                icon: const Gr8Icon(Gr8Glyph.x),
-              ),
+              icon: const Gr8Icon(Gr8Glyph.x),
             ),
           ),
-          if (_kind == DiscoveryKind.course) ...[
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 7,
-              runSpacing: 6,
-              children: [
-                for (final level in DiscoveryLevel.values)
-                  ChoiceChip(
-                    key: ValueKey('discovery-level-${level.name}'),
-                    label: Text(
-                      _levelLabel(level),
-                      style: Theme.of(context).textTheme.labelLarge,
-                    ),
-                    selected: _level == level,
-                    showCheckmark: false,
-                    onSelected: (selected) {
-                      if (!selected || _level == level) return;
-                      setState(() => _level = level);
-                      _submit();
-                    },
-                  ),
-              ],
-            ),
-          ],
+        ),
+        if (_kind == DiscoveryKind.course) ...[
           const SizedBox(height: 10),
-          FilledButton(
-            key: const Key('discovery-submit'),
-            onPressed: _submit,
-            child: Text(
-              widget.mode == DiscoveryMode.recommendations
-                  ? 'دریافت پیشنهادها'
-                  : 'جست‌وجو',
-            ),
+          Wrap(
+            spacing: 7,
+            runSpacing: 6,
+            children: [
+              for (final level in DiscoveryLevel.values)
+                ChoiceChip(
+                  key: ValueKey('discovery-level-${level.name}'),
+                  label: Text(
+                    _levelLabel(level),
+                    style: Theme.of(context).textTheme.labelLarge,
+                  ),
+                  selected: _level == level,
+                  showCheckmark: false,
+                  onSelected: (selected) {
+                    if (!selected || _level == level) return;
+                    setState(() => _level = level);
+                    _submit();
+                  },
+                ),
+            ],
           ),
-          const SizedBox(height: 18),
         ],
         const SizedBox(height: 10),
+        FilledButton(
+          key: const Key('discovery-submit'),
+          onPressed: _submit,
+          child: Text(
+            widget.mode == DiscoveryMode.recommendations
+                ? 'دریافت پیشنهادها'
+                : 'جست‌وجو',
+          ),
+        ),
+        const SizedBox(height: 18),
       ],
-    );
+      const SizedBox(height: 10),
+    ],
+  );
 }
 
 String _kindLabel(DiscoveryKind kind) => switch (kind) {
