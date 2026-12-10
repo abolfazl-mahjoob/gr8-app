@@ -8,8 +8,8 @@ capture gate, expiry, authorization, route ownership and SDK boundaries remain.
 ## Source changes
 
 - Keep per-app light/dark ThemeData instances instead of recreating both
-  palettes for each preference state change. Trim only the ordinary Flutter
-  image cache on memory pressure; protected image lifetimes are independent.
+  palettes for each preference state change. Keep Flutter's existing ordinary
+  image-cache memory-pressure handler; protected lifetimes are independent.
 - Library and non-path search results use one bounded-width sliver viewport
   and lazy variable-height rows. Keep existing breakpoints, card content,
   filtering, pagination, authorization and route behavior. Path detail stays

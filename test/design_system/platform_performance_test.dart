@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:gr8_app/design_system/components/gr8_icon.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gr8_app/design_system/layouts/gr8_lazy_rows.dart';
 import 'package:gr8_app/design_system/layouts/gr8_workspace.dart';
@@ -30,27 +32,68 @@ void main() {
     );
     expect(built.length, lessThan(30));
     expect(find.text('Course 499'), findsNothing);
-    await tester.drag(find.byType(CustomScrollView), const Offset(0, -600));
+    tester.state<ScrollableState>(find.byType(Scrollable)).position.jumpTo(1200);
     await tester.pumpAndSettle();
     expect(built.any((index) => index >= 10), isTrue);
     expect(built.length, lessThan(50));
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('remote select activates an enabled navigation destination', (
+    tester,
+  ) async {
+    var opened = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Gr8Workspace(
+          title: 'Workspace',
+          destinations: [
+            Gr8Destination(
+              label: 'Library',
+              glyph: Gr8Glyph.bookOpen,
+              onTap: () => opened++,
+            ),
+            const Gr8Destination(
+              label: 'Unavailable',
+              glyph: Gr8Glyph.lock,
+              onTap: null,
+            ),
+          ],
+          child: const Text('Content'),
+        ),
+      ),
+    );
+    Focus.of(tester.element(find.text('Library'))).requestFocus();
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.select);
+    await tester.pump();
+    expect(opened, 1);
+    expect(tester.takeException(), isNull);
+  });
+
   test('duplicate native frames are distinguished from status changes', () {
     const frame = PlaybackFrame(position: Duration(seconds: 2), playing: true);
-    expect(frame.sameValues(const PlaybackFrame(
-      position: Duration(seconds: 2),
-      playing: true,
-    )), isTrue);
-    expect(frame.sameValues(const PlaybackFrame(
-      position: Duration(seconds: 2),
-      playing: true,
-      buffering: true,
-    )), isFalse);
-    expect(frame.sameValues(const PlaybackFrame(
-      position: Duration(seconds: 3),
-      playing: true,
-    )), isFalse);
+    expect(
+      frame.sameValues(
+        const PlaybackFrame(position: Duration(seconds: 2), playing: true),
+      ),
+      isTrue,
+    );
+    expect(
+      frame.sameValues(
+        const PlaybackFrame(
+          position: Duration(seconds: 2),
+          playing: true,
+          buffering: true,
+        ),
+      ),
+      isFalse,
+    );
+    expect(
+      frame.sameValues(
+        const PlaybackFrame(position: Duration(seconds: 3), playing: true),
+      ),
+      isFalse,
+    );
   });
 }

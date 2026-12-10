@@ -95,13 +95,6 @@ class _Gr8AppState extends State<_Gr8Content> with WidgetsBindingObserver {
   }
 
   @override
-  void didHaveMemoryPressure() {
-    // Only the framework's ordinary, unreferenced image cache is trimmed.
-    // Protected media has independent route-scoped ownership.
-    PaintingBinding.instance.imageCache.clear();
-  }
-
-  @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();

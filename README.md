@@ -50,7 +50,7 @@ installer checks, private font staging and remaining release gates.
 
 ## Project status
 
-P01–P06 and P08–P10 development handoffs are merged. P07 reader development is merged with PDFium migration pending. P11–P12 installed-device and release acceptance remain open. See the [roadmap](docs/ROADMAP.md) and [reader handoff](docs/READER.md). Live API and document/annotation SDK integration, installed-device acceptance and licensed release packaging remain required; platform targets are not a claim of released or certified binaries.
+P01–P06 and P08–P10 development handoffs are merged. P07 PDFium source and native proof are merged; production SDK activation and installed acceptance remain pending. P11 platform UX/performance source work is tracked in [Platform UX](docs/PLATFORM_UX.md); installed-device and P12 release acceptance remain open. See the [roadmap](docs/ROADMAP.md) and [reader handoff](docs/READER.md). Live API and document/annotation SDK integration, installed-device acceptance and licensed release packaging remain required; platform targets are not a claim of released or certified binaries.
 
 ## Security
 
