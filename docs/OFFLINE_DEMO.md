@@ -158,3 +158,14 @@ note write contract is published. Real completion remains server-owned and
 note submission is disabled without an approved adapter. No new backend or
 storage protocol, no migration, no production deployment. Existing access
 checks apply to adjacent lessons and the existing course path route.
+
+### Static visual protection review
+
+All five demo build commands explicitly enable GR8_VISUAL_PROTECTION_DEMO.
+The ready video stage mounts the two independent experimental overlays with a
+fixed synthetic 128-bit marker and a GR8 spatial glyph. Audio is excluded.
+Existing visible watermark, capture lease, authorization, relay and native
+decoder remain unchanged. Production builds default to disabled. The demo
+marker is not an account identifier or forensic attribution evidence.
+Camera recovery and visual comfort remain unverified. See
+[Static visual protection proof](STATIC_VISUAL_PROTECTION.md).

@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/security/experimental_protection_overlay.dart';
 import '../../../core/security/learner_lifecycle.dart';
 import '../../../core/security/windows_capture_lease.dart';
 import '../../../design_system/components/gr8_brand_mark.dart';
@@ -370,6 +371,12 @@ class _PlayerExperienceState extends State<PlayerExperience> {
                   )
                 else
                   widget.surface,
+                if (!widget.audio &&
+                    const bool.fromEnvironment('GR8_VISUAL_PROTECTION_DEMO'))
+                  const ExperimentalProtectionOverlay(
+                    optical: true,
+                    markerHex: '0123456789abcdef0123456789abcdef',
+                  ),
                 GestureDetector(
                   behavior: HitTestBehavior.translucent,
                   onTap: _pointerActivity,
