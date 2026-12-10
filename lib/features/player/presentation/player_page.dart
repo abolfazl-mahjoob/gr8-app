@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/security/learner_lifecycle.dart';
+import '../../../core/security/windows_capture_lease.dart';
 import '../../../design_system/components/gr8_brand_mark.dart';
 import '../../../design_system/components/gr8_icon.dart';
 import '../../../design_system/tokens/brand_assets.dart';
@@ -34,21 +36,33 @@ class PlayerPage extends StatefulWidget {
 
 class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   late PlaybackBloc _bloc;
+  late final WindowsCaptureLease _capture;
   bool _retrying = false;
+  Future<void>? _retryClose;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _capture = WindowsCaptureLease(enabled: !widget.audio);
     _bloc = widget.createBloc();
-    unawaited(_bloc.start());
+    unawaited(_start());
+  }
+
+  Future<void> _start() async {
+    final bloc = _bloc;
+    final protected = await _capture.acquire();
+    if (!mounted || !identical(bloc, _bloc)) return;
+    if (!protected) {
+      await bloc.block(PlaybackProblem.unavailable);
+      return;
+    }
+    await bloc.start();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.hidden ||
-        state == AppLifecycleState.paused ||
-        state == AppLifecycleState.detached) {
+    if (shouldEndLearnerSession(state)) {
       unawaited(_bloc.block(PlaybackProblem.unavailable));
     }
   }
@@ -56,19 +70,32 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   Future<void> _retry() async {
     if (_retrying) return;
     _retrying = true;
-    await _bloc.close();
+    await (_retryClose = _bloc.close());
     if (!mounted) return;
     setState(() {
       _bloc = widget.createBloc();
       _retrying = false;
+      _retryClose = null;
     });
-    unawaited(_bloc.start());
+    unawaited(_start());
+  }
+
+  Future<void> _disposePlayback() async {
+    try {
+      if (_retrying) {
+        await _retryClose;
+      } else {
+        await _bloc.close();
+      }
+    } finally {
+      await _capture.release();
+    }
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    if (!_retrying) unawaited(_bloc.close());
+    unawaited(_disposePlayback());
     super.dispose();
   }
 

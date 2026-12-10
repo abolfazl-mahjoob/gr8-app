@@ -18,6 +18,32 @@ namespace {
 
 constexpr const wchar_t kWindowClassName[] = L"FLUTTER_RUNNER_WIN32_WINDOW";
 
+// Minimum usable Flutter client area in logical pixels, excluding chrome.
+constexpr int kMinClientWidth = 320;
+constexpr int kMinClientHeight = 480;
+
+void ApplyMinimumTrackSize(HWND hwnd, MINMAXINFO* limits) {
+  UINT dpi = ::GetDpiForWindow(hwnd);
+  if (dpi == 0) {
+    dpi = USER_DEFAULT_SCREEN_DPI;
+  }
+  RECT bounds = {0, 0, ::MulDiv(kMinClientWidth, dpi, 96),
+                 ::MulDiv(kMinClientHeight, dpi, 96)};
+  const auto style = static_cast<DWORD>(::GetWindowLongPtr(hwnd, GWL_STYLE));
+  const auto ex_style =
+      static_cast<DWORD>(::GetWindowLongPtr(hwnd, GWL_EXSTYLE));
+  ::AdjustWindowRectExForDpi(&bounds, style, ::GetMenu(hwnd) != nullptr,
+                            ex_style, dpi);
+  const LONG width = bounds.right - bounds.left;
+  const LONG height = bounds.bottom - bounds.top;
+  if (limits->ptMinTrackSize.x < width) {
+    limits->ptMinTrackSize.x = width;
+  }
+  if (limits->ptMinTrackSize.y < height) {
+    limits->ptMinTrackSize.y = height;
+  }
+}
+
 /// Registry key for app theme preference.
 ///
 /// A value of 0 indicates apps should use dark mode. A non-zero or missing
@@ -179,6 +205,10 @@ Win32Window::MessageHandler(HWND hwnd,
                             WPARAM const wparam,
                             LPARAM const lparam) noexcept {
   switch (message) {
+    case WM_GETMINMAXINFO: {
+      ApplyMinimumTrackSize(hwnd, reinterpret_cast<MINMAXINFO*>(lparam));
+      return 0;
+    }
     case WM_DESTROY:
       window_handle_ = nullptr;
       Destroy();
@@ -208,7 +238,7 @@ Win32Window::MessageHandler(HWND hwnd,
     }
 
     case WM_ACTIVATE:
-      if (child_content_ != nullptr) {
+      if (child_content_ != nullptr && LOWORD(wparam) != WA_INACTIVE) {
         SetFocus(child_content_);
       }
       return 0;

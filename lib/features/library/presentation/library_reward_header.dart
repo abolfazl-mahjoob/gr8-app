@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/security/learner_lifecycle.dart';
 import '../../auth/domain/identity.dart';
 import '../../communication/domain/activity.dart';
 import '../../communication/presentation/activity_bloc.dart';
@@ -50,9 +51,7 @@ class _LibraryRewardHeaderState extends State<LibraryRewardHeader>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.hidden ||
-        state == AppLifecycleState.paused ||
-        state == AppLifecycleState.detached) {
+    if (shouldEndLearnerSession(state)) {
       _bloc?.block(ActivityProblem.unavailable);
     }
   }

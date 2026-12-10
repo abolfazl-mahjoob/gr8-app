@@ -4,9 +4,11 @@ abstract final class BrandAssets {
   static const enabled = bool.fromEnvironment('GR8_BRAND_ASSETS');
   static const bodyFamily = 'Dana';
   static const numberFamily = 'Nunito';
-  // The original Nunito subset omits spaces and digits. Use Latin system
-  // glyphs for those characters, not the Persian-number face.
-  static const latinFallback = ['Roboto', 'Arial', 'sans-serif'];
+  // Latin-only Nunito intentionally falls back to Dana for Persian glyphs
+  // and numerals. Keep all other fallback order in this single token.
+  static const systemFallback = ['Roboto', 'Arial', 'sans-serif'];
+  static const latinFallback = [bodyFamily, ...systemFallback];
+  static const bodyFallback = [numberFamily, ...systemFallback];
   static const displayFamily = 'Pinar';
   static const lightLogo = 'assets/brand-source/logo.png';
   static const darkLogo = lightLogo;

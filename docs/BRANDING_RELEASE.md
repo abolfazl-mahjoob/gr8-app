@@ -30,7 +30,7 @@ a Start menu shortcut and optional desktop shortcut, supports uninstall,
 and uses the native application ICO for the setup, app and shortcuts.
 The Windows job installs into a disposable directory, compares installed
 payload hashes, verifies the shortcut, starts the actual installed EXE,
-then uninstalls and verifies removal before uploading `dist/GR8-Setup.exe`.
+then uninstalls and verifies removal before uploading `dist/GR8 Installer.exe`.
 GitHub Actions transports the single EXE in an artifact ZIP; extract and
 send the EXE, not the transport ZIP. No signing key is used by public CI.
 
@@ -40,3 +40,9 @@ unconfigured build intentionally fails closed. Authenticode signing,
 SmartScreen reputation, installed physical-device checks, actual API/media
 acceptance, and final visual/typographic acceptance remain release gates.
 No backend deployment or schema migration is performed here.
+
+The production installer keeps the original AppId and installation directory.
+The installed program is `GR8 Academy.exe`; Windows 10 version 2004 or newer
+is required by the native capture policy. Fresh install/uninstall is covered
+by the CI smoke test; upgrade from an existing older installer still needs
+interactive acceptance. No demo assets or private font files are imported.

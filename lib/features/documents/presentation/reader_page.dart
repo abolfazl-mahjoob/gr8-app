@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/security/learner_lifecycle.dart';
 import '../../../design_system/components/gr8_icon.dart';
 import '../domain/document.dart';
 import 'reader_bloc.dart';
@@ -49,9 +50,7 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.hidden ||
-        state == AppLifecycleState.paused ||
-        state == AppLifecycleState.detached) {
+    if (shouldEndLearnerSession(state)) {
       unawaited(_bloc.block(DocumentProblem.unavailable));
     }
   }

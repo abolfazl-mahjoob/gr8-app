@@ -110,6 +110,9 @@ void main() {
       expect(access.sessions.length, 1);
       expect(access.sessions.single.closed, isFalse);
       expect(access.marks.single.kind, MarkKind.highlight);
+      expect(find.byKey(const Key('lesson-completion-card')), findsOneWidget);
+      expect(find.byKey(const Key('lesson-three-way-nav')), findsOneWidget);
+      expect(find.byKey(const Key('lesson-note-card')), findsOneWidget);
       await save(tester, '04-mobile-reader');
       await tester.tap(find.text('سرفصل‌ها'));
       await tester.pumpAndSettle();

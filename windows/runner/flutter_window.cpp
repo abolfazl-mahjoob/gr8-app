@@ -25,10 +25,13 @@ bool FlutterWindow::OnCreate() {
     return false;
   }
   RegisterPlugins(flutter_controller_->engine());
+  capture_protection_ = std::make_unique<ContentProtectionHandler>(
+      flutter_controller_->engine()->messenger(), GetHandle());
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
-  flutter_controller_->engine()->SetNextFrameCallback([&]() {
+  flutter_controller_->engine()->SetNextFrameCallback([this]() {
     this->Show();
+    capture_protection_->OnWindowShown();
   });
 
   // Flutter can complete the first frame before the "show window" callback is
@@ -40,6 +43,7 @@ bool FlutterWindow::OnCreate() {
 }
 
 void FlutterWindow::OnDestroy() {
+  capture_protection_.reset();
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
   }

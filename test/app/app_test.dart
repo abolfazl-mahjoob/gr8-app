@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
@@ -7,6 +9,7 @@ import 'package:gr8_app/app/bootstrap/dependencies.dart';
 import 'package:gr8_app/design_system/components/gr8_icon.dart';
 import 'package:gr8_app/design_system/theme/brand_theme_control.dart';
 import 'package:gr8_app/features/auth/data/identity_repository.dart';
+import 'package:gr8_app/features/auth/presentation/identity_bloc.dart';
 
 import '../features/auth/support/test_identity.dart';
 
@@ -80,6 +83,12 @@ void main() {
     await tester.tap(find.byKey(const Key('identity-verify')));
     await tester.pumpAndSettle();
     expect(find.text('فضای شخصی من'), findsOneWidget);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await tester.pumpAndSettle();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(find.text('فضای شخصی من'), findsOneWidget);
+    expect(tester.takeException(), isNull);
     services<GoRouter>().go('/activity');
     await tester.pumpAndSettle();
     expect(find.text('فضای شخصی من'), findsOneWidget);
@@ -116,4 +125,58 @@ void main() {
     expect(find.byKey(const Key('identity-address')), findsOneWidget);
     expect(vault.token, isNull);
   });
+
+  testWidgets(
+    'focus is inert and foreground validation keeps the valid route',
+    (tester) async {
+      final gateway = TestGateway(DateTime.now());
+      final vault = TestVault()..token = List.filled(43, 'a').join();
+      configureDependencies(
+        identity: IdentityRepository(
+          gateway: gateway,
+          vault: vault,
+          now: () => gateway.now,
+        ),
+      );
+      addTearDown(GetIt.instance.reset);
+      await tester.pumpWidget(const Gr8App());
+      await tester.pumpAndSettle();
+      services<GoRouter>().go('/devices');
+      await tester.pumpAndSettle();
+      expect(find.text('دستگاه‌ها و نشست‌ها'), findsOneWidget);
+
+      final checks = gateway.currentChecks;
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await tester.pump();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(gateway.currentChecks, checks);
+      expect(find.text('دستگاه‌ها و نشست‌ها'), findsOneWidget);
+
+      final barrier = Completer<void>();
+      gateway.currentBarrier = barrier;
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      await tester.pump();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      expect(gateway.currentChecks, checks + 1);
+      expect(services<IdentityBloc>().state.stage, IdentityStage.signedIn);
+      expect(find.text('دستگاه‌ها و نشست‌ها'), findsOneWidget);
+      expect(find.byKey(const Key('identity-address')), findsNothing);
+      gateway.currentBarrier = null;
+      barrier.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('دستگاه‌ها و نشست‌ها'), findsOneWidget);
+
+      gateway.denyCurrent = true;
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      await tester.pump();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('identity-address')), findsOneWidget);
+      expect(vault.token, isNull);
+      expect(tester.takeException(), isNull);
+    },
+    variant: TargetPlatformVariant(TargetPlatform.values.toSet()),
+  );
 }
