@@ -8,6 +8,7 @@ import '../../../app/router/learner_destinations.dart';
 import '../../../core/security/learner_lifecycle.dart';
 import '../../../design_system/components/gr8_icon.dart';
 import '../../../design_system/layouts/gr8_workspace.dart';
+import '../../../design_system/motion/gr8_motion.dart';
 import '../../auth/domain/identity.dart';
 import '../../gamification/presentation/game_components.dart';
 import '../../gamification/presentation/game_pages.dart';
@@ -42,6 +43,7 @@ class _ActivityPageState extends State<ActivityPage>
     with WidgetsBindingObserver {
   ActivityBloc? _bloc;
   late ActivitySection _section;
+  bool _sectionChanged = false;
   String? _thread;
   String? _recipient;
   String _query = '';
@@ -98,6 +100,8 @@ class _ActivityPageState extends State<ActivityPage>
   }
 
   void _setSection(ActivitySection section) {
+    if (_section == section) return;
+    _sectionChanged = true;
     _section = section;
     _draft.clear();
     _thread = null;
@@ -167,31 +171,35 @@ class _ActivityPageState extends State<ActivityPage>
             },
           ),
       ],
-      child: bloc == null
-          ? Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _heading(
-                  widget.settingsOnly ? 'تنظیمات' : _sectionTitle,
-                  widget.settingsOnly
-                      ? 'ظاهر، اعلان‌ها و امنیت حساب'
-                      : 'اتصال حساب در دسترس نیست.',
-                ),
-                if (widget.settingsOnly) const SettingsPanel(),
-              ],
-            )
-          : BlocConsumer<ActivityBloc, ActivityState>(
-              bloc: bloc,
-              listener: (context, state) {
-                if (state.stage == ActivityStage.blocked) {
-                  _draft.clear();
-                  _thread = null;
-                  _recipient = null;
-                  _query = '';
-                }
-              },
-              builder: (context, state) => _body(bloc, state),
-            ),
+      child: Gr8SectionEntrance(
+        key: ValueKey(_section),
+        animate: _sectionChanged,
+        child: bloc == null
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _heading(
+                    widget.settingsOnly ? 'تنظیمات' : _sectionTitle,
+                    widget.settingsOnly
+                        ? 'ظاهر، اعلان‌ها و امنیت حساب'
+                        : 'اتصال حساب در دسترس نیست.',
+                  ),
+                  if (widget.settingsOnly) const SettingsPanel(),
+                ],
+              )
+            : BlocConsumer<ActivityBloc, ActivityState>(
+                bloc: bloc,
+                listener: (context, state) {
+                  if (state.stage == ActivityStage.blocked) {
+                    _draft.clear();
+                    _thread = null;
+                    _recipient = null;
+                    _query = '';
+                  }
+                },
+                builder: (context, state) => _body(bloc, state),
+              ),
+      ),
     );
   }
 

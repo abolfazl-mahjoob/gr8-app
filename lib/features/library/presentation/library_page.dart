@@ -372,7 +372,10 @@ class _CourseCard extends StatelessWidget {
       color: allowed ? null : theme.scaffoldBackgroundColor,
       onTap: () async {
         final bloc = context.read<LibraryListBloc>();
-        await context.push<void>('/library-course', extra: course.ref);
+        await context.push<void>(
+          '/library-course',
+          extra: courseCoverPreview(course),
+        );
         if (context.mounted && !bloc.isClosed) {
           await bloc.load(bloc.state.query);
         }
@@ -421,7 +424,7 @@ class _CourseCard extends StatelessWidget {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                CourseCover(course: course, height: 95),
+                CourseCover(course: course, height: 95, animateCover: true),
                 const SizedBox(height: 9),
                 copy,
               ],
@@ -435,6 +438,7 @@ class _CourseCard extends StatelessWidget {
                   key: ValueKey(('library-cover', course.ref)),
                   course: course,
                   height: 86,
+                  animateCover: true,
                 ),
               ),
               const SizedBox(width: 10),
@@ -458,6 +462,7 @@ class LibraryCoursePage extends StatelessWidget {
     required this.source,
     required this.course,
     this.pathOnly = false,
+    this.preview,
     this.canReviewCertificate = false,
     this.rewardHeader = const LibraryRewardHeader(),
     super.key,
@@ -465,6 +470,7 @@ class LibraryCoursePage extends StatelessWidget {
   final LibrarySource source;
   final CourseRef course;
   final bool pathOnly;
+  final CourseCoverPreview? preview;
   final bool canReviewCertificate;
   final LibraryRewardHeader rewardHeader;
 
@@ -478,30 +484,127 @@ class LibraryCoursePage extends StatelessWidget {
     )..load(),
     child: _LibraryDetailShell<LibraryCourseDetail>(
       title: pathOnly ? 'مسیر یادگیری' : 'جزئیات دوره',
-      render: (context, value) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: MediaQuery.sizeOf(context).width >= 640 ? 20 : 16,
-        children: [
-          rewardHeader,
-          if (pathOnly && value.course.access == LibraryAccess.allowed)
-            CoursePath(
-              detail: value,
-              onLesson: (ref) => _openLesson(context, ref),
-              onList: () {
-                if (context.canPop()) {
-                  context.pop();
-                } else {
-                  context.go('/library-course', extra: course);
-                }
-              },
-            )
-          else
-            _CourseContent(
-              value: value,
+      loading: !pathOnly && preview?.ref == course
+          ? _CoursePresentation(
+              preview: preview,
+              rewardHeader: rewardHeader,
               canReviewCertificate: canReviewCertificate,
+            )
+          : null,
+      render: (context, value) =>
+          pathOnly && value.course.access == LibraryAccess.allowed
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: MediaQuery.sizeOf(context).width >= 640 ? 20 : 16,
+              children: [
+                rewardHeader,
+                CoursePath(
+                  detail: value,
+                  onLesson: (ref) => _openLesson(context, ref),
+                  onList: () {
+                    if (context.canPop()) {
+                      context.pop();
+                    } else {
+                      context.go('/library-course', extra: course);
+                    }
+                  },
+                ),
+              ],
+            )
+          : _CoursePresentation(
+              value: value,
+              preview: preview,
+              rewardHeader: rewardHeader,
+              canReviewCertificate: canReviewCertificate,
+              animateCover: !pathOnly,
             ),
-        ],
+    ),
+  );
+}
+
+/// Keep the artwork Hero mounted in the same slot while the server read
+/// moves from pending to ready. Only already-visible artwork is previewed.
+class _CoursePresentation extends StatelessWidget {
+  const _CoursePresentation({
+    this.value,
+    this.preview,
+    required this.rewardHeader,
+    required this.canReviewCertificate,
+    this.animateCover = true,
+  });
+
+  final LibraryCourseDetail? value;
+  final CourseCoverPreview? preview;
+  final LibraryRewardHeader rewardHeader;
+  final bool canReviewCertificate;
+  final bool animateCover;
+
+  @override
+  Widget build(BuildContext context) {
+    final detail = value;
+    final gap = MediaQuery.sizeOf(context).width >= 640 ? 20.0 : 16.0;
+    return Column(
+      spacing: gap,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        rewardHeader,
+        Column(
+          key: const Key('reference-course-detail'),
+          spacing: gap,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const _CourseBackButton(),
+            if (detail != null)
+              CourseCover(
+                key: const Key('reference-course-cover'),
+                course: detail.course,
+                height: 160,
+                radius: 20,
+                animateCover: animateCover,
+              )
+            else if (preview != null)
+              CourseCover.preview(
+                key: const Key('reference-course-cover'),
+                preview: preview!,
+                height: 160,
+              ),
+            if (detail == null)
+              const _Loading()
+            else
+              _CourseContent(
+                value: detail,
+                canReviewCertificate: canReviewCertificate,
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _CourseBackButton extends StatelessWidget {
+  const _CourseBackButton();
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: AlignmentDirectional.centerStart,
+    child: TextButton.icon(
+      style: TextButton.styleFrom(
+        foregroundColor: Theme.of(context).colorScheme.primary,
+        minimumSize: Size.zero,
+        padding: const EdgeInsets.symmetric(vertical: 5),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
       ),
+      onPressed: () {
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go('/library');
+        }
+      },
+      icon: const Gr8Icon(Gr8Glyph.arrowRight, size: 17),
+      label: const Text('دوره‌ها'),
     ),
   );
 }
@@ -528,40 +631,9 @@ class _CourseContent extends StatelessWidget {
     final colors = theme.colorScheme;
     final gap = MediaQuery.sizeOf(context).width >= 640 ? 20.0 : 16.0;
     return Column(
-      key: const Key('reference-course-detail'),
       spacing: gap,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: TextButton.icon(
-            style: TextButton.styleFrom(
-              foregroundColor: colors.primary,
-              minimumSize: Size.zero,
-              padding: const EdgeInsets.symmetric(vertical: 5),
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              textStyle: const TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            onPressed: () {
-              if (context.canPop()) {
-                context.pop();
-              } else {
-                context.go('/library');
-              }
-            },
-            icon: const Gr8Icon(Gr8Glyph.arrowRight, size: 17),
-            label: const Text('دوره‌ها'),
-          ),
-        ),
-        CourseCover(
-          key: const Key('reference-course-cover'),
-          course: course,
-          height: 160,
-          radius: 20,
-        ),
         Text(
           course.title,
           style: theme.textTheme.headlineSmall?.copyWith(
@@ -1063,8 +1135,13 @@ class LibrarySubscriptionsPage extends StatelessWidget {
 }
 
 class _LibraryDetailShell<T> extends StatelessWidget {
-  const _LibraryDetailShell({required this.title, required this.render});
+  const _LibraryDetailShell({
+    required this.title,
+    required this.render,
+    this.loading,
+  });
   final String title;
+  final Widget? loading;
   final Widget Function(BuildContext, T) render;
 
   @override
@@ -1091,7 +1168,9 @@ class _LibraryDetailShell<T> extends StatelessWidget {
     ],
     child: BlocBuilder<LibraryLoadBloc<T>, LibraryLoadState<T>>(
       builder: (context, state) {
-        if (state.stage == LibraryStage.loading) return const _Loading();
+        if (state.stage == LibraryStage.loading) {
+          return loading ?? const _Loading();
+        }
         if (state.stage == LibraryStage.failed) {
           return _Status(
             title: _errorLabel(state.error!),

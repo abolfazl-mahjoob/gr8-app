@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../design_system/components/gr8_icon.dart';
+import '../../../design_system/motion/gr8_motion.dart';
 import '../../../design_system/tokens/brand_colors.dart';
 import '../domain/rewards.dart';
 
@@ -16,7 +17,7 @@ TextStyle? gameMuted(BuildContext context) => Theme.of(context)
     .bodySmall
     ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
 
-class GameCard extends StatelessWidget {
+class GameCard extends StatefulWidget {
   const GameCard({
     required this.child,
     this.onTap,
@@ -33,18 +34,37 @@ class GameCard extends StatelessWidget {
   final double radius;
 
   @override
+  State<GameCard> createState() => _GameCardState();
+}
+
+class _GameCardState extends State<GameCard> {
+  bool _pressed = false;
+
+  @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    return Material(
-      color: color ?? colors.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(radius),
-        side: BorderSide(color: colors.outlineVariant),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(padding: EdgeInsets.all(padding), child: child),
+    final reduced = Gr8Motion.reduced(context);
+    return AnimatedScale(
+      scale: !reduced && _pressed && widget.onTap != null ? .97 : 1,
+      duration: reduced ? Duration.zero : Gr8Motion.pressDuration,
+      curve: Gr8Motion.curve,
+      child: Material(
+        color: widget.color ?? colors.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(widget.radius),
+          side: BorderSide(color: colors.outlineVariant),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: widget.onTap,
+          onHighlightChanged: widget.onTap == null
+              ? null
+              : (value) => setState(() => _pressed = value),
+          child: Padding(
+            padding: EdgeInsets.all(widget.padding),
+            child: widget.child,
+          ),
+        ),
       ),
     );
   }

@@ -32,3 +32,7 @@ P01 accepted and closed (2026-12-07), at source, development-build and contract-
 - Before any live authenticated feature is accepted, verify real authorized HTTPS identity, OTP delivery, expiry, refresh/revocation and negative authorization with the backend. Synthetic SDK and widget tests do not satisfy this gate.
 - P11: verify installed native credential-store behavior, restarts, backup exclusion, multi-instance refresh behavior, keyboard/focus, real devices and TV UX.
 - P12: verify artwork/font redistribution rights, approved private branded packaging, real integration, signed install/update and final regression. No product release or live API acceptance is implied by P02 source closure.
+
+### P11 motion stabilization candidate
+
+The shared GoRouter motion policy and artwork-only Hero transition are tracked in [Motion](MOTION.md). Preserve Main native capture/lifecycle and typography changes. CI must verify reduced motion, route transitions and media immediacy; physical gestures, frame pacing and upgrade acceptance remain open. No demo sources, API or server changes.
