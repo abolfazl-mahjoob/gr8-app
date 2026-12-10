@@ -344,9 +344,10 @@ final class ReaderBloc extends Cubit<ReaderState> {
     final count = _info!.pages.length;
     final source = _source!;
     for (var page = 1; page <= count; page++) {
-      if (!_valid ||
-          revision != _searchRevision ||
-          clock.elapsed > const Duration(seconds: 30)) {
+      if (!_valid || revision != _searchRevision) {
+        return ReaderSearchResult(const [], complete: false);
+      }
+      if (clock.elapsed > const Duration(seconds: 30)) {
         return ReaderSearchResult(hits, complete: false);
       }
       final List<PageWord> words;
@@ -366,11 +367,17 @@ final class ReaderBloc extends Cubit<ReaderState> {
         await block(failure.problem);
         return ReaderSearchResult(const [], complete: false);
       } catch (_) {
+        if (!_valid || revision != _searchRevision) {
+          return ReaderSearchResult(const [], complete: false);
+        }
         return ReaderSearchResult(hits, complete: false);
       }
       hits.addAll(
         matchReaderPage(words, needle, page, limit: 100 - hits.length),
       );
+      if (!_valid || revision != _searchRevision) {
+        return ReaderSearchResult(const [], complete: false);
+      }
       if (hits.length >= 100) {
         return ReaderSearchResult(hits, complete: false);
       }

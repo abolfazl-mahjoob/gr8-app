@@ -147,7 +147,7 @@ final class LibraryListBloc extends Cubit<LibraryListState> {
         LibraryListState(
           previous.query,
           LibraryStage.ready,
-          courses: List.unmodifiable(merged.values),
+          courses: List.unmodifiable(merged.values.take(500)),
           nextCursor: merged.length >= 500 || _consumed.length >= 50
               ? null
               : value.nextCursor,

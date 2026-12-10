@@ -122,7 +122,7 @@ final class DiscoveryBloc extends Cubit<DiscoveryState> {
         DiscoveryState(
           previous.query,
           DiscoveryStage.ready,
-          entries: List.unmodifiable(merged.values),
+          entries: List.unmodifiable(merged.values.take(500)),
           // Bound retained catalog data on long-running native sessions.
           nextCursor: merged.length >= 500 || _consumed.length >= 50
               ? null
@@ -192,15 +192,21 @@ final class DiscoveryBloc extends Cubit<DiscoveryState> {
         (path.nextStageId == null || ids.contains(path.nextStageId));
   }
 
-  void _pageFailed(DiscoveryState previous, DiscoveryError error) => emit(
-    DiscoveryState(
-      previous.query,
-      DiscoveryStage.ready,
-      entries: previous.entries,
-      nextCursor: previous.nextCursor,
-      pageError: error,
-    ),
-  );
+  void _pageFailed(DiscoveryState previous, DiscoveryError error) {
+    if (error == DiscoveryError.denied) {
+      emit(DiscoveryState(previous.query, DiscoveryStage.failed, error: error));
+      return;
+    }
+    emit(
+      DiscoveryState(
+        previous.query,
+        DiscoveryStage.ready,
+        entries: previous.entries,
+        nextCursor: previous.nextCursor,
+        pageError: error,
+      ),
+    );
+  }
 }
 
 final class DiscoveryDetailState {
