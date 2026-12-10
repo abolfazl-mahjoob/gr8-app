@@ -19,12 +19,12 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: abolfazl-mahjoob/gr8-app
-      SOURCE_SHA: cb79ea3f5a4910f21c80155663d92baf3091436c
+      SOURCE_SHA: 3da64ae6c2431454f1ad4003cf5c594585676176
       TAG: demo-2026-12-10-visual-lab
       PREVIOUS_TAG: demo-2026-12-10-visual-protection
       PREVIOUS_SHA: 642471b020e1f96d68a3f097250179c83a2c7bcb
-      BUILD_RUN: '48570357280'
-      CLIENT_RUN: '48570357382'
+      BUILD_RUN: '48571112226'
+      CLIENT_RUN: '48571112036'
     steps:
       - name: Wait for and verify the exact candidate runs
         shell: bash
@@ -70,9 +70,9 @@ jobs:
           Windows: run the installer. Android: debug APK for testing.
           macOS and Linux: development archives. iOS: simulator only, not a physical iPhone installer.
           Development binaries may be unsigned or show OS security warnings.
-          Source: cb79ea3f5a4910f21c80155663d92baf3091436c
-          Verified build: https://github.com/abolfazl-mahjoob/gr8-app/actions/runs/48570357280
-          Client CI: https://github.com/abolfazl-mahjoob/gr8-app/actions/runs/48570357382
+          Source: 3da64ae6c2431454f1ad4003cf5c594585676176
+          Verified build: https://github.com/abolfazl-mahjoob/gr8-app/actions/runs/48571112226
+          Client CI: https://github.com/abolfazl-mahjoob/gr8-app/actions/runs/48571112036
           NOTES
           gh release create "$TAG" --target "$SOURCE_SHA" --title 'GR8 Academy — Visual Protection Lab (2026-12-10)' --notes-file notes.md --draft --prerelease --latest=false
           gh release upload "$TAG" release/*
