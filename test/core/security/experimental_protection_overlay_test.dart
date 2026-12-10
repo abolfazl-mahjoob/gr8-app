@@ -82,7 +82,10 @@ void main() {
     expect(find.byType(RawImage), findsNWidgets(2));
     final optical = tester.widget<RawImage>(find.byType(RawImage).first).image;
     await mount(true, 'ffffffffffffffffffffffffffffffff');
-    expect(tester.widget<RawImage>(find.byType(RawImage).first).image, same(optical));
+    expect(
+      tester.widget<RawImage>(find.byType(RawImage).first).image,
+      same(optical),
+    );
     await mount(false, marker);
     expect(find.byType(OpticalProtectionLayer), findsNothing);
     expect(find.byType(InvisibleForensicWatermarkLayer), findsOneWidget);
