@@ -13,6 +13,88 @@ abstract interface class NativePageRenderer {
   Future<ui.Image> renderPage(int number, int width, int height);
 }
 
+/// A bounded viewport-sized detail bitmap, never a whole zoomed page.
+final class NativeRenderRegion {
+  NativeRenderRegion({
+    required this.fullWidth,
+    required this.fullHeight,
+    required this.x,
+    required this.y,
+    required this.width,
+    required this.height,
+  }) {
+    if (fullWidth < 1 ||
+        fullHeight < 1 ||
+        fullWidth > 16384 ||
+        fullHeight > 16384 ||
+        x < 0 ||
+        y < 0 ||
+        width < 1 ||
+        height < 1 ||
+        width > 2048 ||
+        height > 2048 ||
+        x + width > fullWidth ||
+        y + height > fullHeight) {
+      throw const DocumentFailure(DocumentProblem.corrupt);
+    }
+  }
+
+  final int fullWidth;
+  final int fullHeight;
+  final int x;
+  final int y;
+  final int width;
+  final int height;
+
+  PageBox get box => PageBox(
+    x / fullWidth,
+    y / fullHeight,
+    (x + width) / fullWidth,
+    (y + height) / fullHeight,
+  );
+}
+
+abstract interface class NativeRegionRenderer {
+  Future<ui.Image> renderRegion(int number, NativeRenderRegion region);
+}
+
+/// Fit the visible page region within a 2048 x 2048 physical-pixel budget.
+/// Leave two pixels for outward rounding; reduce virtual resolution uniformly.
+NativeRenderRegion planNativeRegion({
+  required PageBox visible,
+  required double aspect,
+  required double requestedWidth,
+}) {
+  if (!aspect.isFinite ||
+      aspect <= 0 ||
+      !requestedWidth.isFinite ||
+      requestedWidth <= 0) {
+    throw const DocumentFailure(DocumentProblem.corrupt);
+  }
+  final fractionWidth = visible.right - visible.left;
+  final fractionHeight = visible.bottom - visible.top;
+  final fullWidth = [
+    requestedWidth,
+    16384.0,
+    16384 * aspect,
+    2046 / fractionWidth,
+    2046 * aspect / fractionHeight,
+  ].reduce(math.min).floor().clamp(1, 16384).toInt();
+  final fullHeight = (fullWidth / aspect).round().clamp(1, 16384).toInt();
+  final x = (visible.left * fullWidth).floor();
+  final y = (visible.top * fullHeight).floor();
+  final right = (visible.right * fullWidth).ceil();
+  final bottom = (visible.bottom * fullHeight).ceil();
+  return NativeRenderRegion(
+    fullWidth: fullWidth,
+    fullHeight: fullHeight,
+    x: x,
+    y: y,
+    width: right - x,
+    height: bottom - y,
+  );
+}
+
 /// Bounded authenticated PNG decode. Do not write protected bytes to a file
 /// or use Flutter's shared ImageCache. Caller owns/disposes the decoded image.
 Future<ui.Image> readDocumentImage(

@@ -7,6 +7,7 @@ import 'dart:typed_data';
 import 'package:cryptography/cryptography.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gr8_app/features/documents/data/pdfium_document.dart';
+import 'package:gr8_app/features/documents/data/page_image.dart';
 import 'package:gr8_app/features/documents/domain/document.dart';
 import 'package:gr8_app/features/documents/presentation/reader_bloc.dart';
 import 'package:gr8_app/features/library/domain/library.dart';
@@ -223,6 +224,28 @@ void main() {
     await bloc.close();
     expect(authority.closed, isTrue);
   }, timeout: const Timeout(Duration(seconds: 120)));
+
+  test('native viewport render matches full-page pixel coordinates', () async {
+    final authority = await _Authority.create(_pdf());
+    final document = await PdfiumDocument.open(authority, _binding);
+    addTearDown(document.close);
+    final full = await document.renderPage(2, 612, 792);
+    addTearDown(full.dispose);
+    final region = NativeRenderRegion(
+      fullWidth: 612, fullHeight: 792,
+      x: 60, y: 100, width: 150, height: 120,
+    );
+    final detail = await document.renderRegion(2, region);
+    addTearDown(detail.dispose);
+    expect(detail.width, 150);
+    expect(detail.height, 120);
+    final fullBytes = (await full.toByteData())!;
+    final detailBytes = (await detail.toByteData())!;
+    for (final (x, y) in [(30, 30), (10, 10), (100, 60)]) {
+      expect(detailBytes.getUint32((y * 150 + x) * 4),
+          fullBytes.getUint32(((y + 100) * 612 + x + 60) * 4));
+    }
+  }, timeout: const Timeout(Duration(seconds: 90)));
 
   test('real PDFium fails closed on tampered authenticated ciphertext', () async {
     final authority = await _Authority.create(_pdf());

@@ -58,3 +58,9 @@ PR #41 only: owner-approved temporary Apple runner deferral (2026-12-10).
 Source CI, PDFium proof and Windows/Android/Linux remain mandatory. macOS and
 iOS simulator are pending on the final candidate; manual Apple builds and
 future PR planning retain the normal policy. See [Reader](READER.md).
+
+
+P07 viewport detail candidate: retain the base page and render one bounded
+high-resolution visible region via the same authorized PDFium document.
+Source geometry and encrypted native pixel-equivalence tests are required;
+real-device performance and final Apple acceptance remain open.

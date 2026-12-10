@@ -8,6 +8,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/security/learner_lifecycle.dart';
 import '../../../design_system/components/gr8_icon.dart';
+import '../data/page_image.dart';
 import '../domain/document.dart';
 import 'reader_bloc.dart';
 
@@ -144,6 +145,9 @@ class _ReaderSurfaceState extends State<_ReaderSurface> {
   _Flow _flow = _Flow.horizontal;
   double? _pagePreview;
   Timer? _hideTimer;
+  ui.Image? _detailImage;
+  NativeRenderRegion? _detailRegion;
+  int _detailRevision = 0;
 
   ReaderState get state => widget.state;
   ReaderBloc get bloc => widget.bloc;
@@ -162,6 +166,7 @@ class _ReaderSurfaceState extends State<_ReaderSurface> {
       _last = null;
       _points = [];
       _pagePreview = null;
+      _clearDetail();
       _transform.value = Matrix4.identity();
     }
   }
@@ -184,9 +189,58 @@ class _ReaderSurfaceState extends State<_ReaderSurface> {
   @override
   void dispose() {
     _hideTimer?.cancel();
+    _clearDetail();
     bloc.cancelSearch();
     _transform.dispose();
     super.dispose();
+  }
+
+  void _clearDetail() {
+    ++_detailRevision;
+    _detailImage?.dispose();
+    _detailImage = null;
+    _detailRegion = null;
+  }
+
+  Future<void> _renderViewport(Size page, Size viewport, double dpr) async {
+    if (!mounted || state.info?.pdfBinding == null || _tool != _Tool.read) {
+      return;
+    }
+    final scale = _transform.value.getMaxScaleOnAxis();
+    if (scale <= 1.05) return;
+    final origin = Offset(
+      (viewport.width - page.width) / 2,
+      (viewport.height - page.height) / 2,
+    );
+    final topLeft = _transform.toScene(Offset.zero) - origin;
+    final bottomRight =
+        _transform.toScene(Offset(viewport.width, viewport.height)) - origin;
+    final left = (topLeft.dx / page.width).clamp(0.0, 1.0).toDouble();
+    final top = (topLeft.dy / page.height).clamp(0.0, 1.0).toDouble();
+    final right = (bottomRight.dx / page.width).clamp(0.0, 1.0).toDouble();
+    final bottom = (bottomRight.dy / page.height).clamp(0.0, 1.0).toDouble();
+    if (right <= left || bottom <= top) return;
+    final region = planNativeRegion(
+      visible: PageBox(left, top, right, bottom),
+      aspect: page.width / page.height,
+      requestedWidth: page.width * dpr * scale,
+    );
+    if (region.fullWidth <= (state.image?.width ?? 0)) return;
+    final revision = ++_detailRevision;
+    final number = state.page;
+    bool active() =>
+        mounted && revision == _detailRevision && state.page == number;
+    final detail = await bloc.renderDetail(number, region, active);
+    if (!active()) {
+      detail?.dispose();
+      return;
+    }
+    if (detail == null) return;
+    setState(() {
+      _detailImage?.dispose();
+      _detailImage = detail;
+      _detailRegion = region;
+    });
   }
 
   void _page(int value) {
@@ -502,6 +556,7 @@ class _ReaderSurfaceState extends State<_ReaderSurface> {
                             () {
                               setState(() {
                                 _spread = !_spread;
+                                _clearDetail();
                                 _transform.value = Matrix4.identity();
                               });
                               _reveal();
@@ -723,7 +778,22 @@ class _ReaderSurfaceState extends State<_ReaderSurface> {
         final height = width / ratio;
         final size = Size(width, height);
         final paper = _paperFilter(_paper);
-        Widget content = _OwnedImage(image: image);
+        final detail = _detailImage;
+        final region = _detailRegion?.box;
+        Widget content = Stack(
+          fit: StackFit.expand,
+          children: [
+            _OwnedImage(image: image),
+            if (detail != null && region != null)
+              Positioned(
+                left: region.left * width,
+                top: region.top * height,
+                width: (region.right - region.left) * width,
+                height: (region.bottom - region.top) * height,
+                child: _OwnedImage(image: detail),
+              ),
+          ],
+        );
         if (paper != null) {
           content = ColorFiltered(colorFilter: paper, child: content);
         }
@@ -733,14 +803,20 @@ class _ReaderSurfaceState extends State<_ReaderSurface> {
           scaleEnabled: _tool == _Tool.read,
           minScale: 1,
           maxScale: 5,
+          onInteractionStart: (_) {
+            if (_detailImage != null || state.info?.pdfBinding != null) {
+              setState(_clearDetail);
+            }
+          },
           onInteractionEnd: (details) {
             if (state.info?.pdfBinding != null && _tool == _Tool.read) {
-              final pixels =
-                  (width *
-                          MediaQuery.devicePixelRatioOf(context) *
-                          _transform.value.getMaxScaleOnAxis())
-                      .ceil();
-              unawaited(bloc.sharpen(pixels));
+              unawaited(
+                _renderViewport(
+                  size,
+                  constraints.biggest,
+                  MediaQuery.devicePixelRatioOf(context),
+                ),
+              );
             }
             if (_tool != _Tool.read ||
                 _transform.value.getMaxScaleOnAxis() > 1.05) {

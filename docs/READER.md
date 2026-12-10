@@ -105,3 +105,21 @@ head branch, never applies to future PRs or manual builds, and must not be used
 for Apple distribution or final device acceptance. Re-run both Apple targets
 on the accepted Main commit when runners are available. No production API or
 server activation.
+
+### Viewport detail rendering candidate (2026-12-10)
+
+The existing native page surface now retains its ordinary base render and
+requests a single bounded visible-region detail bitmap after a zoom/pan
+interaction. PDFium renders directly into that sub-region using the same
+admitted document, not a crop of a full-resolution raster. The virtual page
+is capped at 16384 pixels per axis and each detail bitmap at 2048 per axis
+(16 MiB RGBA payload maximum, not a process RAM limit). Existing normalized
+marks and visible watermark remain above both images. Discard stale detail
+on interaction or page change, dispose owned handles on replacement/exit and
+reject render results after invalidation. No shared image cache, disk cache,
+new engine, or server change. The prior full-page sharpen API is retained for
+historical source tests; the interactive native surface uses the region path.
+The native encrypted fixture compares region pixels against the corresponding
+full-page pixels. This is a bounded viewport render, not a complete tiled
+LRU/prefetch system or measured device performance claim. Actual device
+latency, memory, crop/rotation and interaction acceptance remain open.

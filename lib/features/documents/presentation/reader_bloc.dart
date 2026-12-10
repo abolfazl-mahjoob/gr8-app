@@ -395,6 +395,48 @@ final class ReaderBloc extends Cubit<ReaderState> {
     return ReaderSearchResult(hits, complete: true);
   }
 
+  /// Render the active viewport on the existing serialized native queue.
+  /// The caller owns the image; discard any obsolete or unauthorized result.
+  Future<ui.Image?> renderDetail(
+    int page,
+    NativeRenderRegion region,
+    bool Function() active,
+  ) {
+    final source = _source;
+    if (!_valid ||
+        _info?.pdfBinding == null ||
+        source is! NativeRegionRenderer ||
+        page != _page) {
+      return Future<ui.Image?>.value();
+    }
+    final revision = _revision;
+    final operation = _loads.then<ui.Image?>((_) async {
+      if (!_valid || revision != _revision || !active()) return null;
+      ui.Image? image;
+      try {
+        image = await (source as NativeRegionRenderer).renderRegion(
+          page,
+          region,
+        );
+        if (!_valid || revision != _revision || !active()) {
+          image.dispose();
+          return null;
+        }
+        return image;
+      } on DocumentFailure catch (failure) {
+        image?.dispose();
+        await block(failure.problem);
+        return null;
+      } catch (_) {
+        image?.dispose();
+        await block(DocumentProblem.unavailable);
+        return null;
+      }
+    });
+    _loads = operation.then<void>((_) {}, onError: (Object _, StackTrace _) {});
+    return operation;
+  }
+
   /// Only visible page-list tiles request previews. A single queue avoids
   /// parallel full-size page downloads; disposed tiles are skipped.
   Future<ui.Image?> preview(int page, bool Function() active) =>
