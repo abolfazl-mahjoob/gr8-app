@@ -32,7 +32,10 @@ void main() {
     );
     expect(built.length, lessThan(30));
     expect(find.text('Course 499'), findsNothing);
-    tester.state<ScrollableState>(find.byType(Scrollable)).position.jumpTo(1200);
+    tester
+        .state<ScrollableState>(find.byType(Scrollable))
+        .position
+        .jumpTo(1200);
     await tester.pumpAndSettle();
     expect(built.any((index) => index >= 10), isTrue);
     expect(built.length, lessThan(50));

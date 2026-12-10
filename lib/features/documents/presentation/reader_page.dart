@@ -1092,54 +1092,54 @@ class _FacingPageState extends State<_FacingPage> {
               child: GestureDetector(
                 onTap: widget.onActivate,
                 child: SizedBox(
-                width: width,
-                height: width / ratio,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    artwork,
-                    IgnorePointer(
-                      child: CustomPaint(
-                        painter: _MarksPainter(
-                          widget.marks,
-                          const [],
-                          const [],
-                          MarkColor.yellow,
+                  width: width,
+                  height: width / ratio,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      artwork,
+                      IgnorePointer(
+                        child: CustomPaint(
+                          painter: _MarksPainter(
+                            widget.marks,
+                            const [],
+                            const [],
+                            MarkColor.yellow,
+                          ),
                         ),
                       ),
-                    ),
-                    if (_focused)
-                      Positioned.fill(
-                        child: IgnorePointer(
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              border: Border.all(
-                                color: Theme.of(context).colorScheme.primary,
-                                width: 3,
+                      if (_focused)
+                        Positioned.fill(
+                          child: IgnorePointer(
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                border: Border.all(
+                                  color: Theme.of(context).colorScheme.primary,
+                                  width: 3,
+                                ),
                               ),
                             ),
                           ),
                         ),
-                      ),
-                    Center(
-                      child: Transform.rotate(
-                        angle: -0.35,
-                        child: Text(
-                          widget.watermark,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Color(0x52607495),
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
+                      Center(
+                        child: Transform.rotate(
+                          angle: -0.35,
+                          child: Text(
+                            widget.watermark,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Color(0x52607495),
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-            ),
             ),
           ),
         );

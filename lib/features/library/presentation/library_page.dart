@@ -164,7 +164,9 @@ class _LibraryScreenState extends State<_LibraryScreen> {
                   ),
                   Text(
                     'دسترسی و پیشرفت هر دوره به‌صورت مستقل از حساب دریافت می‌شود.',
-                    style: gameMuted(context)?.copyWith(fontSize: 13, height: 1.95),
+                    style: gameMuted(
+                      context,
+                    )?.copyWith(fontSize: 13, height: 1.95),
                   ),
                 ],
               ),
@@ -183,102 +185,102 @@ class _LibraryScreenState extends State<_LibraryScreen> {
                   border: Border.all(color: colors.outlineVariant),
                 ),
                 child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Row(
-                      children: [
-                              Gr8Icon(Gr8Glyph.search, color: colors.onSurfaceVariant),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Semantics(
-                                  label: 'جست‌وجوی دوره',
-                                  child: TextField(
-                                    key: const Key('library-query'),
-                                    controller: _query,
-                                    maxLength: 100,
-                                    textInputAction: TextInputAction.search,
-                                    onSubmitted: (_) => _submit(),
-                                    onChanged: _scheduleSearch,
-                                    style: theme.textTheme.bodySmall?.copyWith(
-                                      color: colors.onSurface,
-                                      fontSize: 12,
-                                    ),
-                                    decoration: const InputDecoration(
-                                      hintText: 'دنبال چه دوره‌ای هستی؟',
-                                      counterText: '',
-                                      isDense: true,
-                                      filled: false,
-                                      contentPadding: EdgeInsets.zero,
-                                      constraints: BoxConstraints(),
-                                      border: InputBorder.none,
-                                      enabledBorder: InputBorder.none,
-                                      focusedBorder: InputBorder.none,
-                                      disabledBorder: InputBorder.none,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
+                  padding: const EdgeInsets.all(12),
+                  child: Row(
+                    children: [
+                      Gr8Icon(Gr8Glyph.search, color: colors.onSurfaceVariant),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Semantics(
+                          label: 'جست‌وجوی دوره',
+                          child: TextField(
+                            key: const Key('library-query'),
+                            controller: _query,
+                            maxLength: 100,
+                            textInputAction: TextInputAction.search,
+                            onSubmitted: (_) => _submit(),
+                            onChanged: _scheduleSearch,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: colors.onSurface,
+                              fontSize: 12,
+                            ),
+                            decoration: const InputDecoration(
+                              hintText: 'دنبال چه دوره‌ای هستی؟',
+                              counterText: '',
+                              isDense: true,
+                              filled: false,
+                              contentPadding: EdgeInsets.zero,
+                              constraints: BoxConstraints(),
+                              border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none,
+                              disabledBorder: InputBorder.none,
+                            ),
                           ),
                         ),
-                      ),
-                      Wrap(
-                        key: const Key('reference-library-filters'),
-                        spacing: 7,
-                        runSpacing: 7,
-                        children: [
-                          for (final filter in LibraryFilter.values)
-                            Semantics(
-                              selected: _filter == filter,
-                              child: OutlinedButton(
-                                key: ValueKey('library-filter-${filter.name}'),
-                                style: OutlinedButton.styleFrom(
-                                  foregroundColor: _filter == filter
-                                      ? colors.primary
-                                      : colors.onSurfaceVariant,
-                                  backgroundColor: _filter == filter
-                                      ? colors.primaryContainer
-                                      : colors.surface,
-                                  side: BorderSide(
-                                    color: _filter == filter
-                                        ? const Color(0xFFB5C4E4)
-                                        : colors.outlineVariant,
-                                  ),
-                                  shape: const StadiumBorder(),
-                                  minimumSize: Size.zero,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 13,
-                                    vertical: 9,
-                                  ),
-                                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                                  textStyle: const TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w700,
-                                    height: 1.75,
-                                  ),
-                                ),
-                                onPressed: () {
-                                  if (_filter == filter) return;
-                                  setState(() => _filter = filter);
-                                  _submit();
-                                },
-                                child: Text(_filterLabel(filter)),
-                              ),
-                            ),
-                        ],
                       ),
                     ],
                   ),
                 ),
-                SliverToBoxAdapter(
-                  child: SizedBox(
-                    height: MediaQuery.sizeOf(context).width >= 640 ? 20 : 16,
-                  ),
-                ),
-                const _LibraryResults(),
-              ],
-            );
-          }
-        }
+              ),
+              Wrap(
+                key: const Key('reference-library-filters'),
+                spacing: 7,
+                runSpacing: 7,
+                children: [
+                  for (final filter in LibraryFilter.values)
+                    Semantics(
+                      selected: _filter == filter,
+                      child: OutlinedButton(
+                        key: ValueKey('library-filter-${filter.name}'),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: _filter == filter
+                              ? colors.primary
+                              : colors.onSurfaceVariant,
+                          backgroundColor: _filter == filter
+                              ? colors.primaryContainer
+                              : colors.surface,
+                          side: BorderSide(
+                            color: _filter == filter
+                                ? const Color(0xFFB5C4E4)
+                                : colors.outlineVariant,
+                          ),
+                          shape: const StadiumBorder(),
+                          minimumSize: Size.zero,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 13,
+                            vertical: 9,
+                          ),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          textStyle: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            height: 1.75,
+                          ),
+                        ),
+                        onPressed: () {
+                          if (_filter == filter) return;
+                          setState(() => _filter = filter);
+                          _submit();
+                        },
+                        child: Text(_filterLabel(filter)),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        SliverToBoxAdapter(
+          child: SizedBox(
+            height: MediaQuery.sizeOf(context).width >= 640 ? 20 : 16,
+          ),
+        ),
+        const _LibraryResults(),
+      ],
+    );
+  }
+}
 
 class _LibraryResults extends StatelessWidget {
   const _LibraryResults();

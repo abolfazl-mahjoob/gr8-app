@@ -98,7 +98,10 @@ class Gr8Workspace extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (sidebar)
-                  _SideNavigation(destinations: destinations, expanded: expanded),
+                  _SideNavigation(
+                    destinations: destinations,
+                    expanded: expanded,
+                  ),
                 Expanded(
                   child: Column(
                     children: [
@@ -146,7 +149,8 @@ class Gr8Workspace extends StatelessWidget {
                                 builder: (context, body) {
                                   final inset =
                                       ((body.maxWidth -
-                                                  BrandMetrics.contentMaxWidth) /
+                                                  BrandMetrics
+                                                      .contentMaxWidth) /
                                               2)
                                           .clamp(padding, double.infinity)
                                           .toDouble();
