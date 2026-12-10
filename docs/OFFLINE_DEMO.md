@@ -149,8 +149,10 @@ Owner limited changes to the completion card, lesson note form and three-way
 navigation (previous, existing course path, next) below the content. Keep the
 current syllabus/sidebar, mobile syllabus entry, native player, reader, live
 and assessment content designs. No horizontal lesson selector. The content
-retains its existing bounded viewport; the main column scrolls to the support
-sections, hidden in immersive focus without replacing the content owner.
+keeps a bounded viewport, reserving a 56 logical-pixel completion-card peek
+on normal viewports taller than 400 pixels. The main column scrolls to the
+support sections, hidden in immersive focus without replacing the content
+owner or note form.
 Offline review actions are synthetic in-memory only; no real completion/XP or
 note write contract is published. Real completion remains server-owned and
 note submission is disabled without an approved adapter. No new backend or

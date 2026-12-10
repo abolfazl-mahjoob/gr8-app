@@ -440,15 +440,12 @@ class DemoLearningSession
                   completed: item.completed ?? false,
                 ),
     ];
+    final completed = lessons.where((item) => item.completed).length;
     return LearningSnapshot(
       course: detail.course.ref,
-      percent: lessons.isEmpty
-          ? 0
-          : (lessons.where((item) => item.completed).length * 100 /
-                    lessons.length)
-                .round(),
+      percent: lessons.isEmpty ? 0 : (completed * 100 / lessons.length).round(),
       requiredCount: lessons.length,
-      completedCount: lessons.where((item) => item.completed).length,
+      completedCount: completed,
       next: detail.resume,
       lessons: lessons,
       certificate: CertificateView(
@@ -462,16 +459,14 @@ class DemoLearningSession
   Future<ResumeReceipt> recordResume(ResumeIntent intent) async {
     final previous = owner.receipts[intent.id];
     if (previous != null) return previous;
-    final old = owner.resumes[intent.lesson];
+    final old = (await read()).progress(intent.lesson);
     final applied = (old?.revision ?? 0) == intent.expectedRevision;
     if (applied) {
       owner.resumes[intent.lesson] = LessonProgress(
         lesson: intent.lesson,
         revision: intent.expectedRevision + 1,
         resume: intent.position,
-        completed: old?.completed ??
-            (await read()).progress(intent.lesson)?.completed ??
-            false,
+        completed: old?.completed ?? false,
       );
     }
     return owner.receipts[intent.id] = ResumeReceipt(

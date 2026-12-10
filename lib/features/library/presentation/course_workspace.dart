@@ -178,7 +178,7 @@ class _WorkspaceState extends State<_Workspace> with WidgetsBindingObserver {
   LibraryLesson? _selected;
   bool _focus = false;
   final _collapsed = <String>{};
-  final _position = ValueNotifier<Duration>(Duration.zero);
+  final _position = ValueNotifier<Duration?>(null);
 
   List<LibraryLesson> get _lessons => [
     for (final section in widget.data.sections) ...section.lessons,
@@ -254,7 +254,7 @@ class _WorkspaceState extends State<_Workspace> with WidgetsBindingObserver {
     if (_selected?.ref == lesson.ref) return;
     _learning?.reopenLesson(lesson.ref);
     _sync();
-    _position.value = Duration.zero;
+    _position.value = null;
     setState(() {
       _selected = lesson;
       _focus = false;
@@ -486,34 +486,41 @@ class _WorkspaceState extends State<_Workspace> with WidgetsBindingObserver {
     builder: (context, viewport) {
       final previous = _adjacent(-1);
       final next = _adjacent(1);
+      final height = viewport.maxHeight;
+      final contentHeight = !_focus && height > 400 ? height - 56 : height;
       return SingleChildScrollView(
-        key: PageStorageKey(lesson.ref),
+        primary: false,
+        key: const Key('lesson-body-scroll'),
         physics: _focus ? const NeverScrollableScrollPhysics() : null,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SizedBox(
-              height: viewport.maxHeight,
-              child: _content(lesson),
-            ),
-            if (!_focus)
-              Padding(
-                padding: const EdgeInsets.all(12),
-                child: LessonSupport(
-                  lesson: lesson,
-                  learning: _learning,
-                  position: _position,
-                  onPrevious: previous == null ? null : () => _select(previous),
-                  onNext: next == null ? null : () => _select(next),
-                  onPath: () {
-                    _sync();
-                    context.push<void>(
-                      '/library-path',
-                      extra: widget.data.course.ref,
-                    );
-                  },
+            SizedBox(height: contentHeight, child: _content(lesson)),
+            Offstage(
+              offstage: _focus,
+              child: ExcludeFocus(
+                excluding: _focus,
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: LessonSupport(
+                    lesson: lesson,
+                    learning: _learning,
+                    position: _position,
+                    onPrevious: previous == null
+                        ? null
+                        : () => _select(previous),
+                    onNext: next == null ? null : () => _select(next),
+                    onPath: () {
+                      _sync();
+                      context.push<void>(
+                        '/library-path',
+                        extra: widget.data.course.ref,
+                      );
+                    },
+                  ),
                 ),
               ),
+            ),
           ],
         ),
       );
@@ -607,7 +614,7 @@ class _WorkspaceState extends State<_Workspace> with WidgetsBindingObserver {
             _learning?.observe(lesson.ref, position);
             if (mounted &&
                 _selected?.ref == lesson.ref &&
-                _position.value.inSeconds != position.inSeconds) {
+                _position.value?.inSeconds != position.inSeconds) {
               _position.value = Duration(seconds: position.inSeconds);
             }
           },

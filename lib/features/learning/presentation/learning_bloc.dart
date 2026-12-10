@@ -337,6 +337,9 @@ final class LearningBloc extends Cubit<LearningState> {
     return _review(lesson, (actions) => actions.completeDemoLesson(lesson));
   }
 
+  Duration _lessonDuration(LessonRef lesson) =>
+      Duration(seconds: _lessons[lesson]?.durationSeconds ?? 0);
+
   Future<bool> saveDemoNote(
     LessonRef lesson, {
     required String title,
@@ -349,9 +352,7 @@ final class LearningBloc extends Cubit<LearningState> {
         (position != null &&
             (!_timed(lesson) ||
                 position.isNegative ||
-                position > Duration(
-                  seconds: _lessons[lesson]?.durationSeconds ?? 0,
-                )))) {
+                position > _lessonDuration(lesson)))) {
       return false;
     }
     return _review(
@@ -373,25 +374,25 @@ final class LearningBloc extends Cubit<LearningState> {
     if (!canReviewDemo ||
         !_lessons.containsKey(lesson) ||
         _busy ||
-        _reviewing ||
-        source is! OfflineLessonReviewActions) {
+        _reviewing) {
       return false;
     }
-    _reviewing = true;
-    _publish();
-    try {
-      await action(source as OfflineLessonReviewActions).timeout(
-        const Duration(seconds: 15),
-      );
-      if (!_valid) return false;
-      await _refresh();
-      return _valid;
-    } catch (_) {
-      return false;
-    } finally {
-      _reviewing = false;
+    if (source case final OfflineLessonReviewActions actions) {
+      _reviewing = true;
       _publish();
+      try {
+        await action(actions).timeout(const Duration(seconds: 15));
+        if (!_valid) return false;
+        await _refresh();
+        return _valid;
+      } catch (_) {
+        return false;
+      } finally {
+        _reviewing = false;
+        _publish();
+      }
     }
+    return false;
   }
 
   /// Explicitly accept the server position. Never silently rebase a stale

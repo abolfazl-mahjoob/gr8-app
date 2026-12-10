@@ -20,7 +20,7 @@ class LessonSupport extends StatefulWidget {
 
   final LibraryLesson lesson;
   final LearningBloc? learning;
-  final ValueListenable<Duration> position;
+  final ValueListenable<Duration?> position;
   final VoidCallback? onPrevious;
   final VoidCallback? onNext;
   final VoidCallback onPath;
@@ -96,12 +96,15 @@ class _LessonSupportState extends State<LessonSupport> {
     final learning = widget.learning;
     final state = learning?.state;
     final progress = state?.snapshot?.progress(widget.lesson.ref);
-    final completed = progress?.completed ??
-        (learning == null && widget.lesson.completed == true);
+    final initialCompleted =
+        learning == null && widget.lesson.completed == true;
+    final completed = progress?.completed ?? initialCompleted;
     final available = learning?.canReviewDemo == true;
     final busy = state?.syncing == true;
     final canComplete =
         learning?.canCompleteDemo(widget.lesson.ref) == true && !busy;
+    final canSave =
+        available && !busy && !_saving && _text.text.trim().isNotEmpty;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 12,
@@ -153,13 +156,9 @@ class _LessonSupportState extends State<LessonSupport> {
         Row(
           key: const Key('lesson-three-way-nav'),
           children: [
-            Expanded(
-              child: _navigation('درس قبلی', widget.onPrevious),
-            ),
+            Expanded(child: _navigation('درس قبلی', widget.onPrevious)),
             const SizedBox(width: 8),
-            Expanded(
-              child: _navigation('مسیر یادگیری', widget.onPath),
-            ),
+            Expanded(child: _navigation('مسیر یادگیری', widget.onPath)),
             const SizedBox(width: 8),
             Expanded(child: _navigation('بعدی', widget.onNext)),
           ],
@@ -181,10 +180,10 @@ class _LessonSupportState extends State<LessonSupport> {
                       ),
                     ),
                     if (_timed)
-                      ValueListenableBuilder<Duration>(
+                      ValueListenableBuilder<Duration?>(
                         valueListenable: widget.position,
                         builder: (context, value, _) => Text(
-                          _time(value),
+                          value == null ? '—' : _time(value),
                           textDirection: TextDirection.ltr,
                           style: theme.textTheme.bodySmall,
                         ),
@@ -217,13 +216,7 @@ class _LessonSupportState extends State<LessonSupport> {
                 ),
                 FilledButton.icon(
                   key: const Key('lesson-note-save'),
-                  onPressed:
-                      available &&
-                          !busy &&
-                          !_saving &&
-                          _text.text.trim().isNotEmpty
-                      ? _save
-                      : null,
+                  onPressed: canSave ? _save : null,
                   icon: const Gr8Icon(Gr8Glyph.check, size: 17),
                   label: Text(_saving ? 'در حال ذخیره' : 'ذخیره یادداشت'),
                 ),
