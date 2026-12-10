@@ -145,3 +145,10 @@ waiver. PR #43 source/native proof passed. Search cancellation and expired
 sessions must discard prior partial text, including on asynchronous read
 errors. Only active searches may return bounded partial results on timeout.
 Actual SDK, installed-device and performance evidence remain open.
+
+
+Deep performance candidate: lazy-build the mark-list rows and avoid repainting
+unchanged mark/selection/ink inputs. Preserve original mark geometry, native
+render resolution, encrypted block authority and existing no-cache policy.
+Large-file parser memory, authority latency and installed frame pacing remain
+measurement gates; no production reader fallback or new plaintext cache.

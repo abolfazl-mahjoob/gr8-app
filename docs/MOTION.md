@@ -30,3 +30,11 @@ profiling remain acceptance gates. No backend migration or deployment.
 P11 candidate: cache the existing native player surface for its admitted
 session; localize the visible watermark timer and honor reduced-motion for
 watermark movement and control fades. No optical experiment is introduced.
+
+
+Deep motion candidate: top-level destination routes are immediate and the
+shared workspace animates only the content viewport (210 ms mobile/180 ms
+desktop, 6/8 logical pixels, ease-out quartic). Avoid full-shell fades and
+double activity-section motion. Native Cupertino pushed-detail gestures and
+immediate media/authentication transitions remain. Installed visual/frame
+acceptance is required; see [Deep performance](DEEP_PERFORMANCE.md).

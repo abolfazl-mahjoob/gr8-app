@@ -107,3 +107,13 @@ five targets, superseding the temporary PR #41 Apple build omission for that
 later candidate. PR #44 Main CI 48658426246 passed; its source-only planner
 required no native rebuild. These are development evidence, not release or
 installed-device acceptance. Step 6 and native distribution remain deferred.
+
+
+## Deep performance and motion follow-up (2026-12-11)
+
+Owner reported lag and unsatisfactory route animations. One scoped source
+candidate addresses code-inspection findings on allocation and unnecessary UI
+work, with profile-only frame diagnostics and a reproducible installed test
+protocol. See [Deep performance](DEEP_PERFORMANCE.md). Real device numbers,
+seamless native ABR and visual approval remain open. No optical/lab, SDK or
+packaging work is reactivated.
