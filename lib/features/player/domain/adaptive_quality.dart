@@ -41,7 +41,8 @@ final class AdaptiveQualityPolicy {
     final buffer = (frame.buffer - frame.position).inMicroseconds / speed;
     if (index > 0 &&
         sinceSwitch >= const Duration(seconds: 8) &&
-        (frame.buffering || buffer < const Duration(seconds: 8).inMicroseconds) &&
+        (frame.buffering ||
+            buffer < const Duration(seconds: 8).inMicroseconds) &&
         budget < sorted[index].bitrate * 1.3) {
       final lower = sorted
           .take(index)

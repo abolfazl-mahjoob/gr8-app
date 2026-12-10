@@ -162,13 +162,15 @@ final class PdfiumDocument implements AuthorizedDocument, NativePageRenderer {
   static String _logicalWord(String word, List<ui.Rect> boxes) {
     final rtl = _rtlLetters.hasMatch(word);
     if ((!rtl && !_ltrLettersAndDigits.hasMatch(word)) ||
-        word.length < 2 || boxes.length != word.length ||
+        word.length < 2 ||
+        boxes.length != word.length ||
         boxes.any((box) => box.isEmpty)) {
       return word;
     }
     final indices = List<int>.generate(word.length, (index) => index)
       ..sort((a, b) => boxes[a].center.dx.compareTo(boxes[b].center.dx));
-    final horizontal = boxes[indices.last].center.dx - boxes[indices.first].center.dx;
+    final horizontal =
+        boxes[indices.last].center.dx - boxes[indices.first].center.dx;
     var minY = boxes.first.center.dy;
     var maxY = minY;
     for (final box in boxes) {
@@ -181,7 +183,9 @@ final class PdfiumDocument implements AuthorizedDocument, NativePageRenderer {
       final after = boxes[indices[i]];
       if (after.center.dx - before.center.dx < 0.01) return word;
     }
-    return String.fromCharCodes((rtl ? indices.reversed : indices).map((index) => word.codeUnitAt(index)));
+    return String.fromCharCodes(
+      (rtl ? indices.reversed : indices).map((index) => word.codeUnitAt(index)),
+    );
   }
 
   @override
@@ -190,7 +194,8 @@ final class PdfiumDocument implements AuthorizedDocument, NativePageRenderer {
     final raw = await page.loadText();
     _ensure();
     if (raw == null || raw.fullText.trim().isEmpty) return const <PageWord>[];
-    if (raw.fullText.length > 160000 || raw.charRects.length != raw.fullText.length) {
+    if (raw.fullText.length > 160000 ||
+        raw.charRects.length != raw.fullText.length) {
       throw const DocumentFailure(DocumentProblem.corrupt);
     }
     final words = <PageWord>[];
@@ -203,8 +208,10 @@ final class PdfiumDocument implements AuthorizedDocument, NativePageRenderer {
       final boxes = <ui.Rect>[];
       for (var index = match.start; index < match.end; index++) {
         final box = raw.charRects[index].toRect(page: page);
-        if (!box.left.isFinite || !box.top.isFinite ||
-            !box.right.isFinite || !box.bottom.isFinite) {
+        if (!box.left.isFinite ||
+            !box.top.isFinite ||
+            !box.right.isFinite ||
+            !box.bottom.isFinite) {
           throw const DocumentFailure(DocumentProblem.corrupt);
         }
         boxes.add(box);
@@ -218,7 +225,12 @@ final class PdfiumDocument implements AuthorizedDocument, NativePageRenderer {
       final top = (bounds.top / page.height).clamp(0.0, 1.0).toDouble();
       final bottom = (bounds.bottom / page.height).clamp(0.0, 1.0).toDouble();
       if (right <= left || bottom <= top) continue;
-      words.add(PageWord(text: _logicalWord(word, boxes), box: PageBox(left, top, right, bottom)));
+      words.add(
+        PageWord(
+          text: _logicalWord(word, boxes),
+          box: PageBox(left, top, right, bottom),
+        ),
+      );
     }
     _ensure();
     return List<PageWord>.unmodifiable(words);
