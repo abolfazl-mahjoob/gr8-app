@@ -206,7 +206,12 @@ class _VisualProtectionLabControlsState
   bool _open = false;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Theme(
+    data: ThemeData.dark(useMaterial3: true),
+    child: Builder(builder: _buildControls),
+  );
+
+  Widget _buildControls(BuildContext context) {
     if (!_open) {
       return Material(
         color: Colors.black87,
@@ -263,7 +268,9 @@ class _VisualProtectionLabControlsState
                           value: settings.optical,
                           onChanged: (v) => controller.update(optical: v),
                         ),
-                        Text('Intensity: ${settings.strength.toStringAsFixed(1)}%'),
+                        Text(
+                          'Intensity: ${settings.strength.toStringAsFixed(1)}%',
+                        ),
                         Slider(
                           key: const Key('lab-strength'),
                           min: 0,
