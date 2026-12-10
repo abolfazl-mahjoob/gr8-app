@@ -1,4 +1,4 @@
-name: Publish verified offline demo
+name: Archive retired visual protection demo releases
 on:
   push:
     branches:
@@ -6,99 +6,32 @@ on:
     paths:
       - '.github/workflows/publish-verified-offline-demo.yml'
 permissions:
-  actions: read
   contents: write
-concurrency:
-  group: publish-demo-2026-12-10
-  cancel-in-progress: false
 jobs:
-  publish:
+  archive:
     if: github.repository == 'abolfazl-mahjoob/gr8-app' && github.ref == 'refs/heads/review/publish-offline-demo-20261210'
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 5
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: abolfazl-mahjoob/gr8-app
-      SOURCE_SHA: 3da64ae6c2431454f1ad4003cf5c594585676176
-      TAG: demo-2026-12-10-visual-lab
-      PREVIOUS_TAG: demo-2026-12-10-visual-protection
-      PREVIOUS_SHA: 642471b020e1f96d68a3f097250179c83a2c7bcb
-      BUILD_RUN: '48571112226'
-      CLIENT_RUN: '48571112036'
     steps:
-      - name: Wait for and verify the exact candidate runs
+      - name: Restore clean demo recommendation without changing assets
         shell: bash
         run: |
           set -euo pipefail
-          for pair in "$BUILD_RUN:.github/workflows/build.yml" "$CLIENT_RUN:.github/workflows/ci.yml"; do
-            run="${pair%%:*}"
-            workflow="${pair#*:}"
-            gh api "repos/$GH_REPO/actions/runs/$run" | jq -e --arg sha "$SOURCE_SHA" --arg workflow "$workflow" '.head_sha == $sha and .head_branch == "review/offline-demo" and .event == "pull_request" and .path == $workflow'
+          for pair in 'demo-2026-12-10:a8dafabb3175bdec431cd1fb430dcaf380f29bc8' 'demo-2026-12-10-visual-protection:642471b020e1f96d68a3f097250179c83a2c7bcb' 'demo-2026-12-10-visual-lab:3da64ae6c2431454f1ad4003cf5c594585676176'; do
+            tag="${pair%%:*}"
+            sha="${pair#*:}"
+            gh api "repos/$GH_REPO/git/ref/tags/$tag" | jq -e --arg sha "$sha" '.object.type == "commit" and .object.sha == $sha'
+            gh api "repos/$GH_REPO/releases/tags/$tag" | jq -e '.draft == false and .prerelease == true and (.assets | length) >= 5'
           done
-          for run in "$CLIENT_RUN" "$BUILD_RUN"; do
-            gh run watch "$run" --exit-status --interval 20
-            gh api "repos/$GH_REPO/actions/runs/$run" | jq -e --arg sha "$SOURCE_SHA" '.head_sha == $sha and .status == "completed" and .conclusion == "success"'
+          clean=demo-2026-12-10
+          gh api "repos/$GH_REPO/releases/tags/$clean" --jq .body > original.md
+          { printf '**Active clean offline demo — no experimental optical or lab overlays.**\n\n'; sed '1{/^\*\*Superseded/d;}' original.md; } > notes.md
+          gh release edit "$clean" --title 'GR8 Academy — Offline Demo (clean baseline)' --notes-file notes.md --prerelease --latest=false
+          for tag in demo-2026-12-10-visual-protection demo-2026-12-10-visual-lab; do
+            gh api "repos/$GH_REPO/releases/tags/$tag" --jq .body > original.md
+            { printf '**ARCHIVED — optical acceptance failed in owner device testing. Not recommended for use. See [clean offline demo](https://github.com/%s/releases/tag/%s). Assets preserved for research.**\n\n' "$GH_REPO" "$clean"; cat original.md; } > notes.md
+            gh release edit "$tag" --title "ARCHIVED — GR8 $tag" --notes-file notes.md --prerelease --latest=false
           done
-          gh api "repos/$GH_REPO/git/ref/tags/$PREVIOUS_TAG" | jq -e --arg sha "$PREVIOUS_SHA" '.object.type == "commit" and .object.sha == $sha'
-          gh api "repos/$GH_REPO/releases/tags/$PREVIOUS_TAG" | jq -e '.draft == false and .prerelease == true'
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            echo "Release already exists; refusing to overwrite." >&2
-            exit 1
-          fi
-      - name: Download only the five verified app artifacts
-        shell: bash
-        run: |
-          set -euo pipefail
-          gh run download "$BUILD_RUN" -n 'GR8 Installer Demo' -n 'GR8 Academy Android Demo' -n 'gr8-macos-offline-demo' -n 'gr8-linux-offline-demo' -n 'gr8-ios-simulator-offline-demo' -D downloaded
-          mkdir -p release
-          cp 'downloaded/GR8 Installer Demo/GR8 Installer.exe' release/GR8-Installer-Demo.exe
-          cp 'downloaded/GR8 Academy Android Demo/app-debug.apk' release/GR8-Academy-Android-Demo.apk
-          cp downloaded/gr8-macos-offline-demo/gr8-macos.tar.gz release/GR8-Academy-macOS-Demo.tar.gz
-          cp downloaded/gr8-linux-offline-demo/gr8-linux.tar.gz release/GR8-Academy-Linux-Demo.tar.gz
-          cp downloaded/gr8-ios-simulator-offline-demo/gr8-ios-simulator.tar.gz release/GR8-Academy-iOS-Simulator-Demo.tar.gz
-          for file in release/*; do test -s "$file"; done
-          test "$(find release -type f | wc -l)" -eq 5
-          (cd release && sha256sum * > SHA256SUMS.txt)
-      - name: Create a draft and verify all assets before publication
-        shell: bash
-        run: |
-          set -euo pipefail
-          cat > notes.md <<'NOTES'
-          Offline demonstration only — not a production release.
-          Uses synthetic local data and sample media; no live Academy API.
-          Open the flask icon in the player to access the temporary Visual Protection Lab. Compare independent optical and forensic layers, intensity, static patterns, pixel scale, original preset, baseline and the synthetic reference slide. Both layers start disabled. Camera-domain recovery, optical disruption and visual comfort remain unverified.
-          Windows: run the installer. Android: debug APK for testing.
-          macOS and Linux: development archives. iOS: simulator only, not a physical iPhone installer.
-          Development binaries may be unsigned or show OS security warnings.
-          Source: 3da64ae6c2431454f1ad4003cf5c594585676176
-          Verified build: https://github.com/abolfazl-mahjoob/gr8-app/actions/runs/48571112226
-          Client CI: https://github.com/abolfazl-mahjoob/gr8-app/actions/runs/48571112036
-          NOTES
-          gh release create "$TAG" --target "$SOURCE_SHA" --title 'GR8 Academy — Visual Protection Lab (2026-12-10)' --notes-file notes.md --draft --prerelease --latest=false
-          gh release upload "$TAG" release/*
-          gh release view "$TAG" --json isDraft,isPrerelease,assets > release.json
-          python3 - <<'PY'
-          import json, pathlib
-          data = json.loads(pathlib.Path("release.json").read_text())
-          assert data["isDraft"] and data["isPrerelease"]
-          expected = {p.name: p.stat().st_size for p in pathlib.Path("release").iterdir()}
-          actual = {a["name"]: a["size"] for a in data["assets"]}
-          assert expected == actual, (expected, actual)
-          PY
-          gh release edit "$TAG" --draft=false --prerelease --latest=false
-          gh release view "$TAG" --json url,isDraft,isPrerelease,assets
-          gh api "repos/$GH_REPO/git/ref/tags/$TAG" | jq -e --arg sha "$SOURCE_SHA" '.object.type == "commit" and .object.sha == $sha'
-          gh api "repos/$GH_REPO/releases/tags/$TAG" > published.json
-          python3 - <<'PY'
-          import hashlib, json, pathlib
-          data = json.loads(pathlib.Path("published.json").read_text())
-          assert not data["draft"] and data["prerelease"]
-          actual = {a["name"]: a for a in data["assets"]}
-          files = list(pathlib.Path("release").iterdir())
-          assert set(actual) == {p.name for p in files}
-          for p in files:
-              with p.open("rb") as f:
-                  digest = "sha256:" + hashlib.file_digest(f, "sha256").hexdigest()
-              assert actual[p.name]["size"] == p.stat().st_size
-              assert actual[p.name]["digest"] == digest
-          PY
