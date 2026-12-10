@@ -15,7 +15,6 @@ void main() {
     final access = DemoLearning();
     final lessons = detail.sections.expand((section) => section.lessons);
     final bloc = LearningBloc(access, fixture.course, lessons);
-    addTearDown(bloc.close);
     await bloc.start();
     final lesson = lessons.firstWhere((item) => item.ref == fixture.video);
     final position = ValueNotifier<Duration?>(const Duration(seconds: 23));
@@ -72,6 +71,7 @@ void main() {
     expect(note.position, const Duration(seconds: 23));
     expect(access.notes.containsKey(fixture.assessment), isFalse);
     await tester.pumpWidget(const SizedBox());
+    await bloc.close();
     expect(tester.takeException(), isNull);
   });
 }

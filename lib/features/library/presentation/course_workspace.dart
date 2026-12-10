@@ -486,6 +486,14 @@ class _WorkspaceState extends State<_Workspace> with WidgetsBindingObserver {
     builder: (context, viewport) {
       final previous = _adjacent(-1);
       final next = _adjacent(1);
+      void selectPrevious() {
+        if (previous != null) _select(previous);
+      }
+
+      void selectNext() {
+        if (next != null) _select(next);
+      }
+
       final height = viewport.maxHeight;
       final contentHeight = !_focus && height > 400 ? height - 56 : height;
       return SingleChildScrollView(
@@ -506,10 +514,8 @@ class _WorkspaceState extends State<_Workspace> with WidgetsBindingObserver {
                     lesson: lesson,
                     learning: _learning,
                     position: _position,
-                    onPrevious: previous == null
-                        ? null
-                        : () => _select(previous),
-                    onNext: next == null ? null : () => _select(next),
+                    onPrevious: previous == null ? null : selectPrevious,
+                    onNext: next == null ? null : selectNext,
                     onPath: () {
                       _sync();
                       context.push<void>(

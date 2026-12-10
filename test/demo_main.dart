@@ -401,6 +401,7 @@ class DemoLearning implements LearningAccess {
   final journal = study.FixtureJournal();
   final resumes = <LessonRef, LessonProgress>{};
   final notes = <LessonRef, List<DemoLessonNote>>{};
+  final reviewed = <LessonRef>{};
   final receipts = <String, ResumeReceipt>{};
   @override
   Future<AuthorizedLearning> authorize(CourseRef course) async =>
@@ -441,9 +442,13 @@ class DemoLearningSession
                 ),
     ];
     final completed = lessons.where((item) => item.completed).length;
+    final reviewed = owner.reviewed.any((ref) => ref.course == binding.course);
+    final percent = lessons.isEmpty
+        ? 0
+        : (completed * 100 / lessons.length).round();
     return LearningSnapshot(
       course: detail.course.ref,
-      percent: lessons.isEmpty ? 0 : (completed * 100 / lessons.length).round(),
+      percent: reviewed ? percent : (detail.course.progressPercent ?? 0),
       requiredCount: lessons.length,
       completedCount: completed,
       next: detail.resume,
@@ -497,6 +502,7 @@ class DemoLearningSession
     }
     final old = (await read()).progress(lesson)!;
     _reviewLesson(lesson);
+    owner.reviewed.add(lesson);
     owner.resumes[lesson] = LessonProgress(
       lesson: lesson,
       revision: old.revision,

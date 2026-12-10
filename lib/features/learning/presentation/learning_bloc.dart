@@ -371,10 +371,8 @@ final class LearningBloc extends Cubit<LearningState> {
     Future<void> Function(OfflineLessonReviewActions actions) action,
   ) async {
     final source = _session;
-    if (!canReviewDemo ||
-        !_lessons.containsKey(lesson) ||
-        _busy ||
-        _reviewing) {
+    if (!canReviewDemo || !_lessons.containsKey(lesson)) return false;
+    if (_busy || _reviewing) {
       return false;
     }
     if (source case final OfflineLessonReviewActions actions) {
@@ -385,6 +383,13 @@ final class LearningBloc extends Cubit<LearningState> {
         if (!_valid) return false;
         await _refresh();
         return _valid;
+      } on LearningFailure catch (failure) {
+        if (failure.problem == LearningProblem.denied ||
+            failure.problem == LearningProblem.expired ||
+            failure.problem == LearningProblem.invalid) {
+          await block(failure.problem);
+        }
+        return false;
       } catch (_) {
         return false;
       } finally {
