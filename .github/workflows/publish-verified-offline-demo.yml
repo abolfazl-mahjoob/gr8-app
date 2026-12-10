@@ -1,0 +1,80 @@
+name: Publish verified offline demo
+on:
+  push:
+    branches:
+      - review/publish-offline-demo-20261210
+    paths:
+      - '.github/workflows/publish-verified-offline-demo.yml'
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: publish-demo-2026-12-10
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'abolfazl-mahjoob/gr8-app' && github.ref == 'refs/heads/review/publish-offline-demo-20261210'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: abolfazl-mahjoob/gr8-app
+      SOURCE_SHA: a8dafabb3175bdec431cd1fb430dcaf380f29bc8
+      TAG: demo-2026-12-10
+      BUILD_RUN: '48498093872'
+      CLIENT_RUN: '48498093638'
+      PDF_RUN: '48498093729'
+    steps:
+      - name: Verify the exact successful source runs
+        shell: bash
+        run: |
+          set -euo pipefail
+          for run in "$BUILD_RUN" "$CLIENT_RUN" "$PDF_RUN"; do
+            gh api "repos/$GH_REPO/actions/runs/$run" | jq -e --arg sha "$SOURCE_SHA" '.head_sha == $sha and .head_branch == "review/offline-demo" and .event == "pull_request" and .status == "completed" and .conclusion == "success"'
+          done
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release already exists; refusing to overwrite." >&2
+            exit 1
+          fi
+      - name: Download only the five verified app artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh run download "$BUILD_RUN" -n 'GR8 Installer Demo' -n 'GR8 Academy Android Demo' -n 'gr8-macos-offline-demo' -n 'gr8-linux-offline-demo' -n 'gr8-ios-simulator-offline-demo' -D downloaded
+          mkdir -p release
+          cp 'downloaded/GR8 Installer Demo/GR8 Installer.exe' release/GR8-Installer-Demo.exe
+          cp 'downloaded/GR8 Academy Android Demo/app-debug.apk' release/GR8-Academy-Android-Demo.apk
+          cp downloaded/gr8-macos-offline-demo/gr8-macos.tar.gz release/GR8-Academy-macOS-Demo.tar.gz
+          cp downloaded/gr8-linux-offline-demo/gr8-linux.tar.gz release/GR8-Academy-Linux-Demo.tar.gz
+          cp downloaded/gr8-ios-simulator-offline-demo/gr8-ios-simulator.tar.gz release/GR8-Academy-iOS-Simulator-Demo.tar.gz
+          for file in release/*; do test -s "$file"; done
+          test "$(find release -type f | wc -l)" -eq 5
+          (cd release && sha256sum * > SHA256SUMS.txt)
+      - name: Create a draft and verify all assets before publication
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > notes.md <<'NOTES'
+          Offline demonstration only — not a production release.
+          Uses synthetic local data and sample media; no live Academy API.
+          Windows: run the installer. Android: debug APK for testing.
+          macOS and Linux: development archives. iOS: simulator only, not a physical iPhone installer.
+          Development binaries may be unsigned or show OS security warnings.
+          Source: a8dafabb3175bdec431cd1fb430dcaf380f29bc8
+          Verified build: https://github.com/abolfazl-mahjoob/gr8-app/actions/runs/48498093872
+          Client CI: https://github.com/abolfazl-mahjoob/gr8-app/actions/runs/48498093638
+          PDFium proof: https://github.com/abolfazl-mahjoob/gr8-app/actions/runs/48498093729
+          NOTES
+          gh release create "$TAG" --target "$SOURCE_SHA" --title 'GR8 Academy — Offline Demo (2026-12-10)' --notes-file notes.md --draft --prerelease --latest=false
+          gh release upload "$TAG" release/*
+          gh release view "$TAG" --json isDraft,isPrerelease,assets > release.json
+          python3 - <<'PY'
+          import json, pathlib
+          data = json.loads(pathlib.Path("release.json").read_text())
+          assert data["isDraft"] and data["isPrerelease"]
+          expected = {p.name: p.stat().st_size for p in pathlib.Path("release").iterdir()}
+          actual = {a["name"]: a["size"] for a in data["assets"]}
+          assert expected == actual, (expected, actual)
+          PY
+          gh release edit "$TAG" --draft=false --prerelease --latest=false
+          gh release view "$TAG" --json url,isDraft,isPrerelease,assets
