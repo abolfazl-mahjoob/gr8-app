@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../components/gr8_brand_mark.dart';
 import '../components/gr8_icon.dart';
+import '../motion/gr8_motion.dart';
 import '../theme/brand_theme_control.dart';
 import '../tokens/brand_metrics.dart';
 
@@ -144,46 +145,49 @@ class Gr8Workspace extends StatelessWidget {
                         ),
                       ),
                       Expanded(
-                        child: child == null
-                            ? LayoutBuilder(
-                                builder: (context, body) {
-                                  final inset =
-                                      ((body.maxWidth -
-                                                  BrandMetrics
-                                                      .contentMaxWidth) /
-                                              2)
-                                          .clamp(padding, double.infinity)
-                                          .toDouble();
-                                  return CustomScrollView(
-                                    slivers: [
-                                      SliverPadding(
-                                        padding: EdgeInsets.symmetric(
-                                          horizontal: inset,
-                                          vertical: padding,
+                        child: Gr8DestinationMotion.wrapBody(
+                          context,
+                          child == null
+                              ? LayoutBuilder(
+                                  builder: (context, body) {
+                                    final inset =
+                                        ((body.maxWidth -
+                                                    BrandMetrics
+                                                        .contentMaxWidth) /
+                                                2)
+                                            .clamp(padding, double.infinity)
+                                            .toDouble();
+                                    return CustomScrollView(
+                                      slivers: [
+                                        SliverPadding(
+                                          padding: EdgeInsets.symmetric(
+                                            horizontal: inset,
+                                            vertical: padding,
+                                          ),
+                                          sliver: SliverMainAxisGroup(
+                                            slivers: slivers,
+                                          ),
                                         ),
-                                        sliver: SliverMainAxisGroup(
-                                          slivers: slivers,
-                                        ),
+                                      ],
+                                    );
+                                  },
+                                )
+                              : SingleChildScrollView(
+                                  padding: EdgeInsets.all(padding),
+                                  child: Align(
+                                    alignment: Alignment.topCenter,
+                                    child: ConstrainedBox(
+                                      constraints: const BoxConstraints(
+                                        maxWidth: BrandMetrics.contentMaxWidth,
                                       ),
-                                    ],
-                                  );
-                                },
-                              )
-                            : SingleChildScrollView(
-                                padding: EdgeInsets.all(padding),
-                                child: Align(
-                                  alignment: Alignment.topCenter,
-                                  child: ConstrainedBox(
-                                    constraints: const BoxConstraints(
-                                      maxWidth: BrandMetrics.contentMaxWidth,
-                                    ),
-                                    child: SizedBox(
-                                      width: double.infinity,
-                                      child: child,
+                                      child: SizedBox(
+                                        width: double.infinity,
+                                        child: child,
+                                      ),
                                     ),
                                   ),
                                 ),
-                              ),
+                        ),
                       ),
                       if (compact && destinations.isNotEmpty)
                         _BottomNavigation(

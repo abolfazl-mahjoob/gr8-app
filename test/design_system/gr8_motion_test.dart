@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gr8_app/app/router/gr8_route.dart';
+import 'package:gr8_app/design_system/layouts/gr8_workspace.dart';
 import 'package:gr8_app/design_system/motion/gr8_motion.dart';
 import 'package:gr8_app/design_system/theme/app_theme.dart';
 import 'package:gr8_app/features/gamification/presentation/game_components.dart';
@@ -82,6 +83,56 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.widget<AnimatedScale>(scale).scale, 1);
     expect(taps, 1);
+  });
+
+  testWidgets('destination replaces shell without a full-page transition', (
+    tester,
+  ) async {
+    final router = GoRouter(
+      initialLocation: '/home',
+      routes: [
+        gr8Route(
+          path: '/home',
+          builder: (_, _) => const Gr8Workspace(
+            title: 'Home',
+            child: Text('home'),
+          ),
+        ),
+        gr8Route(
+          path: '/library',
+          builder: (_, _) => const Gr8Workspace(
+            title: 'Library',
+            child: Text('library'),
+          ),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      MaterialApp.router(
+        theme: buildAppTheme().copyWith(platform: TargetPlatform.windows),
+        routerConfig: router,
+      ),
+    );
+    await tester.pumpAndSettle();
+    final header = tester.getTopLeft(find.byType(AppBar));
+    router.go('/library');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 20));
+    final target = find.text('library');
+    expect(target, findsOneWidget);
+    expect(
+      ModalRoute.of(tester.element(target))!.transitionDuration,
+      Duration.zero,
+    );
+    expect(tester.getTopLeft(find.byType(AppBar)), header);
+    final entrance = find.byType(Gr8SectionEntrance);
+    expect(tester.widget<Gr8SectionEntrance>(entrance).contentOnly, isTrue);
+    final moving = tester.getTopLeft(target);
+    await tester.pumpAndSettle();
+    expect(moving.dy, greaterThan(tester.getTopLeft(target).dy));
+    expect(tester.getTopLeft(find.byType(AppBar)), header);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('routes use native Cupertino and keep media immediate', (

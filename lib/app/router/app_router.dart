@@ -35,7 +35,13 @@ import 'learner_destinations.dart';
 
 final class IdentityRouteRefresh extends ChangeNotifier {
   IdentityRouteRefresh(IdentityBloc bloc) {
-    _subscription = bloc.stream.listen((_) => notifyListeners());
+    var stage = bloc.state.stage;
+    _subscription = bloc.stream.listen((state) {
+      // The redirect graph uses the admission stage, not busy/device UI data.
+      if (state.stage == stage) return;
+      stage = state.stage;
+      notifyListeners();
+    });
   }
 
   late final StreamSubscription<IdentityState> _subscription;

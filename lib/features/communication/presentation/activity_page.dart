@@ -173,7 +173,7 @@ class _ActivityPageState extends State<ActivityPage>
       ],
       child: Gr8SectionEntrance(
         key: ValueKey(_section),
-        animate: _sectionChanged,
+        animate: _sectionChanged && !Gr8DestinationMotion.active(context),
         child: bloc == null
             ? Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
