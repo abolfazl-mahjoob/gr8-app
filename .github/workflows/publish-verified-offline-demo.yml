@@ -19,11 +19,13 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: abolfazl-mahjoob/gr8-app
-      SOURCE_SHA: a8dafabb3175bdec431cd1fb430dcaf380f29bc8
-      TAG: demo-2026-12-10
-      BUILD_RUN: '48498093872'
-      CLIENT_RUN: '48498093638'
-      PDF_RUN: '48498093729'
+      SOURCE_SHA: 642471b020e1f96d68a3f097250179c83a2c7bcb
+      TAG: demo-2026-12-10-visual-protection
+      PREVIOUS_TAG: demo-2026-12-10
+      PREVIOUS_SHA: a8dafabb3175bdec431cd1fb430dcaf380f29bc8
+      BUILD_RUN: '48531016251'
+      CLIENT_RUN: '48531016309'
+      PDF_RUN: '48531016258'
     steps:
       - name: Verify the exact successful source runs
         shell: bash
@@ -32,6 +34,8 @@ jobs:
           for run in "$BUILD_RUN" "$CLIENT_RUN" "$PDF_RUN"; do
             gh api "repos/$GH_REPO/actions/runs/$run" | jq -e --arg sha "$SOURCE_SHA" '.head_sha == $sha and .head_branch == "review/offline-demo" and .event == "pull_request" and .status == "completed" and .conclusion == "success"'
           done
+          gh api "repos/$GH_REPO/git/ref/tags/$PREVIOUS_TAG" | jq -e --arg sha "$PREVIOUS_SHA" '.object.type == "commit" and .object.sha == $sha'
+          gh api "repos/$GH_REPO/releases/tags/$PREVIOUS_TAG" | jq -e '.id == 476369610 and .draft == false and .prerelease == true'
           if gh release view "$TAG" >/dev/null 2>&1; then
             echo "Release already exists; refusing to overwrite." >&2
             exit 1
@@ -57,15 +61,16 @@ jobs:
           cat > notes.md <<'NOTES'
           Offline demonstration only — not a production release.
           Uses synthetic local data and sample media; no live Academy API.
+          Experimental independent Optical Protection and Invisible Forensic Watermark are enabled on video. The marker is synthetic; camera recovery and viewing comfort are not established.
           Windows: run the installer. Android: debug APK for testing.
           macOS and Linux: development archives. iOS: simulator only, not a physical iPhone installer.
           Development binaries may be unsigned or show OS security warnings.
-          Source: a8dafabb3175bdec431cd1fb430dcaf380f29bc8
-          Verified build: https://github.com/abolfazl-mahjoob/gr8-app/actions/runs/48498093872
-          Client CI: https://github.com/abolfazl-mahjoob/gr8-app/actions/runs/48498093638
-          PDFium proof: https://github.com/abolfazl-mahjoob/gr8-app/actions/runs/48498093729
+          Source: 642471b020e1f96d68a3f097250179c83a2c7bcb
+          Verified build: https://github.com/abolfazl-mahjoob/gr8-app/actions/runs/48531016251
+          Client CI: https://github.com/abolfazl-mahjoob/gr8-app/actions/runs/48531016309
+          PDFium proof: https://github.com/abolfazl-mahjoob/gr8-app/actions/runs/48531016258
           NOTES
-          gh release create "$TAG" --target "$SOURCE_SHA" --title 'GR8 Academy — Offline Demo (2026-12-10)' --notes-file notes.md --draft --prerelease --latest=false
+          gh release create "$TAG" --target "$SOURCE_SHA" --title 'GR8 Academy — Offline Demo with Visual Protection (2026-12-10)' --notes-file notes.md --draft --prerelease --latest=false
           gh release upload "$TAG" release/*
           gh release view "$TAG" --json isDraft,isPrerelease,assets > release.json
           python3 - <<'PY'
@@ -78,3 +83,28 @@ jobs:
           PY
           gh release edit "$TAG" --draft=false --prerelease --latest=false
           gh release view "$TAG" --json url,isDraft,isPrerelease,assets
+          gh api "repos/$GH_REPO/git/ref/tags/$TAG" | jq -e --arg sha "$SOURCE_SHA" '.object.type == "commit" and .object.sha == $sha'
+          gh api "repos/$GH_REPO/releases/tags/$TAG" > published.json
+          python3 - <<'PY'
+          import hashlib, json, pathlib
+          data = json.loads(pathlib.Path("published.json").read_text())
+          assert not data["draft"] and data["prerelease"]
+          actual = {a["name"]: a for a in data["assets"]}
+          files = list(pathlib.Path("release").iterdir())
+          assert set(actual) == {p.name for p in files}
+          for p in files:
+              with p.open("rb") as f:
+                  digest = "sha256:" + hashlib.file_digest(f, "sha256").hexdigest()
+              assert actual[p.name]["size"] == p.stat().st_size
+              assert actual[p.name]["digest"] == digest
+          PY
+      - name: Mark previous demo superseded, preserving rollback assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api "repos/$GH_REPO/releases/tags/$PREVIOUS_TAG" --jq .body > previous.md
+          {
+            printf '**Superseded — use the [visual protection demo](https://github.com/%s/releases/tag/%s).**\n\n' "$GH_REPO" "$TAG"
+            cat previous.md
+          } > archived.md
+          gh release edit "$PREVIOUS_TAG" --title 'GR8 Academy — Offline Demo (superseded)' --notes-file archived.md --prerelease --latest=false
