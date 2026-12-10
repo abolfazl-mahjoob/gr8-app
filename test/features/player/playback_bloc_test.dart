@@ -161,6 +161,37 @@ class _QualityDriver extends _Driver implements PlaybackQualityDriver {
 }
 
 void main() {
+  test('duplicate presentation frames still check watermark validity', () async {
+    final access = _Access();
+    final driver = _Driver();
+    final bloc = PlaybackBloc(
+      library: _Library(),
+      access: access,
+      lesson: ref,
+      driver: () => driver,
+    );
+    addTearDown(bloc.close);
+    await bloc.start();
+    final states = <PlaybackState>[];
+    final subscription = bloc.stream.listen(states.add);
+    addTearDown(subscription.cancel);
+    driver.changes.add(driver.frame);
+    driver.changes.add(driver.frame);
+    await Future<void>.delayed(Duration.zero);
+    expect(states, isEmpty);
+    driver.changes.add(
+      const PlaybackFrame(duration: Duration(seconds: 100), buffering: true),
+    );
+    await Future<void>.delayed(Duration.zero);
+    expect(states.single.frame.buffering, isTrue);
+    access.source.watermarkValue = '';
+    final blocked = bloc.stream.firstWhere(
+      (state) => state.stage == PlaybackStage.blocked,
+    );
+    driver.changes.add(states.single.frame);
+    expect((await blocked).problem, PlaybackProblem.invalidMedia);
+  });
+
   test(
     'quality selection validates the manifest and manual override',
     () async {

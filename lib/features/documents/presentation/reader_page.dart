@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -1249,7 +1250,11 @@ class _MarksPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _MarksPainter oldDelegate) => true;
+  bool shouldRepaint(covariant _MarksPainter oldDelegate) =>
+      !listEquals(oldDelegate.marks, marks) ||
+      !listEquals(oldDelegate.selected, selected) ||
+      !listEquals(oldDelegate.ink, ink) ||
+      oldDelegate.color != color;
 }
 
 class _PagePreview extends StatefulWidget {
@@ -1309,63 +1314,68 @@ class _MarksList extends StatelessWidget {
   final ValueChanged<ReaderMark> onEdit;
 
   @override
-  Widget build(BuildContext context) => ListView(
+  Widget build(BuildContext context) => ListView.builder(
     padding: const EdgeInsets.all(12),
-    children: [
-      Text(
-        'یادداشت‌ها و نشانک‌ها',
-        style: Theme.of(context).textTheme.titleMedium,
-      ),
-      if (marks.isEmpty)
-        const Padding(
+    itemCount: marks.isEmpty ? 2 : marks.length + 1,
+    itemBuilder: (context, index) {
+      if (index == 0) {
+        return Text(
+          'یادداشت‌ها و نشانک‌ها',
+          style: Theme.of(context).textTheme.titleMedium,
+        );
+      }
+      if (marks.isEmpty) {
+        return const Padding(
           padding: EdgeInsets.all(16),
           child: Text('هنوز نشانه‌ای ثبت نشده است.'),
-        ),
-      for (final mark in marks)
-        Card(
-          child: ListTile(
-            leading: CircleAvatar(
-              radius: 6,
-              backgroundColor: _colors[mark.color.index],
-            ),
-            title: Text(
-              mark.note.isNotEmpty
-                  ? mark.note
-                  : switch (mark.kind) {
-                      MarkKind.highlight => 'هایلایت',
-                      MarkKind.underline => 'زیرخط',
-                      MarkKind.bookmark => 'نشانک',
-                      MarkKind.ink => 'دست‌نویس',
-                      MarkKind.note => 'یادداشت',
-                    },
-              maxLines: 4,
-              overflow: TextOverflow.ellipsis,
-            ),
-            subtitle: Text('صفحه ${mark.page}'),
-            onTap: () => onPage(mark.page),
-            trailing: PopupMenuButton<String>(
-              enabled: !saving,
-              tooltip: 'گزینه‌های نشانه',
-              onSelected: (action) {
-                if (action == 'edit') {
-                  onEdit(mark);
-                } else if (action == 'delete') {
-                  onRemove(mark.id);
-                }
-              },
-              itemBuilder: (_) => [
-                if (mark.kind == MarkKind.note)
-                  const PopupMenuItem(
-                    value: 'edit',
-                    child: Text('ویرایش یادداشت'),
-                  ),
-                const PopupMenuItem(value: 'delete', child: Text('حذف نشانه')),
-              ],
-              icon: const Gr8Icon(Gr8Glyph.ellipsis),
-            ),
+        );
+      }
+      final mark = marks[index - 1];
+      return Card(
+        key: ValueKey(mark.id),
+        child: ListTile(
+          leading: CircleAvatar(
+            radius: 6,
+            backgroundColor: _colors[mark.color.index],
+          ),
+          title: Text(
+            mark.note.isNotEmpty
+                ? mark.note
+                : switch (mark.kind) {
+                    MarkKind.highlight => 'هایلایت',
+                    MarkKind.underline => 'زیرخط',
+                    MarkKind.bookmark => 'نشانک',
+                    MarkKind.ink => 'دست‌نویس',
+                    MarkKind.note => 'یادداشت',
+                  },
+            maxLines: 4,
+            overflow: TextOverflow.ellipsis,
+          ),
+          subtitle: Text('صفحه ${mark.page}'),
+          onTap: () => onPage(mark.page),
+          trailing: PopupMenuButton<String>(
+            enabled: !saving,
+            tooltip: 'گزینه‌های نشانه',
+            onSelected: (action) {
+              if (action == 'edit') {
+                onEdit(mark);
+              } else if (action == 'delete') {
+                onRemove(mark.id);
+              }
+            },
+            itemBuilder: (_) => [
+              if (mark.kind == MarkKind.note)
+                const PopupMenuItem(
+                  value: 'edit',
+                  child: Text('ویرایش یادداشت'),
+                ),
+              const PopupMenuItem(value: 'delete', child: Text('حذف نشانه')),
+            ],
+            icon: const Gr8Icon(Gr8Glyph.ellipsis),
           ),
         ),
-    ],
+      );
+    },
   );
 }
 
