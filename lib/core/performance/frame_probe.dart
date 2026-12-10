@@ -1,7 +1,7 @@
-import 'dart:ui';
+import 'dart:ui' show FrameTiming;
 
-import 'package:flutter/foundation.dart';
-import 'package:flutter/widgets.dart';
+import 'package:flutter/foundation.dart' show debugPrint, kProfileMode;
+import 'package:flutter/widgets.dart' show WidgetsBinding;
 
 /// Aggregate a fixed batch of frame durations. No identifiers, route names,
 /// credentials, media data, or network telemetry are collected.

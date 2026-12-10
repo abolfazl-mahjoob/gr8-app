@@ -39,7 +39,8 @@ source findings, not frame timing or battery evidence.
 
 Use the existing synthetic fixtures and pinned Flutter SDK. On an authorized
 device, use `flutter run --profile --dart-define=GR8_PROFILE_TIMINGS=true`
-with the intended demo fixture entrypoint where applicable. Profile-only
+from the canonical app entrypoint. A separate demo entrypoint must explicitly
+invoke the same probe when preparing a comparable profile build. Profile-only
 logs report first raster time from Dart entry and bounded batches of 120
 frames, p50/p95/p99 build/raster/total microseconds. The first raster may be
 the security gate, not the first useful authenticated screen. There is no

@@ -3,12 +3,12 @@
 The existing GoRouter authorization graph and stack behavior remain intact.
 `gr8Route` selects visual transitions in one place. `Gr8Motion` defines
 the shared platform policy: native Cupertino slide/parallax and interactive
-back gesture for internal mobile pages (SDK timing), 220 ms soft fade/scale
-for destination changes, 200 ms fade with 8 logical pixels of vertical
-motion on desktop, and 120 ms card press/release at 97% scale.
-The existing ActivityPage retains its bloc across query-section changes and
-animates the incoming section only. The previous section is not retained
-in a separate animation cache. Reduced-motion requests suppress animations
+back gesture for internal mobile pages (SDK timing); immediate destination
+replacement with a six/eight logical pixel mobile/desktop content-only
+entrance (210/180 ms); short, almost opaque desktop detail motion; and
+110 ms card press/release at 97% scale. The existing ActivityPage retains its
+bloc across query-section changes and uses one content transition, without
+retaining the previous section in a separate animation cache. Reduced-motion requests suppress animations
 and cover flights. Authentication, native media and document workspace routes
 use no custom transition; business/authorization and playback logic remain
 unchanged.
