@@ -15,27 +15,32 @@ jobs:
   publish:
     if: github.repository == 'abolfazl-mahjoob/gr8-app' && github.ref == 'refs/heads/review/publish-offline-demo-20261210'
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 60
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: abolfazl-mahjoob/gr8-app
-      SOURCE_SHA: 642471b020e1f96d68a3f097250179c83a2c7bcb
-      TAG: demo-2026-12-10-visual-protection
-      PREVIOUS_TAG: demo-2026-12-10
-      PREVIOUS_SHA: a8dafabb3175bdec431cd1fb430dcaf380f29bc8
-      BUILD_RUN: '48531016251'
-      CLIENT_RUN: '48531016309'
-      PDF_RUN: '48531016258'
+      SOURCE_SHA: cb79ea3f5a4910f21c80155663d92baf3091436c
+      TAG: demo-2026-12-10-visual-lab
+      PREVIOUS_TAG: demo-2026-12-10-visual-protection
+      PREVIOUS_SHA: 642471b020e1f96d68a3f097250179c83a2c7bcb
+      BUILD_RUN: '48570357280'
+      CLIENT_RUN: '48570357382'
     steps:
-      - name: Verify the exact successful source runs
+      - name: Wait for and verify the exact candidate runs
         shell: bash
         run: |
           set -euo pipefail
-          for run in "$BUILD_RUN" "$CLIENT_RUN" "$PDF_RUN"; do
-            gh api "repos/$GH_REPO/actions/runs/$run" | jq -e --arg sha "$SOURCE_SHA" '.head_sha == $sha and .head_branch == "review/offline-demo" and .event == "pull_request" and .status == "completed" and .conclusion == "success"'
+          for pair in "$BUILD_RUN:.github/workflows/build.yml" "$CLIENT_RUN:.github/workflows/ci.yml"; do
+            run="${pair%%:*}"
+            workflow="${pair#*:}"
+            gh api "repos/$GH_REPO/actions/runs/$run" | jq -e --arg sha "$SOURCE_SHA" --arg workflow "$workflow" '.head_sha == $sha and .head_branch == "review/offline-demo" and .event == "pull_request" and .path == $workflow'
+          done
+          for run in "$CLIENT_RUN" "$BUILD_RUN"; do
+            gh run watch "$run" --exit-status --interval 20
+            gh api "repos/$GH_REPO/actions/runs/$run" | jq -e --arg sha "$SOURCE_SHA" '.head_sha == $sha and .status == "completed" and .conclusion == "success"'
           done
           gh api "repos/$GH_REPO/git/ref/tags/$PREVIOUS_TAG" | jq -e --arg sha "$PREVIOUS_SHA" '.object.type == "commit" and .object.sha == $sha'
-          gh api "repos/$GH_REPO/releases/tags/$PREVIOUS_TAG" | jq -e '.id == 476369610 and .draft == false and .prerelease == true'
+          gh api "repos/$GH_REPO/releases/tags/$PREVIOUS_TAG" | jq -e '.draft == false and .prerelease == true'
           if gh release view "$TAG" >/dev/null 2>&1; then
             echo "Release already exists; refusing to overwrite." >&2
             exit 1
@@ -61,16 +66,15 @@ jobs:
           cat > notes.md <<'NOTES'
           Offline demonstration only — not a production release.
           Uses synthetic local data and sample media; no live Academy API.
-          Experimental independent Optical Protection and Invisible Forensic Watermark are enabled on video. The marker is synthetic; camera recovery and viewing comfort are not established.
+          Open the flask icon in the player to access the temporary Visual Protection Lab. Compare independent optical and forensic layers, intensity, static patterns, pixel scale, original preset, baseline and the synthetic reference slide. Both layers start disabled. Camera-domain recovery, optical disruption and visual comfort remain unverified.
           Windows: run the installer. Android: debug APK for testing.
           macOS and Linux: development archives. iOS: simulator only, not a physical iPhone installer.
           Development binaries may be unsigned or show OS security warnings.
-          Source: 642471b020e1f96d68a3f097250179c83a2c7bcb
-          Verified build: https://github.com/abolfazl-mahjoob/gr8-app/actions/runs/48531016251
-          Client CI: https://github.com/abolfazl-mahjoob/gr8-app/actions/runs/48531016309
-          PDFium proof: https://github.com/abolfazl-mahjoob/gr8-app/actions/runs/48531016258
+          Source: cb79ea3f5a4910f21c80155663d92baf3091436c
+          Verified build: https://github.com/abolfazl-mahjoob/gr8-app/actions/runs/48570357280
+          Client CI: https://github.com/abolfazl-mahjoob/gr8-app/actions/runs/48570357382
           NOTES
-          gh release create "$TAG" --target "$SOURCE_SHA" --title 'GR8 Academy — Offline Demo with Visual Protection (2026-12-10)' --notes-file notes.md --draft --prerelease --latest=false
+          gh release create "$TAG" --target "$SOURCE_SHA" --title 'GR8 Academy — Visual Protection Lab (2026-12-10)' --notes-file notes.md --draft --prerelease --latest=false
           gh release upload "$TAG" release/*
           gh release view "$TAG" --json isDraft,isPrerelease,assets > release.json
           python3 - <<'PY'
@@ -98,13 +102,3 @@ jobs:
               assert actual[p.name]["size"] == p.stat().st_size
               assert actual[p.name]["digest"] == digest
           PY
-      - name: Mark previous demo superseded, preserving rollback assets
-        shell: bash
-        run: |
-          set -euo pipefail
-          gh api "repos/$GH_REPO/releases/tags/$PREVIOUS_TAG" --jq .body > previous.md
-          {
-            printf '**Superseded — use the [visual protection demo](https://github.com/%s/releases/tag/%s).**\n\n' "$GH_REPO" "$TAG"
-            cat previous.md
-          } > archived.md
-          gh release edit "$PREVIOUS_TAG" --title 'GR8 Academy — Offline Demo (superseded)' --notes-file archived.md --prerelease --latest=false
