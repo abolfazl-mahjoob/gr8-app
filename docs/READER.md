@@ -90,3 +90,18 @@ the existing page navigation. The encrypted fixture includes a nested chapter
 and an external URI action that must not become a chapter. The limits bound
 the app's projection, not the native parser's allocation. Exact native proof
 and device acceptance are pending; no contract or native dependency change.
+
+### Temporary Apple runner deferral — PR #41 only (owner decision, 2026-12-10)
+
+The previous promotion candidate built all five native targets; its subsequent
+format-only correction passed source CI and native PDFium proof, plus Windows,
+Android and Linux. Both macOS-15 jobs waited without a runner and were cancelled.
+For this PR only, the owner defers macOS and iOS simulator compilation so
+source development can continue. The PR planner explicitly reports the omitted
+Apple jobs; no pass is claimed for them on the new outline commit. All remaining
+source, encrypted PDFium and affected Windows/Android/Linux checks must pass on
+the exact candidate before merge. The exception is scoped to PR #41 and its
+head branch, never applies to future PRs or manual builds, and must not be used
+for Apple distribution or final device acceptance. Re-run both Apple targets
+on the accepted Main commit when runners are available. No production API or
+server activation.

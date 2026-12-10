@@ -52,3 +52,9 @@ No signing credentials, developer accounts, certificate purchase, store publicat
 ### P05/P07 media stabilization candidate
 
 The native PDFium promotion uses the exact pinned proof dependency lock and the existing reader feature. The source candidate adds bounded facing-page rendering and preserves the existing authorization and mark geometry; native proof, all affected builds and review remain required. P05 retains the verified reopen/restore quality mechanism; adaptive buffer thresholds account for faster playback in wall-clock time. No production API, native device acceptance or release claim. See [Reader](READER.md) and [Player](PLAYER.md).
+
+
+PR #41 only: owner-approved temporary Apple runner deferral (2026-12-10).
+Source CI, PDFium proof and Windows/Android/Linux remain mandatory. macOS and
+iOS simulator are pending on the final candidate; manual Apple builds and
+future PR planning retain the normal policy. See [Reader](READER.md).
