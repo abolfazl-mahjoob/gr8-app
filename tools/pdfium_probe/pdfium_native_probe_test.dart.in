@@ -193,6 +193,13 @@ void main() {
     expect(words.first.box.top, lessThan(.3));
     final bounds = words.first.box;
     await bloc.mark(MarkKind.highlight, color: MarkColor.green, first: 0, last: 0);
+    final facing = await bloc.facingPage(2, () => true);
+    expect(facing?.width, 1200);
+    facing?.dispose();
+    expect(bloc.state.page, 1);
+    expect(authority.page, 1);
+    expect(await bloc.facingPage(2, () => false), isNull);
+    expect(await bloc.facingPage(1, () => true), isNull);
     await bloc.sharpen(2400);
     expect(bloc.state.image?.width, 2400);
     expect(bloc.state.marks.single.boxes.first, same(bounds));

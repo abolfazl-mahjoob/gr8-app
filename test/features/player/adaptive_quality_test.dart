@@ -53,6 +53,15 @@ void main() {
     expect(choose(current: 0, bandwidth: 100000, buffered: 0), isNull);
   });
 
+  test('faster playback requires real-time buffer headroom', () {
+    expect(choose(rate: 2, bandwidth: 6000000, buffered: 20), isNull);
+    expect(choose(rate: 2, bandwidth: 6000000, buffered: 24), 2);
+    expect(
+      choose(current: 2, rate: 2, bandwidth: 1200000, buffered: 12),
+      0,
+    );
+  });
+
   test('does not switch with stale samples, pause or near completion', () {
     expect(choose(bandwidth: null), isNull);
     expect(choose(samples: 2), isNull);

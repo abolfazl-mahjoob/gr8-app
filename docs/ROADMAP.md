@@ -48,3 +48,7 @@ The shared GoRouter motion policy and artwork-only Hero transition are tracked i
 - Shared release work: consistent names/icons/versioning, separate demo and production artifacts, reduce package size, one affected-scope build pipeline, trusted signing outside public CI, immutable verified release artifacts and secure install/update/regression checks. Review target store rules and distribution rights before publication.
 
 No signing credentials, developer accounts, certificate purchase, store publication, new build formats or release automation are authorized by this entry. See [branding and packaging](BRANDING_RELEASE.md) for existing behavior. P12 remains open.
+
+### P05/P07 media stabilization candidate
+
+The native PDFium promotion uses the exact pinned proof dependency lock and the existing reader feature. The source candidate adds bounded facing-page rendering and preserves the existing authorization and mark geometry; native proof, all affected builds and review remain required. P05 retains the verified reopen/restore quality mechanism; adaptive buffer thresholds account for faster playback in wall-clock time. No production API, native device acceptance or release claim. See [Reader](READER.md) and [Player](PLAYER.md).

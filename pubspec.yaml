@@ -22,10 +22,13 @@ dependencies:
   media_kit: 1.2.6
   media_kit_video: 2.0.1
   media_kit_libs_video: 1.0.7
+  pdfrx: 2.4.8
+  pdfrx_engine: 0.4.7
   gr8_api_client:
     path: packages/gr8_api_client
 
 dev_dependencies:
+  cryptography: 2.9.0
   flutter_test:
     sdk: flutter
   flutter_lints: 6.0.0

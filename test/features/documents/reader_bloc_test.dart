@@ -117,6 +117,16 @@ void main() {
     },
   );
 
+  test('native spread pairs pages and omits the unmatched final page', () {
+    expect(facingPageNumber(1, 5), 2);
+    expect(facingPageNumber(2, 5), 1);
+    expect(facingPageNumber(3, 5), 4);
+    expect(facingPageNumber(4, 5), 3);
+    expect(facingPageNumber(5, 5), isNull);
+    expect(facingPageNumber(0, 5), isNull);
+    expect(facingPageNumber(6, 5), isNull);
+  });
+
   test('reject invalid normalized geometry and mark ranges', () {
     expect(() => PageBox(-1, 0, 1, 1), throwsA(isA<DocumentFailure>()));
     expect(

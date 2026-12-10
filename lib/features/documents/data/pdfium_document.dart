@@ -19,8 +19,8 @@ abstract interface class NativePdfAuthority implements AuthorizedPdfBytes {
   Future<void> renew();
 }
 
-/// Staged adapter for the existing ReaderBloc. It is compiled in an isolated
-/// copy of the app by the PDFium proof, not reachable from production routing.
+/// Native renderer for the existing ReaderBloc. The authorized SDK must
+/// explicitly supply its authority; no production route activates it yet.
 final class PdfiumDocument implements AuthorizedDocument, NativePageRenderer {
   PdfiumDocument._(this._authority, this._reader, this._document, this.info);
 
@@ -33,7 +33,10 @@ final class PdfiumDocument implements AuthorizedDocument, NativePageRenderer {
   Future<void>? _closing;
   bool _closed = false;
 
-  static Future<PdfiumDocument> open(NativePdfAuthority authority, PdfBinding expected) async {
+  static Future<PdfiumDocument> open(
+    NativePdfAuthority authority,
+    PdfBinding expected,
+  ) async {
     BoundedPdfReader? reader;
     PdfDocument? document;
     try {
@@ -53,15 +56,19 @@ final class PdfiumDocument implements AuthorizedDocument, NativePageRenderer {
       }
       final pages = <DocumentPageRef>[];
       for (final page in document.pages) {
-        if (!page.width.isFinite || !page.height.isFinite ||
-            page.width <= 0 || page.height <= 0) {
+        if (!page.width.isFinite ||
+            !page.height.isFinite ||
+            page.width <= 0 ||
+            page.height <= 0) {
           throw const DocumentFailure(DocumentProblem.corrupt);
         }
-        pages.add(DocumentPageRef.native(
-          number: pages.length + 1,
-          width: page.width.ceil(),
-          height: page.height.ceil(),
-        ));
+        pages.add(
+          DocumentPageRef.native(
+            number: pages.length + 1,
+            width: page.width.ceil(),
+            height: page.height.ceil(),
+          ),
+        );
       }
       final info = DocumentInfo(
         lesson: expected.lesson,
@@ -114,36 +121,42 @@ final class PdfiumDocument implements AuthorizedDocument, NativePageRenderer {
   }
 
   @override
-  Future<ui.Image> renderPage(int number, int width, int height) => _run(() async {
-    if (width < 1 || height < 1 || width > 4096 || width * height > 20000000) {
-      throw const DocumentFailure(DocumentProblem.corrupt);
-    }
-    final rendered = await _page(number).render(
-      width: width,
-      height: height,
-      fullWidth: width.toDouble(),
-      fullHeight: height.toDouble(),
-    );
-    if (rendered == null) {
-      throw const DocumentFailure(DocumentProblem.unavailable);
-    }
-    ui.Image? image;
-    try {
-      _ensure();
-      image = await rendered.createImage();
-      _ensure();
-      final result = image;
-      image = null;
-      return result;
-    } finally {
-      image?.dispose();
-      rendered.dispose();
-    }
-  });
+  Future<ui.Image> renderPage(int number, int width, int height) =>
+      _run(() async {
+        if (width < 1 ||
+            height < 1 ||
+            width > 4096 ||
+            width * height > 20000000) {
+          throw const DocumentFailure(DocumentProblem.corrupt);
+        }
+        final rendered = await _page(number).render(
+          width: width,
+          height: height,
+          fullWidth: width.toDouble(),
+          fullHeight: height.toDouble(),
+        );
+        if (rendered == null) {
+          throw const DocumentFailure(DocumentProblem.unavailable);
+        }
+        ui.Image? image;
+        try {
+          _ensure();
+          image = await rendered.createImage();
+          _ensure();
+          final result = image;
+          image = null;
+          return result;
+        } finally {
+          image?.dispose();
+          rendered.dispose();
+        }
+      });
 
   // Recover logical order only for unambiguous horizontal single-script
   // words. Preserve the engine order for mixed, marked or ambiguous tokens.
-  static final _rtlLetters = RegExp(r'^[\u0621-\u063a\u0641-\u064a\u066e-\u066f\u0671-\u06d3]+$');
+  static final _rtlLetters = RegExp(
+    r'^[\u0621-\u063a\u0641-\u064a\u066e-\u066f\u0671-\u06d3]+$',
+  );
   static final _ltrLettersAndDigits = RegExp(r'^[A-Za-z0-9]+$');
 
   static String _logicalWord(String word, List<ui.Rect> boxes) {

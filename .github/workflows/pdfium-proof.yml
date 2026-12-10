@@ -38,21 +38,10 @@ jobs:
           mkdir -p "$scratch"
           git archive HEAD | tar -x -C "$scratch"
           cd "$scratch"
-          python3 - <<'PY'
-          from pathlib import Path
-          p = Path('pubspec.yaml')
-          text = p.read_text()
-          assert text.count('  gr8_api_client:\n') == 1
-          assert text.count('dev_dependencies:\n') == 1
-          text = text.replace('  gr8_api_client:\n', '  pdfrx: 2.4.8\n  pdfrx_engine: 0.4.7\n  gr8_api_client:\n')
-          text = text.replace('dev_dependencies:\n', 'dev_dependencies:\n  cryptography: 2.9.0\n')
-          p.write_text(text)
-          PY
-          cp tools/pdfium_probe/pdfium_document.dart.in lib/features/documents/data/pdfium_document.dart
           cp tools/pdfium_probe/pdfium_native_probe_test.dart.in test/features/documents/pdfium_native_probe_test.dart
-          flutter pub get
           flutter pub get --enforce-lockfile
-          dart format lib/features/documents/data/pdfium_document.dart test/features/documents/pdfium_native_probe_test.dart
+          dart format --output=none --set-exit-if-changed lib/features/documents/data/pdfium_document.dart
+          dart format test/features/documents/pdfium_native_probe_test.dart
           flutter analyze --no-pub --fatal-infos
       - name: Build isolated Linux candidate with bundled PDFium
         run: |
@@ -73,7 +62,7 @@ jobs:
           mkdir -p build/pdfium-probe
           pango-view --no-display --font="DejaVu Sans 18" --text="سلام GR8 مدیریت محصول" --output=build/pdfium-probe/mixed.pdf
           flutter test --no-pub test/features/documents/pdfium_native_probe_test.dart --concurrency=1
-      - name: Upload candidate lock and formatted adapter
+      - name: Upload exact lock and tested source
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:

@@ -140,6 +140,7 @@ class _ReaderSurfaceState extends State<_ReaderSurface> {
   List<ReaderPoint> _points = [];
   bool _hideTools = false;
   bool _notesOpen = false;
+  bool _spread = false;
   _Flow _flow = _Flow.horizontal;
   double? _pagePreview;
   Timer? _hideTimer;
@@ -494,6 +495,18 @@ class _ReaderSurfaceState extends State<_ReaderSurface> {
                             ),
                           );
                         }),
+                        if (wideNotes && state.info?.pdfBinding != null)
+                          _icon(
+                            Gr8Glyph.bookOpen,
+                            _spread ? 'نمایش تک‌صفحه‌ای' : 'نمایش دوصفحه‌ای',
+                            () {
+                              setState(() {
+                                _spread = !_spread;
+                                _transform.value = Matrix4.identity();
+                              });
+                              _reveal();
+                            },
+                          ),
                         _icon(
                           Gr8Glyph.palette,
                           'رنگ کاغذ',
@@ -585,7 +598,7 @@ class _ReaderSurfaceState extends State<_ReaderSurface> {
                             : theme.colorScheme.surfaceContainerLow,
                         child: image == null
                             ? const Center(child: CircularProgressIndicator())
-                            : _paperView(image),
+                            : _readerView(image),
                       ),
                     ),
                     if (_notesOpen && wideNotes)
@@ -656,6 +669,39 @@ class _ReaderSurfaceState extends State<_ReaderSurface> {
   Widget _icon(Gr8Glyph glyph, String label, VoidCallback? action) =>
       IconButton(tooltip: label, onPressed: action, icon: Gr8Icon(glyph));
 
+  Widget _readerView(ui.Image image) => LayoutBuilder(
+    builder: (context, constraints) {
+      final info = state.info!;
+      final facing = facingPageNumber(state.page, info.pages.length);
+      if (!_spread ||
+          info.pdfBinding == null ||
+          constraints.maxWidth < 820 ||
+          facing == null) {
+        return _paperView(image);
+      }
+      final active = Expanded(child: _paperView(image));
+      final other = Expanded(
+        child: _FacingPage(
+          key: ValueKey((bloc, state.page, facing)),
+          bloc: bloc,
+          number: facing,
+          watermark: info.watermark,
+          paper: _paper,
+          marks: state.marks.where((mark) => mark.page == facing).toList(),
+          onActivate: state.saving ? null : () => _page(facing),
+        ),
+      );
+      return Row(
+        textDirection: TextDirection.rtl,
+        children: [
+          if (state.page.isOdd) active else other,
+          const SizedBox(width: 8),
+          if (state.page.isOdd) other else active,
+        ],
+      );
+    },
+  );
+
   Widget _paperView(ui.Image image) {
     final selected =
         _first == null ||
@@ -676,53 +722,7 @@ class _ReaderSurfaceState extends State<_ReaderSurface> {
         );
         final height = width / ratio;
         final size = Size(width, height);
-        final paper = switch (_paper) {
-          _Paper.light => null,
-          _Paper.sepia => const ColorFilter.matrix([
-            0.9,
-            0.05,
-            0,
-            0,
-            15,
-            0.05,
-            0.88,
-            0,
-            0,
-            6,
-            0,
-            0.05,
-            0.78,
-            0,
-            0,
-            0,
-            0,
-            0,
-            1,
-            0,
-          ]),
-          _Paper.dark => const ColorFilter.matrix([
-            -0.82,
-            0,
-            0,
-            0,
-            220,
-            0,
-            -0.80,
-            0,
-            0,
-            225,
-            0,
-            0,
-            -0.76,
-            0,
-            235,
-            0,
-            0,
-            0,
-            1,
-            0,
-          ]),
-        };
+        final paper = _paperFilter(_paper);
         Widget content = _OwnedImage(image: image);
         if (paper != null) {
           content = ColorFiltered(colorFilter: paper, child: content);
@@ -828,6 +828,180 @@ class _ReaderSurfaceState extends State<_ReaderSurface> {
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+ColorFilter? _paperFilter(_Paper paper) => switch (paper) {
+    _Paper.light => null,
+    _Paper.sepia => const ColorFilter.matrix([
+      0.9,
+      0.05,
+      0,
+      0,
+      15,
+      0.05,
+      0.88,
+      0,
+      0,
+      6,
+      0,
+      0.05,
+      0.78,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+    ]),
+    _Paper.dark => const ColorFilter.matrix([
+      -0.82,
+      0,
+      0,
+      0,
+      220,
+      0,
+      -0.80,
+      0,
+      0,
+      225,
+      0,
+      0,
+      -0.76,
+      0,
+      235,
+      0,
+      0,
+      0,
+      1,
+      0,
+    ]),
+  };
+
+/// The facing page is a bounded read-only preview until explicitly activated.
+/// Both pages keep the same watermark and immutable normalized mark geometry.
+class _FacingPage extends StatefulWidget {
+  const _FacingPage({
+    required this.bloc,
+    required this.number,
+    required this.watermark,
+    required this.paper,
+    required this.marks,
+    required this.onActivate,
+    super.key,
+  });
+
+  final ReaderBloc bloc;
+  final int number;
+  final String watermark;
+  final _Paper paper;
+  final List<ReaderMark> marks;
+  final VoidCallback? onActivate;
+
+  @override
+  State<_FacingPage> createState() => _FacingPageState();
+}
+
+class _FacingPageState extends State<_FacingPage> {
+  ui.Image? _image;
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_load());
+  }
+
+  Future<void> _load() async {
+    final image = await widget.bloc.facingPage(widget.number, () => mounted);
+    if (!mounted) {
+      image?.dispose();
+      return;
+    }
+    setState(() {
+      _image = image;
+      _loading = false;
+    });
+  }
+
+  @override
+  void dispose() {
+    _image?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final image = _image;
+    if (image == null) {
+      return Center(
+        child: _loading
+            ? const CircularProgressIndicator()
+            : TextButton(
+                onPressed: widget.onActivate,
+                child: Text('صفحه ${widget.number}'),
+              ),
+      );
+    }
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final ratio = image.width / image.height;
+        final width = min(
+          max(1.0, constraints.maxWidth - 16),
+          max(1.0, constraints.maxHeight - 16) * ratio,
+        );
+        Widget artwork = _OwnedImage(image: image);
+        final paper = _paperFilter(widget.paper);
+        if (paper != null) {
+          artwork = ColorFiltered(colorFilter: paper, child: artwork);
+        }
+        return Center(
+          child: Semantics(
+            button: true,
+            label: 'انتخاب صفحه ${widget.number}',
+            child: GestureDetector(
+              onTap: widget.onActivate,
+              child: SizedBox(
+                width: width,
+                height: width / ratio,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    artwork,
+                    IgnorePointer(
+                      child: CustomPaint(
+                        painter: _MarksPainter(
+                          widget.marks,
+                          const [],
+                          const [],
+                          MarkColor.yellow,
+                        ),
+                      ),
+                    ),
+                    Center(
+                      child: Transform.rotate(
+                        angle: -0.35,
+                        child: Text(
+                          widget.watermark,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Color(0x52607495),
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       ),

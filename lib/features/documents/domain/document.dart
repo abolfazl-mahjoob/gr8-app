@@ -278,3 +278,10 @@ final class ReaderSearchResult {
   final List<ReaderHit> hits;
   final bool complete;
 }
+
+/// Pair pages in reading order without creating a synthetic trailing page.
+int? facingPageNumber(int page, int count) {
+  if (page < 1 || page > count) return null;
+  final facing = page.isOdd ? page + 1 : page - 1;
+  return facing <= count ? facing : null;
+}
