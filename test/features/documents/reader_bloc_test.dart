@@ -125,21 +125,24 @@ void main() {
     },
   );
 
-  test('cancelled search cannot return prior partial text on read error', () async {
-    final access = FixtureDocumentAccess(fixture);
-    final bloc = ReaderBloc(ReaderLibrary(), access, readerLesson);
-    addTearDown(bloc.close);
-    await bloc.start();
-    final pending = Completer<List<PageWord>>();
-    access.sessions.single.secondPageWords = pending;
-    final search = bloc.search('مدیریت محصول');
-    bloc.cancelSearch();
-    pending.completeError(StateError('synthetic read failure'));
-    final result = await search;
-    expect(result.hits, isEmpty);
-    expect(result.complete, isFalse);
-    expect(bloc.state.stage, ReaderStage.ready);
-  });
+  test(
+    'cancelled search cannot return prior partial text on read error',
+    () async {
+      final access = FixtureDocumentAccess(fixture);
+      final bloc = ReaderBloc(ReaderLibrary(), access, readerLesson);
+      addTearDown(bloc.close);
+      await bloc.start();
+      final pending = Completer<List<PageWord>>();
+      access.sessions.single.secondPageWords = pending;
+      final search = bloc.search('مدیریت محصول');
+      bloc.cancelSearch();
+      pending.completeError(StateError('synthetic read failure'));
+      final result = await search;
+      expect(result.hits, isEmpty);
+      expect(result.complete, isFalse);
+      expect(bloc.state.stage, ReaderStage.ready);
+    },
+  );
 
   test('native spread pairs pages and omits the unmatched final page', () {
     expect(facingPageNumber(1, 5), 2);

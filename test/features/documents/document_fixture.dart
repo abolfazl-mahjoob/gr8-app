@@ -239,6 +239,7 @@ final class FixtureDocument implements AuthorizedDocument {
     if (number == 1) return owner.fixture.words;
     return secondPageWords == null ? const [] : await secondPageWords!.future;
   }
+
   @override
   Future<ReaderSnapshot> readSnapshot() async =>
       ReaderSnapshot(page: owner.page, marks: owner.marks);

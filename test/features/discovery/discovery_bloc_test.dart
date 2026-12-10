@@ -85,9 +85,7 @@ void main() {
     final bloc = DiscoveryBloc(source, first);
     addTearDown(bloc.close);
     DiscoveryPageData page(int start, int count) => DiscoveryPageData(
-      entries: [
-        for (var i = start; i < start + count; i++) entry('entry-$i'),
-      ],
+      entries: [for (var i = start; i < start + count; i++) entry('entry-$i')],
       nextCursor: 'cursor-${start + count}',
     );
     final initial = bloc.load(first);
