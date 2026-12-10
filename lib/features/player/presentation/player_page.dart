@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/security/experimental_protection_overlay.dart';
+import '../../../core/security/visual_protection_lab.dart';
 import '../../../core/security/learner_lifecycle.dart';
 import '../../../core/security/windows_capture_lease.dart';
 import '../../../design_system/components/gr8_brand_mark.dart';
@@ -159,6 +159,8 @@ class PlayerExperience extends StatefulWidget {
 }
 
 class _PlayerExperienceState extends State<PlayerExperience> {
+  static const _labEnabled = bool.fromEnvironment('GR8_VISUAL_PROTECTION_DEMO');
+  final _lab = VisualProtectionLabController();
   bool _focusMode = false;
   bool _controls = true;
   bool _deckFocused = false;
@@ -243,6 +245,7 @@ class _PlayerExperienceState extends State<PlayerExperience> {
   void dispose() {
     _hide?.cancel();
     _move?.cancel();
+    _lab.dispose();
     super.dispose();
   }
 
@@ -371,12 +374,8 @@ class _PlayerExperienceState extends State<PlayerExperience> {
                   )
                 else
                   widget.surface,
-                if (!widget.audio &&
-                    const bool.fromEnvironment('GR8_VISUAL_PROTECTION_DEMO'))
-                  const ExperimentalProtectionOverlay(
-                    optical: true,
-                    markerHex: '0123456789abcdef0123456789abcdef',
-                  ),
+                if (!widget.audio && _labEnabled)
+                  VisualProtectionLabSurface(controller: _lab),
                 GestureDetector(
                   behavior: HitTestBehavior.translucent,
                   onTap: _pointerActivity,
@@ -461,6 +460,16 @@ class _PlayerExperienceState extends State<PlayerExperience> {
                     ),
                   ),
                 ),
+                if (!widget.audio && _labEnabled)
+                  Positioned(
+                    top: 4,
+                    right: 4,
+                    child: VisualProtectionLabControls(
+                      controller: _lab,
+                      maxWidth: (constraints.maxWidth - 8).clamp(0, 320).toDouble(),
+                      maxHeight: (constraints.maxHeight - 8).clamp(0, 800).toDouble(),
+                    ),
+                  ),
               ],
             ),
           );

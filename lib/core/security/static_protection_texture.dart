@@ -8,6 +8,7 @@ abstract class StaticProtectionTexture {
 
   int get width;
   int get height;
+  int get alpha => 4;
 
   /// 0 is transparent, 1 is dark and 2 is light.
   int sample(int x, int y);
@@ -15,8 +16,8 @@ abstract class StaticProtectionTexture {
   ui.Image render() {
     final recorder = ui.PictureRecorder();
     final canvas = ui.Canvas(recorder);
-    final dark = ui.Paint()..color = const ui.Color(0x04000000);
-    final light = ui.Paint()..color = const ui.Color(0x04FFFFFF);
+    final dark = ui.Paint()..color = ui.Color.fromARGB(alpha, 0, 0, 0);
+    final light = ui.Paint()..color = ui.Color.fromARGB(alpha, 255, 255, 255);
     for (var y = 0; y < height; y++) {
       for (var x = 0; x < width; x++) {
         final value = sample(x, y);

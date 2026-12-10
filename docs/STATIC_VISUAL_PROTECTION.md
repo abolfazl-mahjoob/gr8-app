@@ -42,3 +42,23 @@ perceptual invisibility; the experimental alpha is not a validated limit.
 
 No private contracts, live identifiers, new dependencies or infrastructure
 changes are required for this source proof. Device acceptance remains open.
+
+## Disposable visual lab
+
+The previous camera test did not demonstrate meaningful disruption. This
+review adds a temporary in-player lab only to the offline demo branch. Open
+the flask icon at the upper right of a video, compare baseline and original
+preset, toggle each layer, change optical intensity 0–10% in 0.5% increments,
+select physical pixel scales 1–4 and static horizontal/vertical/checker/mixed
+frequency patterns. The original preset uses the original one-pixel carrier.
+A synthetic reference slide is available for fine text and color comparisons;
+it is not actual instructor footage. Close the panel before recording; the
+settings remain active in that player instance. No timers, flicker or temporal
+brightness changes are added. Stop if viewing is uncomfortable.
+
+The forensic marker remains the same synthetic low-alpha implementation and
+must be evaluated by recovery, not visible disruption. This lab does not
+establish camera-domain recovery or effectiveness. Delete the lab module and
+its tests with the disposable demo; never merge this branch. Existing demo
+build matrix uses the five development targets; unsigned physical iOS IPA
+packaging is deferred and not a requirement for this experiment.
