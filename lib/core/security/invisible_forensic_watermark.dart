@@ -41,10 +41,7 @@ class InvisibleForensicTile extends StaticProtectionTexture {
 }
 
 class InvisibleForensicWatermarkLayer extends StatefulWidget {
-  const InvisibleForensicWatermarkLayer({
-    required this.markerHex,
-    super.key,
-  });
+  const InvisibleForensicWatermarkLayer({required this.markerHex, super.key});
 
   final String markerHex;
 
