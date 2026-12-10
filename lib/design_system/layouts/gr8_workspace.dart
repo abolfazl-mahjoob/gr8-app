@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../components/gr8_brand_mark.dart';
 import '../components/gr8_icon.dart';
@@ -28,16 +29,27 @@ class Gr8Destination {
 class Gr8Workspace extends StatelessWidget {
   const Gr8Workspace({
     required this.title,
-    required this.child,
+    required Widget this.child,
     this.leading,
     this.actions = const [],
     this.trailingActions = const [],
     this.destinations = const [],
     super.key,
-  });
+  }) : slivers = const [];
+
+  const Gr8Workspace.slivers({
+    required this.title,
+    required this.slivers,
+    this.leading,
+    this.actions = const [],
+    this.trailingActions = const [],
+    this.destinations = const [],
+    super.key,
+  }) : child = null;
 
   final String title;
-  final Widget child;
+  final Widget? child;
+  final List<Widget> slivers;
   final Widget? leading;
   final List<Widget> actions;
   final List<Widget> trailingActions;
@@ -52,105 +64,138 @@ class Gr8Workspace extends StatelessWidget {
       final sidebar = destinations.isNotEmpty && !compact;
       final padding = BrandMetrics.contentInset(width);
       final colors = Theme.of(context).colorScheme;
-      return Scaffold(
-        drawer: destinations.isEmpty
-            ? null
-            : Drawer(
-                backgroundColor: colors.surface,
-                child: SafeArea(
-                  child: ListView(
-                    padding: const EdgeInsets.all(16),
+      return Shortcuts(
+        shortcuts: const {
+          SingleActivator(LogicalKeyboardKey.select): ActivateIntent(),
+        },
+        child: Scaffold(
+          drawer: destinations.isEmpty
+              ? null
+              : Drawer(
+                  backgroundColor: colors.surface,
+                  child: SafeArea(
+                    child: ListView(
+                      padding: const EdgeInsets.all(16),
+                      children: [
+                        const Gr8BrandMark(width: 88),
+                        const SizedBox(height: 24),
+                        for (final item in destinations)
+                          _DestinationTile(
+                            item: item,
+                            onTap: item.onTap == null
+                                ? null
+                                : () {
+                                    Navigator.of(context).pop();
+                                    item.onTap!();
+                                  },
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+          body: SafeArea(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (sidebar)
+                  _SideNavigation(
+                    destinations: destinations,
+                    expanded: expanded,
+                  ),
+                Expanded(
+                  child: Column(
                     children: [
-                      const Gr8BrandMark(width: 88),
-                      const SizedBox(height: 24),
-                      for (final item in destinations)
-                        _DestinationTile(
-                          item: item,
-                          onTap: item.onTap == null
-                              ? null
-                              : () {
-                                  Navigator.of(context).pop();
-                                  item.onTap!();
+                      SizedBox(
+                        height: expanded ? 72 : 64,
+                        child: Builder(
+                          builder: (context) => AppBar(
+                            primary: false,
+                            toolbarHeight: expanded ? 72 : 64,
+                            automaticallyImplyLeading: false,
+                            leading: leading,
+                            titleSpacing: width < 360 ? 10 : 16,
+                            title: sidebar && expanded
+                                ? Text(title)
+                                : Gr8BrandMark(width: width < 360 ? 70 : 76),
+                            actions: [
+                              ...actions,
+                              if (BrandThemeControl.maybeOf(context)
+                                  case final control?)
+                                Gr8IconAction(
+                                  glyph: BrandThemeControl.toggleGlyph(
+                                    Theme.of(context).brightness,
+                                  ),
+                                  tooltip: 'تغییر پوسته',
+                                  onPressed: () => control.onToggle(
+                                    Theme.of(context).brightness,
+                                  ),
+                                ),
+                              ...trailingActions,
+                              if (destinations.isNotEmpty)
+                                Gr8IconAction(
+                                  glyph: Gr8Glyph.menu,
+                                  tooltip: 'منوی اپ',
+                                  onPressed: () =>
+                                      Scaffold.of(context).openDrawer(),
+                                ),
+                              const SizedBox(width: 10),
+                            ],
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: child == null
+                            ? LayoutBuilder(
+                                builder: (context, body) {
+                                  final inset =
+                                      ((body.maxWidth -
+                                                  BrandMetrics
+                                                      .contentMaxWidth) /
+                                              2)
+                                          .clamp(padding, double.infinity)
+                                          .toDouble();
+                                  return CustomScrollView(
+                                    slivers: [
+                                      SliverPadding(
+                                        padding: EdgeInsets.symmetric(
+                                          horizontal: inset,
+                                          vertical: padding,
+                                        ),
+                                        sliver: SliverMainAxisGroup(
+                                          slivers: slivers,
+                                        ),
+                                      ),
+                                    ],
+                                  );
                                 },
+                              )
+                            : SingleChildScrollView(
+                                padding: EdgeInsets.all(padding),
+                                child: Align(
+                                  alignment: Alignment.topCenter,
+                                  child: ConstrainedBox(
+                                    constraints: const BoxConstraints(
+                                      maxWidth: BrandMetrics.contentMaxWidth,
+                                    ),
+                                    child: SizedBox(
+                                      width: double.infinity,
+                                      child: child,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                      ),
+                      if (compact && destinations.isNotEmpty)
+                        _BottomNavigation(
+                          destinations: destinations
+                              .where((item) => item.showInBottomNavigation)
+                              .toList(),
                         ),
                     ],
                   ),
                 ),
-              ),
-        body: SafeArea(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (sidebar)
-                _SideNavigation(destinations: destinations, expanded: expanded),
-              Expanded(
-                child: Column(
-                  children: [
-                    SizedBox(
-                      height: expanded ? 72 : 64,
-                      child: Builder(
-                        builder: (context) => AppBar(
-                          primary: false,
-                          toolbarHeight: expanded ? 72 : 64,
-                          automaticallyImplyLeading: false,
-                          leading: leading,
-                          titleSpacing: width < 360 ? 10 : 16,
-                          title: sidebar && expanded
-                              ? Text(title)
-                              : Gr8BrandMark(width: width < 360 ? 70 : 76),
-                          actions: [
-                            ...actions,
-                            if (BrandThemeControl.maybeOf(context)
-                                case final control?)
-                              Gr8IconAction(
-                                glyph: BrandThemeControl.toggleGlyph(
-                                  Theme.of(context).brightness,
-                                ),
-                                tooltip: 'تغییر پوسته',
-                                onPressed: () => control.onToggle(
-                                  Theme.of(context).brightness,
-                                ),
-                              ),
-                            ...trailingActions,
-                            if (destinations.isNotEmpty)
-                              Gr8IconAction(
-                                glyph: Gr8Glyph.menu,
-                                tooltip: 'منوی اپ',
-                                onPressed: () =>
-                                    Scaffold.of(context).openDrawer(),
-                              ),
-                            const SizedBox(width: 10),
-                          ],
-                        ),
-                      ),
-                    ),
-                    Expanded(
-                      child: SingleChildScrollView(
-                        padding: EdgeInsets.all(padding),
-                        child: Align(
-                          alignment: Alignment.topCenter,
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(
-                              maxWidth: BrandMetrics.contentMaxWidth,
-                            ),
-                            child: SizedBox(
-                              width: double.infinity,
-                              child: child,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    if (compact && destinations.isNotEmpty)
-                      _BottomNavigation(
-                        destinations: destinations
-                            .where((item) => item.showInBottomNavigation)
-                            .toList(),
-                      ),
-                  ],
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       );
@@ -262,6 +307,7 @@ class _DestinationTile extends StatelessWidget {
         child: InkWell(
           borderRadius: BorderRadius.circular(BrandMetrics.radiusMedium),
           onTap: onTap ?? item.onTap,
+          focusColor: colors.primary.withValues(alpha: .16),
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 48),
             child: Padding(
@@ -323,6 +369,7 @@ class _BottomNavigation extends StatelessWidget {
                     borderRadius: BorderRadius.circular(8),
                     child: InkWell(
                       onTap: item.onTap,
+                      focusColor: colors.primary.withValues(alpha: .16),
                       borderRadius: BorderRadius.circular(8),
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(minHeight: 54),

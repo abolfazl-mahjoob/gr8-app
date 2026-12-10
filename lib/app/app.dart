@@ -32,6 +32,8 @@ class _Gr8Content extends StatefulWidget {
 
 class _Gr8AppState extends State<_Gr8Content> with WidgetsBindingObserver {
   late final IdentityBloc _identity;
+  late final ThemeData _lightTheme;
+  late final ThemeData _darkTheme;
   final _foreground = ForegroundReturn();
   ThemeMode _themeMode = ThemeMode.system;
   int _themeRevision = 0;
@@ -79,6 +81,8 @@ class _Gr8AppState extends State<_Gr8Content> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     _identity = services<IdentityBloc>();
+    _lightTheme = buildAppTheme();
+    _darkTheme = buildAppTheme(Brightness.dark);
     unawaited(_restoreTheme());
     WidgetsBinding.instance.addObserver(this);
   }
@@ -118,8 +122,8 @@ class _Gr8AppState extends State<_Gr8Content> with WidgetsBindingObserver {
             child: child!,
           ),
         ),
-        theme: buildAppTheme(),
-        darkTheme: buildAppTheme(Brightness.dark),
+        theme: _lightTheme,
+        darkTheme: _darkTheme,
         routerConfig: services<GoRouter>(),
       ),
     ),

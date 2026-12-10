@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/router/learner_destinations.dart';
 import '../../../design_system/components/gr8_icon.dart';
+import '../../../design_system/layouts/gr8_lazy_rows.dart';
 import '../../../design_system/layouts/gr8_workspace.dart';
 import '../../../design_system/tokens/brand_colors.dart';
 import '../../gamification/presentation/game_components.dart';
@@ -111,130 +112,147 @@ class _DiscoveryScreenState extends State<_DiscoveryScreen> {
   };
 
   @override
-  Widget build(BuildContext context) => Gr8Workspace(
-    title: _title,
-    destinations: learnerDestinations(context, _route),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (widget.mode == DiscoveryMode.related) ...[
-          _BackToSearch(),
-          const SizedBox(height: 12),
-          _PageHeading(
-            glyph: Gr8Glyph.bookOpen,
-            title: _title,
-            subtitle: widget.anchor?.title ?? '',
-          ),
-          const SizedBox(height: 16),
-        ] else ...[
-          if (widget.mode == DiscoveryMode.paths)
-            const _PathHero()
-          else
-            _PageHeading(
-              glyph: widget.mode == DiscoveryMode.paths
-                  ? Gr8Glyph.compass
-                  : widget.mode == DiscoveryMode.recommendations
-                  ? Gr8Glyph.bookOpen
-                  : Gr8Glyph.search,
-              title: _title,
-              subtitle: switch (widget.mode) {
-                DiscoveryMode.paths =>
-                  'از یک مهارت تا مجموعه‌ای از دوره‌های به‌هم‌پیوسته؛ با پیشرفت مستقل هر دوره.',
-                DiscoveryMode.recommendations =>
-                  'موضوع و سطح را انتخاب کن؛ پیشنهادها بر همین انتخاب‌ها استوارند.',
-                _ => 'دوره، مدرس یا مسیر آموزشی مورد نظرت را پیدا کن.',
-              },
-            ),
-          const SizedBox(height: 14),
-          if (widget.mode == DiscoveryMode.search)
-            Wrap(
-              spacing: 8,
-              runSpacing: 6,
-              children: [
-                for (final kind in DiscoveryKind.values)
-                  ChoiceChip(
-                    key: ValueKey('discovery-kind-${kind.name}'),
-                    label: Text(
-                      _kindLabel(kind),
-                      style: Theme.of(context).textTheme.labelLarge,
-                    ),
-                    selected: _kind == kind,
-                    showCheckmark: false,
-                    onSelected: (selected) {
-                      if (!selected || kind == _kind) return;
-                      setState(() {
-                        _kind = kind;
-                        _level = DiscoveryLevel.any;
-                      });
-                      _submit();
-                    },
-                  ),
-              ],
-            ),
-          const SizedBox(height: 8),
-          TextField(
-            key: const Key('discovery-query'),
-            controller: _term,
-            maxLength: 100,
-            textInputAction: TextInputAction.search,
-            onSubmitted: (_) => _submit(),
-            decoration: InputDecoration(
-              prefixIcon: const Gr8Icon(Gr8Glyph.search),
-              labelText: 'موضوع یا عنوان',
-              hintText: widget.mode == DiscoveryMode.paths
-                  ? 'دنبال چه مسیری هستی؟'
-                  : 'دنبال چه دوره‌ای هستی؟',
-              counterText: '',
-              suffixIcon: IconButton(
-                tooltip: 'پاک کردن جست‌وجو',
-                onPressed: () {
-                  _term.clear();
-                  _submit();
-                },
-                icon: const Gr8Icon(Gr8Glyph.x),
-              ),
-            ),
-          ),
-          if (_kind == DiscoveryKind.course) ...[
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 7,
-              runSpacing: 6,
-              children: [
-                for (final level in DiscoveryLevel.values)
-                  ChoiceChip(
-                    key: ValueKey('discovery-level-${level.name}'),
-                    label: Text(
-                      _levelLabel(level),
-                      style: Theme.of(context).textTheme.labelLarge,
-                    ),
-                    selected: _level == level,
-                    showCheckmark: false,
-                    onSelected: (selected) {
-                      if (!selected || _level == level) return;
-                      setState(() => _level = level);
-                      _submit();
-                    },
-                  ),
-              ],
-            ),
-          ],
-          const SizedBox(height: 10),
-          FilledButton(
-            key: const Key('discovery-submit'),
-            onPressed: _submit,
-            child: Text(
-              widget.mode == DiscoveryMode.recommendations
-                  ? 'دریافت پیشنهادها'
-                  : 'جست‌وجو',
-            ),
-          ),
-          const SizedBox(height: 18),
-        ],
-        const SizedBox(height: 10),
+  Widget build(BuildContext context) {
+    final destinations = learnerDestinations(context, _route);
+    if (widget.mode == DiscoveryMode.paths) {
+      return Gr8Workspace(
+        title: _title,
+        destinations: destinations,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [_heading(context), const _Results(sliver: false)],
+        ),
+      );
+    }
+    return Gr8Workspace.slivers(
+      title: _title,
+      destinations: destinations,
+      slivers: [
+        SliverToBoxAdapter(child: _heading(context)),
         const _Results(),
       ],
-    ),
+    );
+  }
+
+  Widget _heading(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      if (widget.mode == DiscoveryMode.related) ...[
+        _BackToSearch(),
+        const SizedBox(height: 12),
+        _PageHeading(
+          glyph: Gr8Glyph.bookOpen,
+          title: _title,
+          subtitle: widget.anchor?.title ?? '',
+        ),
+        const SizedBox(height: 16),
+      ] else ...[
+        if (widget.mode == DiscoveryMode.paths)
+          const _PathHero()
+        else
+          _PageHeading(
+            glyph: widget.mode == DiscoveryMode.paths
+                ? Gr8Glyph.compass
+                : widget.mode == DiscoveryMode.recommendations
+                ? Gr8Glyph.bookOpen
+                : Gr8Glyph.search,
+            title: _title,
+            subtitle: switch (widget.mode) {
+              DiscoveryMode.paths =>
+                'از یک مهارت تا مجموعه‌ای از دوره‌های به‌هم‌پیوسته؛ با پیشرفت مستقل هر دوره.',
+              DiscoveryMode.recommendations =>
+                'موضوع و سطح را انتخاب کن؛ پیشنهادها بر همین انتخاب‌ها استوارند.',
+              _ => 'دوره، مدرس یا مسیر آموزشی مورد نظرت را پیدا کن.',
+            },
+          ),
+        const SizedBox(height: 14),
+        if (widget.mode == DiscoveryMode.search)
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              for (final kind in DiscoveryKind.values)
+                ChoiceChip(
+                  key: ValueKey('discovery-kind-${kind.name}'),
+                  label: Text(
+                    _kindLabel(kind),
+                    style: Theme.of(context).textTheme.labelLarge,
+                  ),
+                  selected: _kind == kind,
+                  showCheckmark: false,
+                  onSelected: (selected) {
+                    if (!selected || kind == _kind) return;
+                    setState(() {
+                      _kind = kind;
+                      _level = DiscoveryLevel.any;
+                    });
+                    _submit();
+                  },
+                ),
+            ],
+          ),
+        const SizedBox(height: 8),
+        TextField(
+          key: const Key('discovery-query'),
+          controller: _term,
+          maxLength: 100,
+          textInputAction: TextInputAction.search,
+          onSubmitted: (_) => _submit(),
+          decoration: InputDecoration(
+            prefixIcon: const Gr8Icon(Gr8Glyph.search),
+            labelText: 'موضوع یا عنوان',
+            hintText: widget.mode == DiscoveryMode.paths
+                ? 'دنبال چه مسیری هستی؟'
+                : 'دنبال چه دوره‌ای هستی؟',
+            counterText: '',
+            suffixIcon: IconButton(
+              tooltip: 'پاک کردن جست‌وجو',
+              onPressed: () {
+                _term.clear();
+                _submit();
+              },
+              icon: const Gr8Icon(Gr8Glyph.x),
+            ),
+          ),
+        ),
+        if (_kind == DiscoveryKind.course) ...[
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 7,
+            runSpacing: 6,
+            children: [
+              for (final level in DiscoveryLevel.values)
+                ChoiceChip(
+                  key: ValueKey('discovery-level-${level.name}'),
+                  label: Text(
+                    _levelLabel(level),
+                    style: Theme.of(context).textTheme.labelLarge,
+                  ),
+                  selected: _level == level,
+                  showCheckmark: false,
+                  onSelected: (selected) {
+                    if (!selected || _level == level) return;
+                    setState(() => _level = level);
+                    _submit();
+                  },
+                ),
+            ],
+          ),
+        ],
+        const SizedBox(height: 10),
+        FilledButton(
+          key: const Key('discovery-submit'),
+          onPressed: _submit,
+          child: Text(
+            widget.mode == DiscoveryMode.recommendations
+                ? 'دریافت پیشنهادها'
+                : 'جست‌وجو',
+          ),
+        ),
+        const SizedBox(height: 18),
+      ],
+      const SizedBox(height: 10),
+    ],
   );
 }
 
@@ -362,97 +380,106 @@ String _error(DiscoveryError error) => switch (error) {
 };
 
 class _Results extends StatelessWidget {
-  const _Results();
+  const _Results({this.sliver = true});
+
+  final bool sliver;
+
+  Widget _box(Widget child) =>
+      sliver ? SliverToBoxAdapter(child: child) : child;
 
   @override
-  Widget build(
-    BuildContext context,
-  ) => BlocBuilder<DiscoveryBloc, DiscoveryState>(
-    builder: (context, state) {
-      final bloc = context.read<DiscoveryBloc>();
-      switch (state.stage) {
-        case DiscoveryStage.prompt:
-          return const _DiscoveryStatus(
-            glyph: Gr8Glyph.search,
-            title: 'از یک موضوع شروع کن',
-            description: 'موضوع مورد علاقه‌ات را وارد کن.',
-          );
-        case DiscoveryStage.loading:
-          return const Center(
-            child: Padding(
-              padding: EdgeInsets.all(28),
-              child: CircularProgressIndicator(),
-            ),
-          );
-        case DiscoveryStage.failed:
-          return _DiscoveryStatus(
-            glyph: Gr8Glyph.circleAlert,
-            title: _error(state.error!),
-            description: 'دوباره تلاش کن.',
-            action: OutlinedButton(
-              key: const Key('discovery-retry'),
-              onPressed: () => bloc.load(state.query),
-              child: const Text('تلاش دوباره'),
-            ),
-          );
-        case DiscoveryStage.ready:
-          if (state.entries.isEmpty) {
-            return const _DiscoveryStatus(
-              glyph: Gr8Glyph.search,
-              title: 'نتیجه‌ای پیدا نشد',
-              description: 'موضوع یا فیلترهای دیگری را امتحان کن.',
-            );
-          }
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (state.query.mode == DiscoveryMode.paths)
-                _PathResults(entries: state.entries)
-              else
-                LayoutBuilder(
-                  builder: (context, constraints) {
-                    final columns =
-                        constraints.maxWidth >= 700 &&
-                            MediaQuery.textScalerOf(context).scale(16) <= 24
-                        ? 2
-                        : 1;
-                    final width =
-                        (constraints.maxWidth - (columns - 1) * 10) / columns;
-                    return Wrap(
-                      spacing: 10,
-                      runSpacing: 10,
-                      children: [
-                        for (final entry in state.entries)
-                          SizedBox(
-                            width: width,
-                            child: _EntryCard(entry: entry),
-                          ),
-                      ],
-                    );
-                  },
+  Widget build(BuildContext context) =>
+      BlocBuilder<DiscoveryBloc, DiscoveryState>(
+        builder: (context, state) {
+          final bloc = context.read<DiscoveryBloc>();
+          switch (state.stage) {
+            case DiscoveryStage.prompt:
+              return _box(
+                const _DiscoveryStatus(
+                  glyph: Gr8Glyph.search,
+                  title: 'از یک موضوع شروع کن',
+                  description: 'موضوع مورد علاقه‌ات را وارد کن.',
                 ),
-              if (state.pageError case final error?) ...[
-                const SizedBox(height: 10),
-                Text(_error(error)),
-              ],
-              if (state.nextCursor != null) ...[
-                const SizedBox(height: 12),
-                if (state.loadingMore)
-                  const LinearProgressIndicator()
-                else
-                  OutlinedButton(
-                    key: const Key('discovery-next'),
-                    onPressed: bloc.next,
-                    child: Text(
-                      state.pageError == null ? 'مشاهده بیشتر' : 'تلاش دوباره',
-                    ),
+              );
+            case DiscoveryStage.loading:
+              return _box(
+                const Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(28),
+                    child: CircularProgressIndicator(),
                   ),
-              ],
-            ],
-          );
-      }
-    },
-  );
+                ),
+              );
+            case DiscoveryStage.failed:
+              return _box(
+                _DiscoveryStatus(
+                  glyph: Gr8Glyph.circleAlert,
+                  title: _error(state.error!),
+                  description: 'دوباره تلاش کن.',
+                  action: OutlinedButton(
+                    key: const Key('discovery-retry'),
+                    onPressed: () => bloc.load(state.query),
+                    child: const Text('تلاش دوباره'),
+                  ),
+                ),
+              );
+            case DiscoveryStage.ready:
+              if (state.entries.isEmpty) {
+                return _box(
+                  const _DiscoveryStatus(
+                    glyph: Gr8Glyph.search,
+                    title: 'نتیجه‌ای پیدا نشد',
+                    description: 'موضوع یا فیلترهای دیگری را امتحان کن.',
+                  ),
+                );
+              }
+              final footer = Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (state.pageError case final error?) ...[
+                    const SizedBox(height: 10),
+                    Text(_error(error)),
+                  ],
+                  if (state.nextCursor != null) ...[
+                    const SizedBox(height: 12),
+                    if (state.loadingMore)
+                      const LinearProgressIndicator()
+                    else
+                      OutlinedButton(
+                        key: const Key('discovery-next'),
+                        onPressed: bloc.next,
+                        child: Text(
+                          state.pageError == null
+                              ? 'مشاهده بیشتر'
+                              : 'تلاش دوباره',
+                        ),
+                      ),
+                  ],
+                ],
+              );
+              if (!sliver) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _PathResults(entries: state.entries),
+                    footer,
+                  ],
+                );
+              }
+              return SliverMainAxisGroup(
+                slivers: [
+                  Gr8LazyRows(
+                    itemCount: state.entries.length,
+                    twoColumnsAt: 700,
+                    itemBuilder: (context, index) =>
+                        _EntryCard(entry: state.entries[index]),
+                  ),
+                  SliverToBoxAdapter(child: footer),
+                ],
+              );
+          }
+        },
+      );
 }
 
 class _PathHero extends StatelessWidget {

@@ -1020,6 +1020,7 @@ class _FacingPage extends StatefulWidget {
 class _FacingPageState extends State<_FacingPage> {
   ui.Image? _image;
   bool _loading = true;
+  bool _focused = false;
 
   @override
   void initState() {
@@ -1074,41 +1075,69 @@ class _FacingPageState extends State<_FacingPage> {
           child: Semantics(
             button: true,
             label: 'انتخاب صفحه ${widget.number}',
-            child: GestureDetector(
-              onTap: widget.onActivate,
-              child: SizedBox(
-                width: width,
-                height: width / ratio,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    artwork,
-                    IgnorePointer(
-                      child: CustomPaint(
-                        painter: _MarksPainter(
-                          widget.marks,
-                          const [],
-                          const [],
-                          MarkColor.yellow,
-                        ),
-                      ),
-                    ),
-                    Center(
-                      child: Transform.rotate(
-                        angle: -0.35,
-                        child: Text(
-                          widget.watermark,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Color(0x52607495),
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
+            child: FocusableActionDetector(
+              enabled: widget.onActivate != null,
+              shortcuts: const {
+                SingleActivator(LogicalKeyboardKey.select): ActivateIntent(),
+              },
+              actions: {
+                ActivateIntent: CallbackAction<ActivateIntent>(
+                  onInvoke: (_) {
+                    widget.onActivate?.call();
+                    return null;
+                  },
+                ),
+              },
+              onShowFocusHighlight: (value) => setState(() => _focused = value),
+              child: GestureDetector(
+                onTap: widget.onActivate,
+                child: SizedBox(
+                  width: width,
+                  height: width / ratio,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      artwork,
+                      IgnorePointer(
+                        child: CustomPaint(
+                          painter: _MarksPainter(
+                            widget.marks,
+                            const [],
+                            const [],
+                            MarkColor.yellow,
                           ),
                         ),
                       ),
-                    ),
-                  ],
+                      if (_focused)
+                        Positioned.fill(
+                          child: IgnorePointer(
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                border: Border.all(
+                                  color: Theme.of(context).colorScheme.primary,
+                                  width: 3,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      Center(
+                        child: Transform.rotate(
+                          angle: -0.35,
+                          child: Text(
+                            widget.watermark,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Color(0x52607495),
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),

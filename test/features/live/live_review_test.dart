@@ -27,7 +27,10 @@ void main() {
   ) async {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await prepareReviewFonts(tester, capture: capture);
-    final room = FixtureRoom()..waiting = true;
+    final room = FixtureRoom()
+      ..waiting = true
+      ..startedAt = DateTime.now().subtract(const Duration(minutes: 2));
+    var trackBuilds = 0;
     var focused = false;
     var left = false;
     await tester.binding.setSurfaceSize(const Size(1440, 900));
@@ -45,12 +48,15 @@ void main() {
                 library: LiveLibrary(),
                 client: LiveClient(
                   access: room,
-                  trackBuilder: (context, session, track) => const Center(
-                    child: Text(
-                      'Synthetic instructor track',
-                      style: TextStyle(color: Colors.white),
-                    ),
-                  ),
+                  trackBuilder: (context, session, track) {
+                    trackBuilds++;
+                    return const Center(
+                      child: Text(
+                        'Synthetic instructor track',
+                        style: TextStyle(color: Colors.white),
+                      ),
+                    );
+                  },
                 ),
                 lesson: liveLesson,
                 focused: focused,
@@ -72,6 +78,9 @@ void main() {
     await tester.tap(find.byKey(const Key('live-join')));
     await tester.pumpAndSettle();
     expect(find.text('Synthetic instructor track'), findsOneWidget);
+    final beforeClock = trackBuilds;
+    await tester.pump(const Duration(seconds: 3));
+    expect(trackBuilds, beforeClock);
     expect(find.byTooltip('روشن کردن دوربین'), findsNothing);
     expect(find.text('بازپخش'), findsNothing);
     expect(find.text('اشتراک‌گذاری صفحه'), findsNothing);

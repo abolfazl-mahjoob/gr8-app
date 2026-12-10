@@ -56,7 +56,6 @@ class _LivePageState extends State<LivePage> with WidgetsBindingObserver {
   final _message = TextEditingController();
   final _note = TextEditingController();
   int _tab = 0;
-  Timer? _clock;
   bool _devices = false;
 
   @override
@@ -65,11 +64,6 @@ class _LivePageState extends State<LivePage> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     _bloc = LiveBloc(widget.library, widget.client.access, widget.lesson);
     unawaited(_bloc.start());
-    _clock = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted && _bloc.state.snapshot?.startedAt != null) {
-        setState(() {});
-      }
-    });
   }
 
   @override
@@ -82,7 +76,6 @@ class _LivePageState extends State<LivePage> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _clock?.cancel();
     _message.dispose();
     _note.dispose();
     unawaited(_bloc.close());
@@ -303,7 +296,7 @@ class _LivePageState extends State<LivePage> with WidgetsBindingObserver {
         if (value.startedAt case final started?)
           Padding(
             padding: const EdgeInsetsDirectional.only(start: 8),
-            child: Text(_elapsed(started)),
+            child: _LiveElapsed(started: started),
           ),
         if (value.quality case final quality?)
           Padding(
@@ -313,15 +306,6 @@ class _LivePageState extends State<LivePage> with WidgetsBindingObserver {
       ],
     ),
   );
-
-  String _elapsed(DateTime started) {
-    final duration = DateTime.now().difference(started);
-    final seconds = duration.isNegative ? 0 : duration.inSeconds;
-    final hours = (seconds ~/ 3600).toString().padLeft(2, '0');
-    final minutes = (seconds ~/ 60 % 60).toString().padLeft(2, '0');
-    final remainder = (seconds % 60).toString().padLeft(2, '0');
-    return '$hours:$minutes:$remainder';
-  }
 
   Widget _devicePanel() {
     final session = _bloc.deviceSession;
@@ -674,4 +658,44 @@ class _LivePageState extends State<LivePage> with WidgetsBindingObserver {
       ),
     );
   }
+}
+
+/// The clock is mounted only while the live header is visible, and does not
+/// rebuild native tracks, chat, or controls.
+class _LiveElapsed extends StatefulWidget {
+  const _LiveElapsed({required this.started});
+  final DateTime started;
+
+  @override
+  State<_LiveElapsed> createState() => _LiveElapsedState();
+}
+
+class _LiveElapsedState extends State<_LiveElapsed> {
+  Timer? _clock;
+
+  @override
+  void initState() {
+    super.initState();
+    _clock = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _clock?.cancel();
+    super.dispose();
+  }
+
+  String _elapsed(DateTime started) {
+    final duration = DateTime.now().difference(started);
+    final seconds = duration.isNegative ? 0 : duration.inSeconds;
+    final hours = (seconds ~/ 3600).toString().padLeft(2, '0');
+    final minutes = (seconds ~/ 60 % 60).toString().padLeft(2, '0');
+    final remainder = (seconds % 60).toString().padLeft(2, '0');
+    return '$hours:$minutes:$remainder';
+  }
+
+  @override
+  Widget build(BuildContext context) => Text(_elapsed(widget.started));
 }

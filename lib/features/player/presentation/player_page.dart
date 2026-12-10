@@ -9,6 +9,7 @@ import '../../../core/security/learner_lifecycle.dart';
 import '../../../core/security/windows_capture_lease.dart';
 import '../../../design_system/components/gr8_brand_mark.dart';
 import '../../../design_system/components/gr8_icon.dart';
+import '../../../design_system/motion/gr8_motion.dart';
 import '../../../design_system/tokens/brand_assets.dart';
 import '../../../design_system/tokens/brand_colors.dart';
 import '../domain/playback.dart';
@@ -39,6 +40,8 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   late final WindowsCaptureLease _capture;
   bool _retrying = false;
   Future<void>? _retryClose;
+  Object? _surfaceOwner;
+  Widget? _surface;
 
   @override
   void initState() {
@@ -99,6 +102,20 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     super.dispose();
   }
 
+  Widget _playbackSurface() {
+    final driver = _bloc.driver;
+    if (driver == null) {
+      _surfaceOwner = null;
+      _surface = null;
+      return const SizedBox.expand();
+    }
+    if (!identical(_surfaceOwner, driver)) {
+      _surfaceOwner = driver;
+      _surface = driver.surface();
+    }
+    return _surface!;
+  }
+
   @override
   Widget build(BuildContext context) =>
       BlocBuilder<PlaybackBloc, PlaybackState>(
@@ -109,7 +126,7 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
           audio: widget.audio,
           externalFocus: widget.onFocus,
           state: state,
-          surface: _bloc.driver?.surface() ?? const SizedBox.expand(),
+          surface: _playbackSurface(),
           onToggle: () => unawaited(_bloc.toggle()),
           onSeek: (value) => unawaited(_bloc.seek(value)),
           onRate: (value) => unawaited(_bloc.setRate(value)),
@@ -164,23 +181,10 @@ class _PlayerExperienceState extends State<PlayerExperience> {
   bool _keyboardMode = false;
   bool _interacting = false;
   Timer? _hide;
-  Timer? _move;
-  int _watermarkPosition = 0;
-
-  static const _positions = [
-    Alignment(-0.74, -0.65),
-    Alignment(0.65, -0.25),
-    Alignment(-0.55, -0.05),
-    Alignment(0.55, -0.65),
-  ];
 
   @override
   void initState() {
     super.initState();
-    _move = Timer.periodic(const Duration(seconds: 13), (_) {
-      if (!mounted || widget.state.stage != PlaybackStage.ready) return;
-      setState(() => _watermarkPosition = (_watermarkPosition + 1) % 4);
-    });
     _schedule();
   }
 
@@ -241,7 +245,6 @@ class _PlayerExperienceState extends State<PlayerExperience> {
   @override
   void dispose() {
     _hide?.cancel();
-    _move?.cancel();
     super.dispose();
   }
 
@@ -387,31 +390,7 @@ class _PlayerExperienceState extends State<PlayerExperience> {
                 Positioned.fill(
                   bottom: constraints.maxHeight * 0.48,
                   child: IgnorePointer(
-                    child: Padding(
-                      padding: const EdgeInsets.all(8),
-                      child: AnimatedAlign(
-                        alignment: _positions[_watermarkPosition],
-                        duration: const Duration(milliseconds: 350),
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: Colors.black.withValues(alpha: 0.35),
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: Padding(
-                            padding: const EdgeInsets.all(4),
-                            child: Text(
-                              state.watermark,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: Colors.white70,
-                                fontSize: 11,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
+                    child: _PlaybackWatermark(value: state.watermark),
                   ),
                 ),
                 if (frame.buffering)
@@ -444,7 +423,9 @@ class _PlayerExperienceState extends State<PlayerExperience> {
                         child: AnimatedOpacity(
                           key: const Key('player-controls-opacity'),
                           opacity: _controls ? 1 : 0,
-                          duration: const Duration(milliseconds: 180),
+                          duration: Gr8Motion.reduced(context)
+                              ? Duration.zero
+                              : const Duration(milliseconds: 180),
                           child: Listener(
                             onPointerDown: (_) => _pointerActivity(),
                             child: _deck(state),
@@ -583,6 +564,71 @@ class _PlaybackNotice extends StatelessWidget {
           ),
         ],
       ],
+    ),
+  );
+}
+
+/// Keep the existing visible watermark and its movement independent of the
+/// video surface and controls. This is not optical protection.
+class _PlaybackWatermark extends StatefulWidget {
+  const _PlaybackWatermark({required this.value});
+  final String value;
+
+  @override
+  State<_PlaybackWatermark> createState() => _PlaybackWatermarkState();
+}
+
+class _PlaybackWatermarkState extends State<_PlaybackWatermark> {
+  Timer? _move;
+  int _position = 0;
+  static const _positions = [
+    Alignment(-0.74, -0.65),
+    Alignment(0.65, -0.25),
+    Alignment(-0.55, -0.05),
+    Alignment(0.55, -0.65),
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _move = Timer.periodic(const Duration(seconds: 13), (_) {
+      if (mounted) setState(() => _position = (_position + 1) % 4);
+    });
+  }
+
+  @override
+  void dispose() {
+    _move?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.all(8),
+    child: AnimatedAlign(
+      alignment: _positions[_position],
+      duration: Gr8Motion.reduced(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 350),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: Colors.black.withValues(alpha: 0.35),
+          borderRadius: BorderRadius.circular(4),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(4),
+          child: Text(
+            widget.value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: Colors.white70,
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ),
     ),
   );
 }

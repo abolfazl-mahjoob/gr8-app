@@ -10,7 +10,7 @@ abstract final class Gr8Motion {
   static const curve = Curves.easeOutCubic;
 
   static bool reduced(BuildContext context) =>
-      MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+      MediaQuery.maybeDisableAnimationsOf(context) ?? false;
 
   static bool desktop(BuildContext context) =>
       switch (Theme.of(context).platform) {

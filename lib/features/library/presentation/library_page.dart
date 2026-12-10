@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/router/learner_destinations.dart';
 import '../../../design_system/components/gr8_icon.dart';
+import '../../../design_system/layouts/gr8_lazy_rows.dart';
 import '../../../design_system/layouts/gr8_workspace.dart';
 import '../../../design_system/tokens/brand_colors.dart';
 import '../../gamification/presentation/game_components.dart';
@@ -97,7 +98,7 @@ class _LibraryScreenState extends State<_LibraryScreen> {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final features = context.read<LearnerFeatures>();
-    return Gr8Workspace(
+    return Gr8Workspace.slivers(
       title: 'فضای یادگیری',
       destinations: [
         ...learnerDestinations(context, '/library'),
@@ -126,146 +127,157 @@ class _LibraryScreenState extends State<_LibraryScreen> {
               : null,
         ),
       ],
-      child: Column(
-        key: const Key('reference-library-content'),
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: MediaQuery.sizeOf(context).width >= 640 ? 20 : 16,
-        children: [
-          widget.rewardHeader,
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 6,
+      slivers: [
+        SliverToBoxAdapter(
+          child: Column(
+            key: const Key('reference-library-content'),
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: MediaQuery.sizeOf(context).width >= 640 ? 20 : 16,
             children: [
-              Container(
-                key: const Key('reference-library-heading-icon'),
-                width: 39,
-                height: 39,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: colors.primaryContainer,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Gr8Icon(
-                  Gr8Glyph.bookOpen,
-                  color: colors.primary,
-                  size: 26,
-                ),
-              ),
-              Text(
-                'کتابخانه یادگیری من',
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontSize: 24,
-                  height: 1.7,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              Text(
-                'دسترسی و پیشرفت هر دوره به‌صورت مستقل از حساب دریافت می‌شود.',
-                style: gameMuted(context)?.copyWith(fontSize: 13, height: 1.95),
-              ),
-            ],
-          ),
-          if (features.discovery)
-            _LibraryPathEntry(
-              key: const Key('reference-library-paths'),
-              title: 'مسیرها و سطح‌ها',
-              subtitle: 'دیدن مراحل بعدی و بسته‌ها',
-              onTap: () => context.go('/paths'),
-            ),
-          DecoratedBox(
-            key: const Key('reference-library-search'),
-            decoration: BoxDecoration(
-              color: colors.surface,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: colors.outlineVariant),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Row(
+              widget.rewardHeader,
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 6,
                 children: [
-                  Gr8Icon(Gr8Glyph.search, color: colors.onSurfaceVariant),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Semantics(
-                      label: 'جست‌وجوی دوره',
-                      child: TextField(
-                        key: const Key('library-query'),
-                        controller: _query,
-                        maxLength: 100,
-                        textInputAction: TextInputAction.search,
-                        onSubmitted: (_) => _submit(),
-                        onChanged: _scheduleSearch,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: colors.onSurface,
-                          fontSize: 12,
-                        ),
-                        decoration: const InputDecoration(
-                          hintText: 'دنبال چه دوره‌ای هستی؟',
-                          counterText: '',
-                          isDense: true,
-                          filled: false,
-                          contentPadding: EdgeInsets.zero,
-                          constraints: BoxConstraints(),
-                          border: InputBorder.none,
-                          enabledBorder: InputBorder.none,
-                          focusedBorder: InputBorder.none,
-                          disabledBorder: InputBorder.none,
-                        ),
-                      ),
+                  Container(
+                    key: const Key('reference-library-heading-icon'),
+                    width: 39,
+                    height: 39,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: colors.primaryContainer,
+                      borderRadius: BorderRadius.circular(12),
                     ),
+                    child: Gr8Icon(
+                      Gr8Glyph.bookOpen,
+                      color: colors.primary,
+                      size: 26,
+                    ),
+                  ),
+                  Text(
+                    'کتابخانه یادگیری من',
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      fontSize: 24,
+                      height: 1.7,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  Text(
+                    'دسترسی و پیشرفت هر دوره به‌صورت مستقل از حساب دریافت می‌شود.',
+                    style: gameMuted(
+                      context,
+                    )?.copyWith(fontSize: 13, height: 1.95),
                   ),
                 ],
               ),
-            ),
-          ),
-          Wrap(
-            key: const Key('reference-library-filters'),
-            spacing: 7,
-            runSpacing: 7,
-            children: [
-              for (final filter in LibraryFilter.values)
-                Semantics(
-                  selected: _filter == filter,
-                  child: OutlinedButton(
-                    key: ValueKey('library-filter-${filter.name}'),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: _filter == filter
-                          ? colors.primary
-                          : colors.onSurfaceVariant,
-                      backgroundColor: _filter == filter
-                          ? colors.primaryContainer
-                          : colors.surface,
-                      side: BorderSide(
-                        color: _filter == filter
-                            ? const Color(0xFFB5C4E4)
-                            : colors.outlineVariant,
+              if (features.discovery)
+                _LibraryPathEntry(
+                  key: const Key('reference-library-paths'),
+                  title: 'مسیرها و سطح‌ها',
+                  subtitle: 'دیدن مراحل بعدی و بسته‌ها',
+                  onTap: () => context.go('/paths'),
+                ),
+              DecoratedBox(
+                key: const Key('reference-library-search'),
+                decoration: BoxDecoration(
+                  color: colors.surface,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: colors.outlineVariant),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Row(
+                    children: [
+                      Gr8Icon(Gr8Glyph.search, color: colors.onSurfaceVariant),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Semantics(
+                          label: 'جست‌وجوی دوره',
+                          child: TextField(
+                            key: const Key('library-query'),
+                            controller: _query,
+                            maxLength: 100,
+                            textInputAction: TextInputAction.search,
+                            onSubmitted: (_) => _submit(),
+                            onChanged: _scheduleSearch,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: colors.onSurface,
+                              fontSize: 12,
+                            ),
+                            decoration: const InputDecoration(
+                              hintText: 'دنبال چه دوره‌ای هستی؟',
+                              counterText: '',
+                              isDense: true,
+                              filled: false,
+                              contentPadding: EdgeInsets.zero,
+                              constraints: BoxConstraints(),
+                              border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none,
+                              disabledBorder: InputBorder.none,
+                            ),
+                          ),
+                        ),
                       ),
-                      shape: const StadiumBorder(),
-                      minimumSize: Size.zero,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 13,
-                        vertical: 9,
-                      ),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      textStyle: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        height: 1.75,
-                      ),
-                    ),
-                    onPressed: () {
-                      if (_filter == filter) return;
-                      setState(() => _filter = filter);
-                      _submit();
-                    },
-                    child: Text(_filterLabel(filter)),
+                    ],
                   ),
                 ),
+              ),
+              Wrap(
+                key: const Key('reference-library-filters'),
+                spacing: 7,
+                runSpacing: 7,
+                children: [
+                  for (final filter in LibraryFilter.values)
+                    Semantics(
+                      selected: _filter == filter,
+                      child: OutlinedButton(
+                        key: ValueKey('library-filter-${filter.name}'),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: _filter == filter
+                              ? colors.primary
+                              : colors.onSurfaceVariant,
+                          backgroundColor: _filter == filter
+                              ? colors.primaryContainer
+                              : colors.surface,
+                          side: BorderSide(
+                            color: _filter == filter
+                                ? const Color(0xFFB5C4E4)
+                                : colors.outlineVariant,
+                          ),
+                          shape: const StadiumBorder(),
+                          minimumSize: Size.zero,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 13,
+                            vertical: 9,
+                          ),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          textStyle: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            height: 1.75,
+                          ),
+                        ),
+                        onPressed: () {
+                          if (_filter == filter) return;
+                          setState(() => _filter = filter);
+                          _submit();
+                        },
+                        child: Text(_filterLabel(filter)),
+                      ),
+                    ),
+                ],
+              ),
             ],
           ),
-          const _LibraryResults(),
-        ],
-      ),
+        ),
+        SliverToBoxAdapter(
+          child: SizedBox(
+            height: MediaQuery.sizeOf(context).width >= 640 ? 20 : 16,
+          ),
+        ),
+        const _LibraryResults(),
+      ],
     );
   }
 }
@@ -278,79 +290,81 @@ class _LibraryResults extends StatelessWidget {
       BlocBuilder<LibraryListBloc, LibraryListState>(
         builder: (context, state) {
           final bloc = context.read<LibraryListBloc>();
-          if (state.stage == LibraryStage.loading) return const _Loading();
+          if (state.stage == LibraryStage.loading) {
+            return const SliverToBoxAdapter(child: _Loading());
+          }
           if (state.stage == LibraryStage.failed) {
-            return _Status(
-              title: _errorLabel(state.error!),
-              glyph: Gr8Glyph.circleAlert,
-              action: () => bloc.load(state.query),
+            return SliverToBoxAdapter(
+              child: _Status(
+                title: _errorLabel(state.error!),
+                glyph: Gr8Glyph.circleAlert,
+                action: () => bloc.load(state.query),
+              ),
             );
           }
           if (state.courses.isEmpty) {
-            return Padding(
-              padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
-              child: Column(
-                spacing: 12,
-                children: [
-                  Gr8Icon(
-                    Gr8Glyph.search,
-                    size: 34,
-                    color: Theme.of(context).colorScheme.primary,
-                  ),
-                  const Text(
-                    'دوره‌ای با این فیلتر پیدا نشد.',
-                    textAlign: TextAlign.center,
-                  ),
-                ],
+            return SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  vertical: 28,
+                  horizontal: 16,
+                ),
+                child: Column(
+                  spacing: 12,
+                  children: [
+                    Gr8Icon(
+                      Gr8Glyph.search,
+                      size: 34,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                    const Text(
+                      'دوره‌ای با این فیلتر پیدا نشد.',
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
+                ),
               ),
             );
           }
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  final columns =
-                      MediaQuery.sizeOf(context).width >= 1024 &&
-                          MediaQuery.textScalerOf(context).scale(16) <= 24
-                      ? 2
-                      : 1;
-                  final width =
-                      (constraints.maxWidth - (columns - 1) * 9) / columns;
-                  return Wrap(
-                    key: const Key('reference-library-grid'),
-                    spacing: 9,
-                    runSpacing: 9,
-                    children: [
-                      for (final course in state.courses)
-                        SizedBox(
-                          width: width,
-                          child: _CourseCard(
-                            key: ValueKey(course.ref),
-                            course: course,
+          return SliverMainAxisGroup(
+            slivers: [
+              Gr8LazyRows(
+                key: const Key('reference-library-grid'),
+                itemCount: state.courses.length,
+                expandedOnly: true,
+                twoColumnsAt: 550,
+                spacing: 9,
+                itemBuilder: (context, index) {
+                  final course = state.courses[index];
+                  return _CourseCard(key: ValueKey(course.ref), course: course);
+                },
+              ),
+              SliverToBoxAdapter(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (state.pageError case final error?) ...[
+                      const SizedBox(height: 8),
+                      Text(_errorLabel(error)),
+                    ],
+                    if (state.nextCursor != null) ...[
+                      const SizedBox(height: 12),
+                      if (state.loadingMore)
+                        const LinearProgressIndicator()
+                      else
+                        OutlinedButton(
+                          key: const Key('library-next'),
+                          onPressed: bloc.next,
+                          child: Text(
+                            state.pageError == null
+                                ? 'مشاهده بیشتر'
+                                : 'تلاش دوباره',
                           ),
                         ),
                     ],
-                  );
-                },
+                  ],
+                ),
               ),
-              if (state.pageError case final error?) ...[
-                const SizedBox(height: 8),
-                Text(_errorLabel(error)),
-              ],
-              if (state.nextCursor != null) ...[
-                const SizedBox(height: 12),
-                if (state.loadingMore)
-                  const LinearProgressIndicator()
-                else
-                  OutlinedButton(
-                    key: const Key('library-next'),
-                    onPressed: bloc.next,
-                    child: Text(
-                      state.pageError == null ? 'مشاهده بیشتر' : 'تلاش دوباره',
-                    ),
-                  ),
-              ],
             ],
           );
         },
