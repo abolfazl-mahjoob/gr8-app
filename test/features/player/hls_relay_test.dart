@@ -232,6 +232,48 @@ void main() {
     },
   );
 
+  test('in-flight old-epoch segment cannot seed fresh bandwidth', () async {
+    final source = _Source();
+    final started = Completer<void>();
+    final release = Completer<void>();
+    source.segmentStream = () async* {
+      if (!started.isCompleted) started.complete();
+      await release.future;
+      yield Uint8List(16);
+    };
+    final relay = await HlsRelay.start(source);
+    final client = HttpClient();
+    addTearDown(relay.close);
+    addTearDown(() => client.close(force: true));
+    await relay.prepare();
+    final variant = await (await client.getUrl(
+      relay.renditionEntry(0),
+    )).close();
+    await variant.drain<void>();
+
+    final request = () async {
+      final response = await (await client.getUrl(
+        relay.entry.resolve('low/part.ts'),
+      )).close();
+      expect(response.statusCode, 200);
+      await response.drain<void>();
+    }();
+    await started.future.timeout(const Duration(seconds: 5));
+    relay.resetBandwidthEstimate();
+    release.complete();
+    await request.timeout(const Duration(seconds: 5));
+    expect(relay.bandwidthSamples, 0);
+    expect(relay.estimatedBitsPerSecond, isNull);
+
+    // Replaying the same object is still not independent evidence.
+    final replay = await (await client.getUrl(
+      relay.entry.resolve('low/part.ts'),
+    )).close();
+    expect(replay.statusCode, 200);
+    await replay.drain<void>();
+    expect(relay.bandwidthSamples, 0);
+  });
+
   test(
     'revocation cancels a partial segment before releasing any bytes',
     () async {

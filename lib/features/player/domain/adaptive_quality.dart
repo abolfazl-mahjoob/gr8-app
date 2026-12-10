@@ -38,7 +38,10 @@ final class AdaptiveQualityPolicy {
     final budget = bitsPerSecond / speed;
     // Buffer is measured in media time; use conservative wall-clock headroom
     // at faster playback rates so an upshift does not consume a thin buffer.
-    final buffer = (frame.buffer - frame.position).inMicroseconds / speed;
+    final bufferEnd = frame.buffer > frame.duration
+        ? frame.duration
+        : frame.buffer;
+    final buffer = (bufferEnd - frame.position).inMicroseconds / speed;
     if (index > 0 &&
         sinceSwitch >= const Duration(seconds: 8) &&
         (frame.buffering ||
@@ -51,6 +54,8 @@ final class AdaptiveQualityPolicy {
     }
     if (index + 1 < sorted.length &&
         sinceSwitch >= const Duration(seconds: 20) &&
+        (frame.duration - frame.position).inMicroseconds / speed >=
+            const Duration(seconds: 20).inMicroseconds &&
         !frame.buffering &&
         buffer >= const Duration(seconds: 12).inMicroseconds &&
         budget >= sorted[index + 1].bitrate * 1.7) {

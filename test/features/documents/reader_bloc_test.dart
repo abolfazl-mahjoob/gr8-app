@@ -25,6 +25,12 @@ void main() {
       final hits = await bloc.search('مدیریت محصول');
       expect(hits.complete, isTrue);
       expect(hits.hits, isNotEmpty);
+      final variant = await bloc.search('مُديريت   محصول');
+      expect(variant.complete, isTrue);
+      expect(
+        variant.hits.map((hit) => (hit.page, hit.first, hit.last)),
+        hits.hits.map((hit) => (hit.page, hit.first, hit.last)),
+      );
       await bloc.mark(
         MarkKind.highlight,
         color: MarkColor.green,

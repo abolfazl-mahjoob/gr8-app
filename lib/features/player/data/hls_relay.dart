@@ -43,6 +43,7 @@ final class HlsRelay {
   final _clock = Stopwatch()..start();
   final _samples = <(Duration, int, int)>[];
   final _sampledSegments = <String>{};
+  int _bandwidthEpoch = 0;
   final _reads = <StreamIterator<List<int>>>{};
   int _bufferedBytes = 0;
   Future<void>? _preparing;
@@ -65,11 +66,15 @@ final class HlsRelay {
 
   /// A new quality needs fresh transfer evidence; repeated objects still do
   /// not count as independent samples. No credentials enter telemetry.
-  void resetBandwidthEstimate() => _samples.clear();
+  void resetBandwidthEstimate() {
+    _bandwidthEpoch++;
+    _samples.clear();
+  }
 
-  void _sample(String object, int bytes, Duration elapsed) {
-    // Repeated engine requests are not independent bandwidth evidence.
-    if (!_sampledSegments.add(object)) return;
+  void _sample(String object, int bytes, Duration elapsed, int epoch) {
+    // Repeated objects and reads started before a discontinuity cannot
+    // become fresh bandwidth evidence for the new playback window.
+    if (!_sampledSegments.add(object) || epoch != _bandwidthEpoch) return;
     _samples.add((_clock.elapsed, bytes, max(elapsed.inMicroseconds, 50000)));
     if (_samples.length > 6) _samples.removeAt(0);
   }
@@ -452,6 +457,7 @@ final class HlsRelay {
       // The port receives only a validated relative name and object type.
       // No client headers, ranges, redirects or arbitrary target addresses.
       final started = _clock.elapsed;
+      final bandwidthEpoch = _bandwidthEpoch;
       buffer = await _read(object, kind);
       final bytes = buffer.bytes;
       if (!isOpen ||
@@ -463,7 +469,7 @@ final class HlsRelay {
       }
       if (kind == PlaybackObjectKind.manifest) _manifest(object, bytes);
       if (kind == PlaybackObjectKind.segment) {
-        _sample(object, bytes.length, _clock.elapsed - started);
+        _sample(object, bytes.length, _clock.elapsed - started, bandwidthEpoch);
       }
       response.headers.contentType = ContentType.parse(switch (kind) {
         PlaybackObjectKind.manifest => 'application/vnd.apple.mpegurl',

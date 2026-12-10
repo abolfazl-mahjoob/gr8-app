@@ -366,16 +366,25 @@ final class PlaybackBloc extends Cubit<PlaybackState> {
       await driver.pause();
     } else {
       _resume = null;
-      if (driver.frame.completed) await driver.seek(Duration.zero);
+      if (driver.frame.completed) {
+        _resetQualityEvidence();
+        await driver.seek(Duration.zero);
+      }
       if (!_terminal && _valid) await driver.play();
     }
   });
+
+  void _resetQualityEvidence() {
+    _relay?.resetBandwidthEstimate();
+    _qualityClock.reset();
+  }
 
   Future<void> seek(Duration position) => _perform((driver) async {
     _resume = null;
     final end = driver.frame.duration.inMilliseconds;
     if (end <= 0) return;
     _positionActive = true;
+    _resetQualityEvidence();
     await driver.seek(
       Duration(milliseconds: position.inMilliseconds.clamp(0, end).toInt()),
     );
@@ -386,6 +395,7 @@ final class PlaybackBloc extends Cubit<PlaybackState> {
     final end = driver.frame.duration.inMilliseconds;
     if (position == null || end <= 0) return;
     _resume = null;
+    _resetQualityEvidence();
     await driver.seek(
       Duration(milliseconds: position.inMilliseconds.clamp(0, end).toInt()),
     );
@@ -425,7 +435,7 @@ final class PlaybackBloc extends Cubit<PlaybackState> {
     }
     _automaticQuality = id == null;
     if (id == null || id == _selectedRendition) {
-      _qualityClock.reset();
+      _resetQualityEvidence();
       _publish(driver.frame);
       return;
     }
@@ -440,8 +450,7 @@ final class PlaybackBloc extends Cubit<PlaybackState> {
       await (driver as PlaybackQualityDriver).selectRendition(_relay!, id);
       if (!_terminal && _valid) {
         _selectedRendition = id;
-        _relay!.resetBandwidthEstimate();
-        _qualityClock.reset();
+        _resetQualityEvidence();
         _switching = false;
         _publish(driver.frame);
       }
@@ -452,6 +461,7 @@ final class PlaybackBloc extends Cubit<PlaybackState> {
 
   Future<void> setRate(double rate) => _perform((driver) async {
     if (rate.isFinite && rate >= 0.5 && rate <= 2) {
+      if (rate != driver.frame.rate) _resetQualityEvidence();
       await driver.setRate(rate);
     }
   });
