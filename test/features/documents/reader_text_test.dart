@@ -4,7 +4,7 @@ import 'package:gr8_app/features/documents/domain/reader_text.dart';
 
 void main() {
   test('Persian normalization is search-only and handles both digit sets', () {
-    expect(normalizeReaderText(' كِتاب يک‌ ۱۲٣ '), 'کتاب یک123');
+    expect(normalizeReaderText(' كِتاب يک‌ ۱۲٣ '), 'کتاب یک 123');
     expect(normalizeReaderText('GR8\u00a0 محصول'), 'gr8 محصول');
   });
 
