@@ -62,10 +62,7 @@ void main() {
   test('upshift requires enough remaining real playback time', () {
     expect(choose(position: 101, buffered: 60), isNull);
     expect(choose(position: 90, buffered: 60, rate: 2), isNull);
-    expect(
-      choose(position: 80, buffered: 60, rate: 2, bandwidth: 6000000),
-      2,
-    );
+    expect(choose(position: 80, buffered: 60, rate: 2, bandwidth: 6000000), 2);
   });
 
   test('does not switch with stale samples, pause or near completion', () {

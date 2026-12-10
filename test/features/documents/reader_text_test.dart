@@ -29,10 +29,7 @@ void main() {
     ];
     expect(readerWordAt(words, 0.6, 0.15, pageWidth: 600), 0);
     expect(readerWordAt(words, 0.515, 0.15, pageWidth: 600), isNull);
-    expect(
-      readerWordAt(words, 0.515, 0.15, pageWidth: 600, extend: true),
-      0,
-    );
+    expect(readerWordAt(words, 0.515, 0.15, pageWidth: 600, extend: true), 0);
     expect(
       readerWordAt(words, 0.515, 0.3, pageWidth: 600, extend: true),
       isNull,
