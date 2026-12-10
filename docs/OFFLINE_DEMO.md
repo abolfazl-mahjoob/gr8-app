@@ -159,17 +159,6 @@ note submission is disabled without an approved adapter. No new backend or
 storage protocol, no migration, no production deployment. Existing access
 checks apply to adjacent lessons and the existing course path route.
 
-### Static visual protection review
-
-All five demo build commands explicitly enable GR8_VISUAL_PROTECTION_DEMO.
-The ready video stage mounts the two independent experimental overlays with a
-fixed synthetic 128-bit marker and a GR8 spatial glyph. Audio is excluded.
-Existing visible watermark, capture lease, authorization, relay and native
-decoder remain unchanged. Production builds default to disabled. The demo
-marker is not an account identifier or forensic attribution evidence.
-Camera recovery and visual comfort remain unverified. See
-[Static visual protection proof](STATIC_VISUAL_PROTECTION.md).
-
 ### Apple physical-device and disk-image outputs
 
 The macOS-15 GitHub-hosted runner now builds an additional iPhoneOS ARM64
@@ -182,4 +171,7 @@ adds a DMG, and retains the previous development archive. The review DMG is
 not Developer ID signed/notarized for general distribution. Release-mode macOS
 requires a separate relay entitlement and signing review before rollout.
 No signing credentials are requested or stored on hosted PR runners.
-All demo builds retain both visual protection layers on video.
+
+### Archived visual protection experiment — 2026-12-10
+
+Owner device testing reported the static optical carrier visible to the eye while the external camera recorded a clear image. Optical acceptance failed; do not activate or tune it in the active app. The temporary lab and both experimental layers are removed from the active demo source and build flags. Preserve the complete candidate at `archive/visual-protection-lab-20261210` and the independent source proof (including the forensic marker) at `archive/static-visual-protection-proof-20261210`. Neither is approved for Main. Forensic camera-domain recovery remains unverified, not rejected by this optical visibility test. Revisit only after owner prioritization and independent efficacy/comfort validation. Existing visible watermark, native capture exclusion, protected HLS and authorization are unchanged. The clean previously verified demo is release `demo-2026-12-10`; experimental release assets are historical, not approved for use. No new build, signing or production deployment is required by this archival decision.
