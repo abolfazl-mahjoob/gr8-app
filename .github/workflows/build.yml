@@ -42,7 +42,7 @@ jobs:
         id: impact
         shell: bash
         run: |
-          echo 'targets=["windows","android","ios-simulator","macos","linux"]' >> "$GITHUB_OUTPUT"
+          echo 'targets=["windows","android","ios-simulator","ios-device","macos","linux"]' >> "$GITHUB_OUTPUT"
       - name: Generate three-minute video and audio fixtures
         run: |
           sudo apt-get update
@@ -69,7 +69,7 @@ jobs:
       fail-fast: false
       matrix:
         target: ${{ fromJSON(needs.plan.outputs.targets) }}
-    runs-on: ${{ fromJSON('{"android":"ubuntu-24.04","ios-simulator":"macos-15","windows":"windows-2022","macos":"macos-15","linux":"ubuntu-24.04"}')[matrix.target] }}
+    runs-on: ${{ fromJSON('{"android":"ubuntu-24.04","ios-simulator":"macos-15","ios-device":"macos-15","windows":"windows-2022","macos":"macos-15","linux":"ubuntu-24.04"}')[matrix.target] }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -105,6 +105,9 @@ jobs:
       - name: iOS simulator app
         if: matrix.target == 'ios-simulator'
         run: flutter build ios --simulator --debug --target test/demo_main.dart --dart-define=GR8_BRAND_ASSETS=true --dart-define=GR8_VISUAL_PROTECTION_DEMO=true
+      - name: iOS physical device release (no distribution signature)
+        if: matrix.target == 'ios-device'
+        run: flutter build ios --release --no-codesign --target test/demo_main.dart --dart-define=GR8_BRAND_ASSETS=true --dart-define=GR8_VISUAL_PROTECTION_DEMO=true
       - name: Windows build
         if: matrix.target == 'windows'
         run: flutter build windows --release --target test/demo_main.dart --dart-define=GR8_BRAND_ASSETS=true --dart-define=GR8_VISUAL_PROTECTION_DEMO=true
@@ -126,16 +129,41 @@ jobs:
           case "$TARGET" in
             android) dir=build/app/outputs/flutter-apk; item=app-debug.apk ;;
             ios-simulator) dir=build/ios/iphonesimulator; item=Runner.app ;;
+            ios-device) dir=build/ios/iphoneos; item=Runner.app ;;
             windows) dir=build/windows/x64/runner; item=Release ;;
             macos) dir=build/macos/Build/Products; item=Debug ;;
             linux) dir=build/linux/x64/release; item=bundle ;;
             *) exit 2 ;;
           esac
           test -e "$dir/$item"
-          if [ "$TARGET" != "windows" ] && [ "$TARGET" != "android" ]; then
+          if [ "$TARGET" != "windows" ] && [ "$TARGET" != "android" ] && [ "$TARGET" != "ios-device" ]; then
             mkdir -p dist
             tar -czf "dist/gr8-$TARGET.tar.gz" -C "$dir" "$item"
           fi
+      - name: Package physical iOS device app for authorized signing
+        if: matrix.target == 'ios-device'
+        shell: bash
+        run: bash tools/package_apple_review.sh ios build/ios/iphoneos/Runner.app dist
+      - name: Package macOS review disk image
+        if: matrix.target == 'macos'
+        shell: bash
+        run: bash tools/package_apple_review.sh macos build/macos/Build/Products/Debug/gr8_app.app dist
+      - name: Upload unsigned iOS device IPA
+        if: matrix.target == 'ios-device'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: gr8-ios-device-unsigned-offline-demo
+          path: dist/GR8-Academy-iOS-Device-UNSIGNED.ipa
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload macOS review DMG
+        if: matrix.target == 'macos'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: gr8-macos-dmg-offline-demo
+          path: dist/GR8-Academy-macOS-Review.dmg
+          if-no-files-found: error
+          retention-days: 7
       - name: Upload Windows installer
         if: matrix.target == 'windows'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -153,7 +181,7 @@ jobs:
           if-no-files-found: error
           retention-days: 7
       - name: Upload other demo development output
-        if: matrix.target != 'windows' && matrix.target != 'android'
+        if: matrix.target != 'windows' && matrix.target != 'android' && matrix.target != 'ios-device'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: gr8-${{ matrix.target }}-offline-demo

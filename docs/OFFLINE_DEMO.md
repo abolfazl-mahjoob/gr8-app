@@ -169,3 +169,17 @@ decoder remain unchanged. Production builds default to disabled. The demo
 marker is not an account identifier or forensic attribution evidence.
 Camera recovery and visual comfort remain unverified. See
 [Static visual protection proof](STATIC_VISUAL_PROTECTION.md).
+
+### Apple physical-device and disk-image outputs
+
+The macOS-15 GitHub-hosted runner now builds an additional iPhoneOS ARM64
+release app with no distribution code signing, packaged in a standard
+Payload/Runner.app IPA for an authorized signing provider. It is not installable
+on a normal iPhone before appropriate signing/provisioning and is not an
+App Store/TestFlight export. The simulator archive remains separate.
+macOS retains its existing debug review app and localhost relay entitlement,
+adds a DMG, and retains the previous development archive. The review DMG is
+not Developer ID signed/notarized for general distribution. Release-mode macOS
+requires a separate relay entitlement and signing review before rollout.
+No signing credentials are requested or stored on hosted PR runners.
+All demo builds retain both visual protection layers on video.
