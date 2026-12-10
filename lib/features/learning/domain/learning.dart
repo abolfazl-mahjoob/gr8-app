@@ -171,3 +171,15 @@ abstract interface class AuthorizedLearning {
   Future<void> renew();
   Future<void> close();
 }
+
+/// Optional synthetic review actions. Only the offline demo implements this
+/// capability; a real completion/note contract must use an approved SDK.
+abstract interface class OfflineLessonReviewActions {
+  Future<void> completeDemoLesson(LessonRef lesson);
+  Future<void> saveDemoNote(
+    LessonRef lesson, {
+    required String title,
+    required String text,
+    required Duration? position,
+  });
+}

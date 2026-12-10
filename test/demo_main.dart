@@ -395,16 +395,20 @@ class DemoActivitySession implements ActivitySession {
   }
 }
 
+typedef DemoLessonNote = ({String title, String text, Duration? position});
+
 class DemoLearning implements LearningAccess {
   final journal = study.FixtureJournal();
   final resumes = <LessonRef, LessonProgress>{};
+  final notes = <LessonRef, List<DemoLessonNote>>{};
   final receipts = <String, ResumeReceipt>{};
   @override
   Future<AuthorizedLearning> authorize(CourseRef course) async =>
       DemoLearningSession(this, await DemoLibrary().readCourse(course));
 }
 
-class DemoLearningSession implements AuthorizedLearning {
+class DemoLearningSession
+    implements AuthorizedLearning, OfflineLessonReviewActions {
   DemoLearningSession(this.owner, this.detail);
   final DemoLearning owner;
   final LibraryCourseDetail detail;
@@ -438,7 +442,11 @@ class DemoLearningSession implements AuthorizedLearning {
     ];
     return LearningSnapshot(
       course: detail.course.ref,
-      percent: detail.course.progressPercent ?? 0,
+      percent: lessons.isEmpty
+          ? 0
+          : (lessons.where((item) => item.completed).length * 100 /
+                    lessons.length)
+                .round(),
       requiredCount: lessons.length,
       completedCount: lessons.where((item) => item.completed).length,
       next: detail.resume,
@@ -461,7 +469,9 @@ class DemoLearningSession implements AuthorizedLearning {
         lesson: intent.lesson,
         revision: intent.expectedRevision + 1,
         resume: intent.position,
-        completed: old?.completed ?? false,
+        completed: old?.completed ??
+            (await read()).progress(intent.lesson)?.completed ??
+            false,
       );
     }
     return owner.receipts[intent.id] = ResumeReceipt(
@@ -469,6 +479,50 @@ class DemoLearningSession implements AuthorizedLearning {
       intent.lesson,
       applied ? ResumeOutcome.applied : ResumeOutcome.conflict,
     );
+  }
+
+  LibraryLesson _reviewLesson(LessonRef lesson) {
+    if (!closed && DateTime.now().isBefore(expiresAt)) {
+      for (final section in detail.sections) {
+        for (final item in section.lessons) {
+          if (item.ref == lesson && item.access == LibraryAccess.allowed) {
+            return item;
+          }
+        }
+      }
+    }
+    throw const LearningFailure(LearningProblem.denied);
+  }
+
+  @override
+  Future<void> completeDemoLesson(LessonRef lesson) async {
+    final item = _reviewLesson(lesson);
+    if (item.kind == LessonKind.assessment || item.kind == LessonKind.live) {
+      throw const LearningFailure(LearningProblem.denied);
+    }
+    final old = (await read()).progress(lesson)!;
+    _reviewLesson(lesson);
+    owner.resumes[lesson] = LessonProgress(
+      lesson: lesson,
+      revision: old.revision,
+      resume: old.resume,
+      completed: true,
+    );
+  }
+
+  @override
+  Future<void> saveDemoNote(
+    LessonRef lesson, {
+    required String title,
+    required String text,
+    required Duration? position,
+  }) async {
+    _reviewLesson(lesson);
+    final notes = owner.notes.putIfAbsent(lesson, () => []);
+    if (notes.length >= 100) {
+      throw const LearningFailure(LearningProblem.limit);
+    }
+    notes.add((title: title, text: text, position: position));
   }
 
   @override

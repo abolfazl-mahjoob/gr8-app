@@ -55,6 +55,7 @@ final class LearningBloc extends Cubit<LearningState> {
   bool _terminal = false;
   bool _busy = false;
   bool _renewing = false;
+  bool _reviewing = false;
   bool _pending = false;
   Future<void>? _release;
   final _clock = Stopwatch()..start();
@@ -106,7 +107,7 @@ final class LearningBloc extends Cubit<LearningState> {
       LearningState(
         _snapshot == null ? LearningStage.loading : LearningStage.ready,
         snapshot: _snapshot,
-        syncing: _busy,
+        syncing: _busy || _reviewing,
         pending: _pending || _latest.isNotEmpty || _staged.isNotEmpty,
         conflicts: Set.unmodifiable(_conflicts),
         suspended: Set.unmodifiable(_suspended),
@@ -213,7 +214,7 @@ final class LearningBloc extends Cubit<LearningState> {
   }
 
   Future<void> sync() async {
-    if (!_valid || _busy || _snapshot == null) return;
+    if (!_valid || _busy || _reviewing || _snapshot == null) return;
     _busy = true;
     _lastSync = _clock.elapsed;
     _publish();
@@ -319,6 +320,77 @@ final class LearningBloc extends Cubit<LearningState> {
     } finally {
       _busy = false;
       _publish(problem: problem);
+    }
+  }
+
+  bool get canReviewDemo =>
+      _valid && _snapshot != null && _session is OfflineLessonReviewActions;
+
+  bool canCompleteDemo(LessonRef lesson) =>
+      canReviewDemo &&
+      _lessons.containsKey(lesson) &&
+      _lessons[lesson]!.kind != LessonKind.assessment &&
+      _lessons[lesson]!.kind != LessonKind.live;
+
+  Future<bool> completeDemoLesson(LessonRef lesson) async {
+    if (!canCompleteDemo(lesson)) return false;
+    return _review(lesson, (actions) => actions.completeDemoLesson(lesson));
+  }
+
+  Future<bool> saveDemoNote(
+    LessonRef lesson, {
+    required String title,
+    required String text,
+    required Duration? position,
+  }) async {
+    if (title.length > 200 ||
+        text.trim().isEmpty ||
+        text.length > 4000 ||
+        (position != null &&
+            (!_timed(lesson) ||
+                position.isNegative ||
+                position > Duration(
+                  seconds: _lessons[lesson]?.durationSeconds ?? 0,
+                )))) {
+      return false;
+    }
+    return _review(
+      lesson,
+      (actions) => actions.saveDemoNote(
+        lesson,
+        title: title.trim(),
+        text: text.trim(),
+        position: position,
+      ),
+    );
+  }
+
+  Future<bool> _review(
+    LessonRef lesson,
+    Future<void> Function(OfflineLessonReviewActions actions) action,
+  ) async {
+    final source = _session;
+    if (!canReviewDemo ||
+        !_lessons.containsKey(lesson) ||
+        _busy ||
+        _reviewing ||
+        source is! OfflineLessonReviewActions) {
+      return false;
+    }
+    _reviewing = true;
+    _publish();
+    try {
+      await action(source as OfflineLessonReviewActions).timeout(
+        const Duration(seconds: 15),
+      );
+      if (!_valid) return false;
+      await _refresh();
+      return _valid;
+    } catch (_) {
+      return false;
+    } finally {
+      _reviewing = false;
+      _publish();
     }
   }
 

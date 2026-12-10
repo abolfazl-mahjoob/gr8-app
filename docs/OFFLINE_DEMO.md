@@ -142,3 +142,17 @@ cause still requires actual diagnostic stack evidence. Test coverage now
 includes focus-only transitions, real foreground checks, failed validation,
 and all Flutter target platform variants. No production merge or device
 acceptance is asserted.
+
+### Targeted lesson support review
+
+Owner limited changes to the completion card, lesson note form and three-way
+navigation (previous, existing course path, next) below the content. Keep the
+current syllabus/sidebar, mobile syllabus entry, native player, reader, live
+and assessment content designs. No horizontal lesson selector. The content
+retains its existing bounded viewport; the main column scrolls to the support
+sections, hidden in immersive focus without replacing the content owner.
+Offline review actions are synthetic in-memory only; no real completion/XP or
+note write contract is published. Real completion remains server-owned and
+note submission is disabled without an approved adapter. No new backend or
+storage protocol, no migration, no production deployment. Existing access
+checks apply to adjacent lessons and the existing course path route.
