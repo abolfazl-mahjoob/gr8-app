@@ -77,3 +77,21 @@ native surface, duplicate frame suppression, localized live/watermark timers,
 focus and reduced-motion refinements. See [P11 acceptance](PLATFORM_UX.md).
 Physical device and profiling acceptance remain open. Optical/lab experiments
 remain archived and excluded from the active flow.
+
+## Deferred — live SDK and backend integration (execution step 6)
+
+**Owner decision (2026-12-11):** defer the live SDK/backend integration work
+until GR8 Academy backend contracts and the corresponding approved SDK are
+ready. Do not introduce parallel API contracts, handwritten substitutes,
+production fixture data or authorization bypasses while waiting. The existing
+client feature boundaries, fail-closed behavior and native engines remain.
+
+Resume with a reviewed versioned SDK/API contract and authorized Staging
+access. Verify real identity/refresh/revocation, catalog and entitlements,
+protected video/document/offline access, progress and annotation persistence,
+learning/assessment/activity and LiveKit integration, including negative and
+recovery scenarios. Reconcile all affected P02–P10 and P12 acceptance gates.
+Independent device profiling, accessibility, and local development regression
+may proceed without backend completion; native distribution/signing remains
+separately deferred. Final live acceptance and public release cannot close
+until the integration and its required evidence are complete.
