@@ -10,18 +10,18 @@
 #endif
 
 [Setup]
-AppId={{8E66BD25-24AA-45FA-A699-435FBC7BB175}
-AppName=GR8 Academy
+AppId={{2F699AF3-5C68-4BB9-9CB9-4FA123FCEBA1}
+AppName=GR8 Academy Demo
 AppVersion={#AppVersion}
 AppPublisher=GR8 Academy
 AppPublisherURL=https://gr8.academy
-DefaultDirName={localappdata}\Programs\GR8
-DefaultGroupName=GR8 Academy
+DefaultDirName={localappdata}\Programs\GR8 Demo
+DefaultGroupName=GR8 Academy Demo
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
-MinVersion=10.0.19041
+MinVersion=10.0
 OutputDir={#OutputDir}
 OutputBaseFilename=GR8 Installer
 SetupIconFile=..\runner\resources\app_icon.ico
@@ -40,8 +40,8 @@ Source: "{#ReleaseDir}\gr8_app.exe"; DestDir: "{app}"; DestName: "GR8 Academy.ex
 Source: "{#ReleaseDir}\*"; DestDir: "{app}"; Excludes: "*.pdb,gr8_app.exe"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{userprograms}\GR8 Academy"; Filename: "{app}\GR8 Academy.exe"; WorkingDir: "{app}"; IconFilename: "{app}\GR8 Academy.exe"
-Name: "{userdesktop}\GR8 Academy"; Filename: "{app}\GR8 Academy.exe"; WorkingDir: "{app}"; IconFilename: "{app}\GR8 Academy.exe"; Tasks: desktopicon
+Name: "{userprograms}\GR8 Academy Demo"; Filename: "{app}\GR8 Academy.exe"; WorkingDir: "{app}"; IconFilename: "{app}\GR8 Academy.exe"
+Name: "{userdesktop}\GR8 Academy Demo"; Filename: "{app}\GR8 Academy.exe"; WorkingDir: "{app}"; IconFilename: "{app}\GR8 Academy.exe"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\GR8 Academy.exe"; Description: "Open GR8 Academy"; Flags: nowait postinstall skipifsilent

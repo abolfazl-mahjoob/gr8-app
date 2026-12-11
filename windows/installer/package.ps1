@@ -10,7 +10,7 @@ $dist = Join-Path $root 'dist'
 $setup = Join-Path $dist 'GR8 Installer.exe'
 $logo = 'data\flutter_assets\assets\brand-source\logo.png'
 $icon = 'data\flutter_assets\assets\brand-source\app-icon.png'
-foreach ($file in @('gr8_app.exe', 'flutter_windows.dll', $logo, $icon)) {
+foreach ($file in @('gr8_app.exe', 'flutter_windows.dll', $logo, $icon, 'data\flutter_assets\assets\demo\video\master.m3u8', 'data\flutter_assets\assets\demo\audio\master.m3u8')) {
     if (-not (Test-Path -LiteralPath (Join-Path $release $file) -PathType Leaf)) {
         throw "Missing release file: $file"
     }
@@ -51,7 +51,7 @@ Get-FileHash -Algorithm SHA256 $setup | Format-List
 
 if ($SmokeTest) {
     # Never overwrite an existing user installation when doing a local test.
-    $uninstallKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{8E66BD25-24AA-45FA-A699-435FBC7BB175}_is1'
+    $uninstallKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{2F699AF3-5C68-4BB9-9CB9-4FA123FCEBA1}_is1'
     if (Test-Path $uninstallKey) { throw 'Use a clean Windows runner for installer smoke test' }
     $install = Join-Path ([System.IO.Path]::GetTempPath()) ('gr8-install-' + [guid]::NewGuid().ToString('N'))
     $process = $null
@@ -68,7 +68,7 @@ if ($SmokeTest) {
                 throw "Installed file differs: $relative"
             }
         }
-        $linkPath = Join-Path ([Environment]::GetFolderPath('Programs')) 'GR8 Academy.lnk'
+        $linkPath = Join-Path ([Environment]::GetFolderPath('Programs')) 'GR8 Academy Demo.lnk'
         if (-not (Test-Path $linkPath)) { throw 'GR8 Start menu shortcut missing' }
         $shell = New-Object -ComObject WScript.Shell
         $link = $shell.CreateShortcut($linkPath)

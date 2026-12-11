@@ -13,7 +13,7 @@ def run(*args, **kwargs):
     return subprocess.run(args, check=True, **kwargs)
 
 
-def main(root, audio=False):
+def main(root, audio=False, duration=12, with_audio=False):
     root.mkdir(parents=True, exist_ok=True)
     (root / "keys").mkdir(exist_ok=True)
     master = ["#EXTM3U", "#EXT-X-VERSION:3"]
@@ -25,7 +25,7 @@ def main(root, audio=False):
             run(
                 "ffmpeg", "-nostdin", "-loglevel", "error", "-y",
                 "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000",
-                "-t", "12", "-vn", "-c:a", "aac", "-b:a", "128k",
+                "-t", str(duration), "-vn", "-c:a", "aac", "-b:a", "128k",
                 "-f", "hls", "-hls_time", "2", "-hls_playlist_type", "vod",
                 "-hls_segment_filename", str(folder / "seg-%06d.ts"),
                 str(folder / "index.m3u8"),
@@ -34,7 +34,10 @@ def main(root, audio=False):
             run(
                 "ffmpeg", "-nostdin", "-loglevel", "error", "-y",
                 "-f", "lavfi", "-i", f"testsrc2=size={width}x{height}:rate=24",
-                "-t", "12", "-an", "-c:v", "libx264", "-threads", "1",
+                *(["-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000"] if with_audio else []),
+                "-t", str(duration),
+                *(["-c:a", "aac", "-b:a", "64k", "-af", "volume=0.08"] if with_audio else ["-an"]),
+                "-c:v", "libx264", "-threads", "1",
                 "-pix_fmt", "yuv420p", "-preset", "ultrafast", "-b:v", str(bitrate),
                 "-g", "48", "-sc_threshold", "0", "-f", "hls", "-hls_time", "2",
                 "-hls_playlist_type", "vod", "-hls_flags", "independent_segments",
