@@ -113,8 +113,28 @@ ThemeData buildAppTheme([Brightness brightness = Brightness.light]) {
     ),
     inputDecorationTheme: InputDecorationThemeData(
       filled: true,
-      fillColor: dark ? BrandColors.ink : BrandColors.background,
-      contentPadding: const EdgeInsets.all(10),
+      fillColor: WidgetStateColor.resolveWith((states) {
+        if (states.contains(WidgetState.disabled)) {
+          return dark
+              ? BrandColors.darkDisabledBackground
+              : BrandColors.disabledBackground;
+        }
+        return scheme.surface;
+      }),
+      hoverColor: scheme.primary.withValues(alpha: .04),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      labelStyle: TextStyle(color: scheme.onSurfaceVariant),
+      floatingLabelStyle: WidgetStateTextStyle.resolveWith(
+        (states) => TextStyle(
+          color: states.contains(WidgetState.error)
+              ? scheme.error
+              : states.contains(WidgetState.focused)
+              ? scheme.primary
+              : scheme.onSurfaceVariant,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      hintStyle: TextStyle(color: scheme.onSurfaceVariant),
       constraints: const BoxConstraints(minHeight: BrandMetrics.touchTarget),
       border: fieldBorder(scheme.outline),
       enabledBorder: fieldBorder(scheme.outline),

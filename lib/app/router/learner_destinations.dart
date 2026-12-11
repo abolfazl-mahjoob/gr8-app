@@ -117,15 +117,14 @@ List<Gr8Destination> learnerDestinations(
     entry('/settings', 'تنظیمات', Gr8Glyph.settings2),
     // Native downloads are visible on desktop without changing compact tabs.
     if (features.offline) entry('/downloads', 'دانلودها', Gr8Glyph.download),
-    // Other native extensions remain available in the drawer.
-    entry('/search', 'کشف دوره‌ها', Gr8Glyph.search, sidebar: false),
-    entry('/recommendations', 'پیشنهادها', Gr8Glyph.compass, sidebar: false),
+    // Native extensions must remain reachable when the drawer is hidden.
+    entry('/search', 'کشف دوره‌ها', Gr8Glyph.search),
+    entry('/recommendations', 'پیشنهادها', Gr8Glyph.compass),
     if (features.activity)
       entry(
         '/activity?section=messages',
         'پیام‌ها',
         Gr8Glyph.messageSquare,
-        sidebar: false,
       ),
   ];
 }

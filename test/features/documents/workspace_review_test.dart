@@ -3,6 +3,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gr8_app/app/router/learner_destinations.dart';
+import 'package:gr8_app/design_system/components/gr8_brand_mark.dart';
+import 'package:gr8_app/design_system/layouts/gr8_workspace.dart';
 import 'package:gr8_app/design_system/theme/app_theme.dart';
 import 'package:gr8_app/features/documents/domain/document.dart';
 import 'package:gr8_app/features/library/presentation/course_workspace.dart';
@@ -67,6 +69,22 @@ void main() {
       await ready(tester, find.byKey(const Key('reader-page-surface')));
       expect(library.reads, [readerLesson]);
       final panel = find.byKey(const Key('course-syllabus'));
+      final syllabusButton = find.byKey(const Key('course-open-syllabus'));
+      expect(syllabusButton, findsNothing);
+      final header = find.byType(Gr8WorkspaceHeader);
+      expect(header, findsOneWidget);
+      final logo = find.descendant(
+        of: header,
+        matching: find.byType(Gr8BrandMark),
+      );
+      final back = find.descendant(
+        of: header,
+        matching: find.byWidgetPredicate(
+          (widget) => widget is Gr8IconAction && widget.tooltip == 'بازگشت',
+        ),
+      );
+      expect(back, findsOneWidget);
+      expect(tester.getCenter(logo).dx, greaterThan(720));
       final paper = find.byKey(const Key('reader-page-surface'));
       expect(
         tester.getRect(panel).left,
@@ -110,6 +128,7 @@ void main() {
       expect(access.sessions.length, 1);
       expect(access.sessions.single.closed, isFalse);
       expect(access.marks.single.kind, MarkKind.highlight);
+      expect(syllabusButton, findsOneWidget);
       expect(find.byKey(const Key('lesson-completion-card')), findsOneWidget);
       expect(find.byKey(const Key('lesson-three-way-nav')), findsOneWidget);
       expect(find.byKey(const Key('lesson-note-card')), findsOneWidget);

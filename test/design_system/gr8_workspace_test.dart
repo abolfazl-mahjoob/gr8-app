@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gr8_app/design_system/components/gr8_brand_mark.dart';
 import 'package:gr8_app/design_system/components/gr8_icon.dart';
 import 'package:gr8_app/design_system/layouts/gr8_workspace.dart';
 import 'package:gr8_app/design_system/theme/app_theme.dart';
@@ -38,10 +39,17 @@ void main() {
       if (width < 640) {
         expect(bottom, findsOneWidget);
         expect(side, findsNothing);
+        expect(find.byTooltip('منوی اپ'), findsOneWidget);
       } else {
         expect(bottom, findsNothing);
         expect(side, findsOneWidget);
         expect(tester.getSize(side).width, width < 1024 ? 76 : 230);
+        expect(find.byTooltip('منوی اپ'), findsNothing);
+        final mark = find.descendant(
+          of: side,
+          matching: find.byType(Gr8BrandMark),
+        );
+        expect(tester.widget<Gr8BrandMark>(mark).symbol, width < 1024);
       }
       expect(tester.takeException(), isNull);
     }

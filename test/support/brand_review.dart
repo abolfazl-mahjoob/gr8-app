@@ -56,7 +56,7 @@ Future<void> primeReviewBrandImages(WidgetTester tester) async {
   await tester.runAsync(() async {
     for (final name in [BrandAssets.lightLogo, BrandAssets.icon]) {
       final asset = AssetImage(name);
-      for (final provider in [
+      for (final provider in <ImageProvider<Object>>[
         asset,
         for (final width in widths) ResizeImage(asset, width: width),
       ]) {

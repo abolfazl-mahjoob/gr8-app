@@ -70,7 +70,7 @@ class Gr8Workspace extends StatelessWidget {
           SingleActivator(LogicalKeyboardKey.select): ActivateIntent(),
         },
         child: Scaffold(
-          drawer: destinations.isEmpty
+          drawer: destinations.isEmpty || sidebar
               ? null
               : Drawer(
                   backgroundColor: colors.surface,
@@ -106,43 +106,15 @@ class Gr8Workspace extends StatelessWidget {
                 Expanded(
                   child: Column(
                     children: [
-                      SizedBox(
-                        height: expanded ? 72 : 64,
-                        child: Builder(
-                          builder: (context) => AppBar(
-                            primary: false,
-                            toolbarHeight: expanded ? 72 : 64,
-                            automaticallyImplyLeading: false,
-                            leading: leading,
-                            titleSpacing: width < 360 ? 10 : 16,
-                            title: sidebar && expanded
-                                ? Text(title)
-                                : Gr8BrandMark(width: width < 360 ? 70 : 76),
-                            actions: [
-                              ...actions,
-                              if (BrandThemeControl.maybeOf(context)
-                                  case final control?)
-                                Gr8IconAction(
-                                  glyph: BrandThemeControl.toggleGlyph(
-                                    Theme.of(context).brightness,
-                                  ),
-                                  tooltip: 'تغییر پوسته',
-                                  onPressed: () => control.onToggle(
-                                    Theme.of(context).brightness,
-                                  ),
-                                ),
-                              ...trailingActions,
-                              if (destinations.isNotEmpty)
-                                Gr8IconAction(
-                                  glyph: Gr8Glyph.menu,
-                                  tooltip: 'منوی اپ',
-                                  onPressed: () =>
-                                      Scaffold.of(context).openDrawer(),
-                                ),
-                              const SizedBox(width: 10),
-                            ],
-                          ),
-                        ),
+                      Gr8WorkspaceHeader(
+                        expanded: expanded,
+                        title: sidebar && expanded
+                            ? Text(title)
+                            : Gr8BrandMark(width: width < 360 ? 70 : 76),
+                        leading: leading,
+                        actions: actions,
+                        trailingActions: trailingActions,
+                        showMenu: destinations.isNotEmpty && !sidebar,
                       ),
                       Expanded(
                         child: Gr8DestinationMotion.wrapBody(
@@ -207,6 +179,61 @@ class Gr8Workspace extends StatelessWidget {
   );
 }
 
+/// Shared header chrome for the learner shell and course workspace.
+/// Navigation capabilities remain owned by the caller.
+class Gr8WorkspaceHeader extends StatelessWidget {
+  const Gr8WorkspaceHeader({
+    required this.title,
+    required this.expanded,
+    this.leading,
+    this.actions = const [],
+    this.trailingActions = const [],
+    this.showMenu = false,
+    super.key,
+  });
+
+  final Widget title;
+  final bool expanded;
+  final Widget? leading;
+  final List<Widget> actions;
+  final List<Widget> trailingActions;
+  final bool showMenu;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: expanded ? 72 : 64,
+    child: Builder(
+      builder: (context) => AppBar(
+        primary: false,
+        toolbarHeight: expanded ? 72 : 64,
+        automaticallyImplyLeading: false,
+        leading: leading,
+        titleSpacing: MediaQuery.sizeOf(context).width < 360 ? 10 : 16,
+        title: title,
+        actions: [
+          ...actions,
+          if (BrandThemeControl.maybeOf(context) case final control?)
+            Gr8IconAction(
+              glyph: BrandThemeControl.toggleGlyph(
+                Theme.of(context).brightness,
+              ),
+              tooltip: 'تغییر پوسته',
+              onPressed: () => control.onToggle(Theme.of(context).brightness),
+            ),
+          ...trailingActions,
+          if (showMenu)
+            Gr8IconAction(
+              glyph: Gr8Glyph.menu,
+              tooltip: 'منوی اپ',
+              onPressed: () => Scaffold.of(context).openDrawer(),
+            ),
+          const SizedBox(width: 10),
+        ],
+      ),
+    ),
+  );
+}
+
 class Gr8IconAction extends StatelessWidget {
   const Gr8IconAction({
     required this.glyph,
@@ -230,6 +257,8 @@ class Gr8IconAction extends StatelessWidget {
           onPressed: onPressed,
           style: IconButton.styleFrom(
             foregroundColor: colors.onSurface,
+            hoverColor: colors.primary.withValues(alpha: .08),
+            focusColor: colors.primary.withValues(alpha: .16),
             minimumSize: const Size.square(BrandMetrics.touchTarget),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(BrandMetrics.radiusMedium),
@@ -267,7 +296,12 @@ class _SideNavigation extends StatelessWidget {
           vertical: expanded ? 20 : 14,
         ),
         children: [
-          Center(child: Gr8BrandMark(width: expanded ? 88 : 54)),
+          Center(
+            child: Gr8BrandMark(
+              width: expanded ? 88 : 44,
+              symbol: !expanded,
+            ),
+          ),
           const SizedBox(height: 16),
           for (final item in destinations.where((item) => item.showInSidebar))
             Padding(
