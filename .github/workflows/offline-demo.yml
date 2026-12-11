@@ -1,0 +1,218 @@
+name: Offline Demo build and release
+
+on:
+  push:
+    branches: [review/offline-demo-20261211]
+    paths:
+      - '.github/workflows/offline-demo.yml'
+      - 'test/demo_main.dart'
+      - 'test/support/demo_pdf.dart'
+      - 'tools/prepare_demo_media.py'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-${{ github.workflow }}-${{ github.ref }}-${{ inputs.target || 'affected' }}
+  cancel-in-progress: true
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    if: github.repository == 'abolfazl-mahjoob/gr8-app' && github.ref == 'refs/heads/review/offline-demo-20261211'
+    timeout-minutes: 15
+    outputs:
+      targets: ${{ steps.impact.outputs.targets }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          flutter-version-file: .fvmrc
+          channel: stable
+          cache: true
+      - name: Resolve locked dependencies for demo preflight
+        run: flutter pub get --enforce-lockfile
+      - name: Verify Dart formatting before native builds
+        run: |
+          dart format test/demo_main.dart test/support/demo_pdf.dart
+          dart format --output=none --set-exit-if-changed lib test
+      - name: Analyze demo and client before native builds
+        run: flutter analyze --no-pub --fatal-infos
+      - name: Verify native impact rules
+        run: python3 -m unittest discover -s tools -p 'test_*.py'
+      - name: Select every native review target
+        id: impact
+        shell: bash
+        run: |
+          echo 'targets=["windows","android","ios-simulator","macos","linux"]' >> "$GITHUB_OUTPUT"
+      - name: Generate three-minute video and audio fixtures
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg openssl python3-fonttools python3-brotli pango1.0-tools fonts-dejavu-core poppler-utils
+          mkdir -p build assets/demo/documents
+          printf '%s\n' 'سلام GR8 مدیریت محصول' 'شناخت مسئله آغاز مسیر یادگیری است.' 'پیش از طراحی باید نیاز کاربر را بشناسیم.' 'ارزش محصول از حل مسئله واقعی ایجاد می‌شود.' > build/demo-page1.txt
+          printf '%s\n' 'GR8 Academy' 'فصل دوم: یادگیری و بازخورد' 'بهبود مستمر بخشی از طراحی محصول است.' > build/demo-page2.txt
+          pango-view --no-display --font="DejaVu Sans 18" --output=build/demo-page1.pdf build/demo-page1.txt
+          pango-view --no-display --font="DejaVu Sans 18" --output=build/demo-page2.pdf build/demo-page2.txt
+          pdfunite build/demo-page1.pdf build/demo-page2.pdf assets/demo/documents/sample.pdf
+          python3 tools/prepare_demo_media.py
+          /usr/bin/python3 tools/prepare_demo_fonts.py
+      - name: Upload local demo media
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: demo-media
+          path: |
+            assets/demo/
+            assets/brand/
+            build/demo-assets.yaml
+            build/demo-fonts.yaml
+            test/demo_main.dart
+            test/support/demo_pdf.dart
+          if-no-files-found: error
+          retention-days: 1
+
+  build:
+    needs: plan
+    if: needs.plan.outputs.targets != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJSON(needs.plan.outputs.targets) }}
+    runs-on: ${{ fromJSON('{"android":"ubuntu-24.04","ios-simulator":"macos-15","ios-device":"macos-15","windows":"windows-2022","macos":"macos-15","linux":"ubuntu-24.04"}')[matrix.target] }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          flutter-version-file: .fvmrc
+          channel: stable
+          cache: true
+      - name: Download generated local media
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: demo-media
+          path: .
+      - name: Stage assets into disposable demo checkout
+        shell: bash
+        run: |
+          test -f assets/demo/video/master.m3u8
+          test -f assets/demo/audio/master.m3u8
+          test -s assets/demo/documents/sample.pdf
+          cat build/demo-assets.yaml build/demo-fonts.yaml >> pubspec.yaml
+          for font in Dana-Regular Dana-Medium Dana-DemiBold Dana-Bold Pinar-Bold Nunito-Regular Nunito-SemiBold Nunito-Bold; do
+            test -s "assets/brand/$font.ttf"
+          done
+      - name: Resolve locked dependencies
+        run: flutter pub get --enforce-lockfile
+      - name: Install Linux desktop dependencies
+        if: matrix.target == 'linux'
+        run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libstdc++-12-dev libsecret-1-dev libmpv-dev
+      - name: Android debug APK
+        if: matrix.target == 'android'
+        run: flutter build apk --debug --target test/demo_main.dart --dart-define=GR8_BRAND_ASSETS=true
+      - name: iOS simulator app
+        if: matrix.target == 'ios-simulator'
+        run: flutter build ios --simulator --debug --target test/demo_main.dart --dart-define=GR8_BRAND_ASSETS=true
+      - name: Windows build
+        if: matrix.target == 'windows'
+        run: flutter build windows --release --target test/demo_main.dart --dart-define=GR8_BRAND_ASSETS=true
+      - name: Package and smoke-test Windows installer
+        if: matrix.target == 'windows'
+        shell: pwsh
+        run: ./windows/installer/package.ps1 -SmokeTest
+      - name: macOS debug app
+        if: matrix.target == 'macos'
+        run: flutter build macos --debug --target test/demo_main.dart --dart-define=GR8_BRAND_ASSETS=true
+      - name: Linux build
+        if: matrix.target == 'linux'
+        run: flutter build linux --release --target test/demo_main.dart --dart-define=GR8_BRAND_ASSETS=true
+      - name: Verify development output
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          case "$TARGET" in
+            android) dir=build/app/outputs/flutter-apk; item=app-debug.apk ;;
+            ios-simulator) dir=build/ios/iphonesimulator; item=Runner.app ;;
+            ios-device) dir=build/ios/iphoneos; item=Runner.app ;;
+            windows) dir=build/windows/x64/runner; item=Release ;;
+            macos) dir=build/macos/Build/Products; item=Debug ;;
+            linux) dir=build/linux/x64/release; item=bundle ;;
+            *) exit 2 ;;
+          esac
+          test -e "$dir/$item"
+          if [ "$TARGET" != "windows" ] && [ "$TARGET" != "android" ] && [ "$TARGET" != "ios-device" ]; then
+            mkdir -p dist
+            tar -czf "dist/gr8-$TARGET.tar.gz" -C "$dir" "$item"
+          fi
+      - name: Upload Windows installer
+        if: matrix.target == 'windows'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: GR8 Installer Demo
+          path: 'dist/GR8 Installer.exe'
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload Android demo APK
+        if: matrix.target == 'android'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: GR8 Academy Android Demo
+          path: build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload other demo development output
+        if: matrix.target != 'windows' && matrix.target != 'android' && matrix.target != 'ios-device'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: gr8-${{ matrix.target }}-offline-demo
+          path: dist/*.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: [plan, build]
+    if: github.repository == 'abolfazl-mahjoob/gr8-app' && github.ref == 'refs/heads/review/offline-demo-20261211'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: abolfazl-mahjoob/gr8-app
+      TAG: demo-2026-12-11
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          path: artifacts
+      - name: Publish new immutable review release after all five builds
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir release
+          cp 'artifacts/GR8 Installer Demo/GR8 Installer.exe' release/GR8-Installer-Demo.exe
+          cp 'artifacts/GR8 Academy Android Demo/app-debug.apk' release/GR8-Academy-Android-Demo.apk
+          cp artifacts/gr8-ios-simulator-offline-demo/gr8-ios-simulator.tar.gz release/GR8-Academy-iOS-Simulator-Demo.tar.gz
+          cp artifacts/gr8-macos-offline-demo/gr8-macos.tar.gz release/GR8-Academy-macOS-Demo.tar.gz
+          cp artifacts/gr8-linux-offline-demo/gr8-linux.tar.gz release/GR8-Academy-Linux-Demo.tar.gz
+          for file in release/*; do test -s "$file"; done
+          (cd release && sha256sum * > SHA256SUMS.txt && sha256sum -c SHA256SUMS.txt)
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release already exists; refusing to overwrite it."
+            exit 1
+          fi
+          if gh api "repos/$GH_REPO/git/ref/tags/$TAG" >/dev/null 2>&1; then
+            echo "Tag already exists; refusing to overwrite it."
+            exit 1
+          fi
+          printf '%s\n' '**Offline review only — no API, no optical experiment or lab.**' '' 'Accepted Main: 1e9307e344df10efc04a9a41a02908c9519260a0' "Demo source: $GITHUB_SHA" "Build: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" '' 'Refined motion, responsive header/sidebar, fields, HLS and native PDFium with synthetic local media and document.' 'Windows/Linux release-mode development bundles; Android/macOS/iOS simulator debug review builds. Not signed distribution, not an iPhone IPA. Device performance and visual acceptance remain open.' > notes.md
+          gh release create "$TAG" --target "$GITHUB_SHA" --title 'GR8 Academy — Offline Demo (UX & Performance)' --notes-file notes.md --draft --prerelease --latest=false
+          gh release upload "$TAG" release/*
+          gh api "repos/$GH_REPO/releases/tags/$TAG" | jq -e '.draft == true and (.assets | length) == 6 and all(.assets[]; .size > 0 and .state == "uploaded")'
+          gh release edit "$TAG" --draft=false --prerelease --latest=false
+          gh api "repos/$GH_REPO/git/ref/tags/$TAG" | jq -e --arg sha "$GITHUB_SHA" '.object.type == "commit" and .object.sha == $sha'

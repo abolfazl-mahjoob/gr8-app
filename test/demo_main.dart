@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:gr8_app/app/app.dart';
 import 'package:gr8_app/app/bootstrap/dependencies.dart';
+import 'package:gr8_app/core/performance/frame_probe.dart';
 import 'package:gr8_app/features/auth/data/identity_repository.dart';
 import 'package:gr8_app/features/auth/domain/identity.dart';
 import 'package:gr8_app/features/communication/domain/activity.dart';
@@ -25,16 +26,17 @@ import 'features/learning/learning_fixture.dart' as study;
 import 'features/library/support/review_library_source.dart' as catalog;
 import 'features/live/live_fixture.dart' as live;
 import 'support/demo_diagnostics.dart';
+import 'support/demo_pdf.dart';
 
 Future<void> main() async {
+  final startup = Stopwatch()..start();
   WidgetsFlutterBinding.ensureInitialized();
+  installFrameProbe(startup);
   DemoDiagnostics.install();
   // No environment-supplied API origin, secure storage or real account.
   final gateway = DemoGateway();
   final vault = TestVault()..token = List.filled(43, 'a').join();
-  final documents = reader.FixtureDocumentAccess(
-    await reader.createReaderFixture(),
-  );
+  final documents = DemoPdfAccess();
   configureDependencies(
     apiOrigin: '',
     identity: IdentityRepository(gateway: gateway, vault: vault),

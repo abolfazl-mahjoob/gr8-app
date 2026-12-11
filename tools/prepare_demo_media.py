@@ -17,6 +17,7 @@ directories = [
     root / "audio",
     root / "audio/v0",
     root / "audio/keys",
+    root / "documents",
 ]
 for directory in directories:
     assert directory.is_dir()
