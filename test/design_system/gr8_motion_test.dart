@@ -93,17 +93,13 @@ void main() {
       routes: [
         gr8Route(
           path: '/home',
-          builder: (_, _) => const Gr8Workspace(
-            title: 'Home',
-            child: Text('home'),
-          ),
+          builder: (_, _) =>
+              const Gr8Workspace(title: 'Home', child: Text('home')),
         ),
         gr8Route(
           path: '/library',
-          builder: (_, _) => const Gr8Workspace(
-            title: 'Library',
-            child: Text('library'),
-          ),
+          builder: (_, _) =>
+              const Gr8Workspace(title: 'Library', child: Text('library')),
         ),
       ],
     );

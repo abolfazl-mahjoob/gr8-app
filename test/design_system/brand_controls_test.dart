@@ -26,11 +26,19 @@ void main() {
       );
       final images = tester.widgetList<Image>(find.byType(Image)).toList();
       expect(images, hasLength(2));
+      final logo = images.first.image as ResizeImage;
+      final symbol = images.last.image as ResizeImage;
       expect(
-        (images.first.image as AssetImage).assetName,
+        (logo.imageProvider as AssetImage).assetName,
         BrandAssets.lightLogo,
       );
-      expect((images.last.image as AssetImage).assetName, BrandAssets.icon);
+      expect((symbol.imageProvider as AssetImage).assetName, BrandAssets.icon);
+      int expectedWidth(double width) =>
+          ((width * tester.view.devicePixelRatio / 64).ceil() * 64)
+              .clamp(64, 1024)
+              .toInt();
+      expect(logo.width, expectedWidth(100));
+      expect(symbol.width, expectedWidth(64));
       for (final image in images) {
         expect(image.fit, BoxFit.contain);
         expect(

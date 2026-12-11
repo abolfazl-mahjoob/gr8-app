@@ -131,8 +131,7 @@ class Gr8DestinationMotion extends InheritedWidget {
       context.dependOnInheritedWidgetOfExactType<Gr8DestinationMotion>() !=
       null;
 
-  static Widget wrapBody(BuildContext context, Widget child) =>
-      active(context)
+  static Widget wrapBody(BuildContext context, Widget child) => active(context)
       ? Gr8SectionEntrance(contentOnly: true, child: child)
       : child;
 
