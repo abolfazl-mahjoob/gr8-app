@@ -49,7 +49,7 @@ Future<void> prepareReviewFonts(
 Future<void> primeReviewBrandImages(WidgetTester tester) async {
   final dpr = tester.view.devicePixelRatio;
   final widths = {
-    for (final width in [54, 62, 64, 70, 72, 76, 82, 84, 88, 164])
+    for (final width in [44, 54, 62, 64, 70, 72, 76, 82, 84, 88, 164])
       ((width * dpr / 64).ceil() * 64).clamp(64, 1024).toInt(),
   };
   final configuration = ImageConfiguration(devicePixelRatio: dpr);

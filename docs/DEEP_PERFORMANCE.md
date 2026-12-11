@@ -66,3 +66,9 @@ deferred live SDK/backend and native distribution/signing; optical and
 visual lab stay archived. No server, schema, new dependency or deployment
 change. The source candidate requires affected CI and native proof before
 merge; build planner determines actual native compilation scope.
+
+
+Owner UX refinements are included in this same candidate to avoid parallel
+header/shell changes: shared course/header chrome, contextual syllabus and
+menu access, app icon in the rail, and shared native field decoration. See
+DESIGN_SYSTEM.md. No optical experiment, SDK, signing or backend change.

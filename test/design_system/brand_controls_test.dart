@@ -77,7 +77,10 @@ void main() {
       final fill = fields.fillColor! as WidgetStateColor;
       expect(fill.resolve({}), scheme.surface);
       expect(fill.resolve({WidgetState.disabled}), isNot(scheme.surface));
-      expect(fields.contentPadding, const EdgeInsets.symmetric(horizontal: 14, vertical: 12));
+      expect(
+        fields.contentPadding,
+        const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      );
       final card = theme.cardTheme.shape! as RoundedRectangleBorder;
       final radius = BorderRadius.circular(BrandMetrics.radiusLarge);
       expect(card.borderRadius, radius);

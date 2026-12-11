@@ -324,7 +324,8 @@ class _WorkspaceState extends State<_Workspace> with WidgetsBindingObserver {
           selected?.kind == LessonKind.live && widget.live != null;
       final side = !compact && !_focus && !liveSelected;
       final showList = compact && selected == null;
-      final canDownload = selected?.kind == LessonKind.video &&
+      final canDownload =
+          selected?.kind == LessonKind.video &&
           context.read<LearnerFeatures>().offline;
       final colors = Theme.of(context).colorScheme;
       return Scaffold(
