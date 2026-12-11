@@ -120,7 +120,10 @@ final class HlsRelay {
   /// response finishes. Allocator/native-engine overhead is measured separately.
   Future<_BufferedObject> _read(String object, PlaybackObjectKind kind) async {
     final limit = _limits[kind]!;
-    final result = BytesBuilder();
+    final segments = kind == PlaybackObjectKind.segment
+        ? _SegmentBuffer()
+        : null;
+    final result = segments == null ? BytesBuilder() : null;
     final iterator = StreamIterator(_source.read(object, kind));
     final deadline = _clock.elapsed + const Duration(seconds: 20);
     _reads.add(iterator);
@@ -147,13 +150,19 @@ final class HlsRelay {
         }
         held += chunk.length;
         _bufferedBytes += chunk.length;
-        // Copy: adapters may reuse or clear their input chunks.
-        result.add(chunk);
+        // Copy: adapters may reuse or clear their input chunks. Segments
+        // stay in bounded slabs rather than requiring a full second buffer.
+        if (segments != null) {
+          segments.add(chunk);
+        } else {
+          result!.add(chunk);
+        }
       }
       if (!isOpen) {
         throw const PlaybackFailure(PlaybackProblem.expired);
       }
-      return _BufferedObject(result.takeBytes(), () {
+      final chunks = segments?.finish() ?? [result!.takeBytes()];
+      return _BufferedObject(chunks, held, () {
         _bufferedBytes -= held;
       });
     } catch (_) {
@@ -459,25 +468,29 @@ final class HlsRelay {
       final started = _clock.elapsed;
       final bandwidthEpoch = _bandwidthEpoch;
       buffer = await _read(object, kind);
-      final bytes = buffer.bytes;
+      final length = buffer.length;
       if (!isOpen ||
-          bytes.isEmpty ||
-          bytes.length > _limits[kind]! ||
-          (kind == PlaybackObjectKind.segment && bytes.length % 16 != 0) ||
-          (kind == PlaybackObjectKind.key && bytes.length != 16)) {
+          length == 0 ||
+          length > _limits[kind]! ||
+          (kind == PlaybackObjectKind.segment && length % 16 != 0) ||
+          (kind == PlaybackObjectKind.key && length != 16)) {
         throw const PlaybackFailure(PlaybackProblem.invalidMedia);
       }
-      if (kind == PlaybackObjectKind.manifest) _manifest(object, bytes);
+      if (kind == PlaybackObjectKind.manifest) {
+        _manifest(object, buffer.bytes);
+      }
       if (kind == PlaybackObjectKind.segment) {
-        _sample(object, bytes.length, _clock.elapsed - started, bandwidthEpoch);
+        _sample(object, length, _clock.elapsed - started, bandwidthEpoch);
       }
       response.headers.contentType = ContentType.parse(switch (kind) {
         PlaybackObjectKind.manifest => 'application/vnd.apple.mpegurl',
         PlaybackObjectKind.segment => 'video/mp2t',
         PlaybackObjectKind.key => 'application/octet-stream',
       });
-      response.contentLength = bytes.length;
-      response.add(bytes);
+      response.contentLength = length;
+      for (final chunk in buffer.chunks) {
+        response.add(chunk);
+      }
     } on PlaybackFailure catch (error) {
       if (admitted) failure = error.problem;
       _reject(
@@ -529,13 +542,17 @@ final class HlsRelay {
     _renditions.clear();
     _samples.clear();
     _sampledSegments.clear();
-    await _invalidations.cancel();
-    await _requests.cancel();
-    await _server.close(force: true);
+    // Close the listening socket and authority without waiting for one
+    // potentially stalled subscription or upstream cancellation first.
     try {
-      await Future.wait([
-        for (final read in _reads.toList()) read.cancel(),
-        _source.close(),
+      await Future.wait<void>([
+        Future<void>.sync(_invalidations.cancel),
+        Future<void>.sync(_requests.cancel),
+        Future<void>.sync(() async {
+          await _server.close(force: true);
+        }),
+        for (final read in _reads.toList()) Future<void>.sync(read.cancel),
+        Future<void>.sync(_source.close),
       ]);
     } finally {
       unawaited(_failures.close());
@@ -543,10 +560,47 @@ final class HlsRelay {
   }
 }
 
+/// A segment is fully collected and checked before any response bytes.
+/// Fixed-size slabs bound allocation count even for tiny upstream chunks.
+/// At most one partially used 64 KiB slab per admitted segment is extra
+/// to the existing shared payload budget; socket/native copies are separate.
+final class _SegmentBuffer {
+  static const _slabSize = 64 * 1024;
+  final _chunks = <Uint8List>[];
+  int _length = 0;
+
+  void add(List<int> data) {
+    var start = 0;
+    while (start < data.length) {
+      final offset = _length % _slabSize;
+      if (offset == 0) _chunks.add(Uint8List(_slabSize));
+      final count = min(_slabSize - offset, data.length - start);
+      _chunks.last.setRange(offset, offset + count, data, start);
+      _length += count;
+      start += count;
+    }
+  }
+
+  List<Uint8List> finish() {
+    final remainder = _length % _slabSize;
+    if (remainder != 0) {
+      _chunks[_chunks.length - 1] = Uint8List.sublistView(
+        _chunks.last,
+        0,
+        remainder,
+      );
+    }
+    return _chunks;
+  }
+}
+
 /// An idempotent accounting lease; never stores data beyond a single read.
 final class _BufferedObject {
-  _BufferedObject(this.bytes, this._onRelease);
-  final Uint8List bytes;
+  _BufferedObject(this.chunks, this.length, this._onRelease);
+  final List<Uint8List> chunks;
+  final int length;
+  // Only manifests/keys need contiguous bytes; never coalesce a segment.
+  Uint8List get bytes => chunks.single;
   final void Function() _onRelease;
   bool _released = false;
 

@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -11,38 +10,14 @@ import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gr8_app/app/app.dart';
 import 'package:gr8_app/app/bootstrap/dependencies.dart';
-import 'package:gr8_app/design_system/tokens/brand_assets.dart';
 import 'package:gr8_app/features/auth/data/identity_repository.dart';
 import 'package:gr8_app/features/auth/domain/identity.dart';
 
+import '../../support/brand_review.dart';
 import 'support/test_identity.dart';
 
 const _capture = bool.fromEnvironment('GR8_CAPTURE_IDENTITY');
 const _surface = Key('identity-review-surface');
-
-Future<void> _primeBrandImages(WidgetTester tester) async {
-  await tester.runAsync(() async {
-    for (final name in [BrandAssets.lightLogo, BrandAssets.icon]) {
-      final stream = AssetImage(name).resolve(ImageConfiguration.empty);
-      final ready = Completer<void>();
-      final listener = ImageStreamListener(
-        (frame, synchronousCall) {
-          frame.dispose();
-          if (!ready.isCompleted) ready.complete();
-        },
-        onError: (error, stack) {
-          if (!ready.isCompleted) ready.completeError(error, stack);
-        },
-      );
-      stream.addListener(listener);
-      try {
-        await ready.future.timeout(const Duration(seconds: 15));
-      } finally {
-        stream.removeListener(listener);
-      }
-    }
-  });
-}
 
 void _expectBrandLogo(WidgetTester tester) {
   final image = find.descendant(
@@ -139,7 +114,7 @@ void main() {
         await loader.load();
       });
     }
-    await _primeBrandImages(tester);
+    await primeReviewBrandImages(tester);
     await tester.binding.setSurfaceSize(const Size(390, 844));
     tester.binding.platformDispatcher.platformBrightnessTestValue =
         Brightness.light;

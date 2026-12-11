@@ -4,9 +4,12 @@ import 'package:flutter/services.dart';
 
 import 'app/app.dart';
 import 'app/bootstrap/dependencies.dart';
+import 'core/performance/frame_probe.dart';
 
 void main() {
+  final startup = Stopwatch()..start();
   WidgetsFlutterBinding.ensureInitialized();
+  installFrameProbe(startup);
   LicenseRegistry.addLicense(() async* {
     yield LicenseEntryWithLineBreaks(const [
       'Lucide',

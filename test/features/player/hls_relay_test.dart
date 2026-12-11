@@ -159,6 +159,64 @@ void main() {
     expect(cancelled, isTrue);
     expect(relay.isOpen, isFalse);
   });
+  test('segment slabs preserve bytes from a reused upstream buffer', () async {
+    final source = _Source();
+    final reused = Uint8List(40000);
+    source.segmentStream = () async* {
+      reused.fillRange(0, reused.length, 17);
+      yield reused;
+      reused.fillRange(0, reused.length, 29);
+      yield reused;
+      reused.fillRange(0, reused.length, 0);
+    };
+    final relay = await HlsRelay.start(source);
+    final client = HttpClient();
+    addTearDown(relay.close);
+    addTearDown(() => client.close(force: true));
+    await relay.prepare();
+    final variant = await (await client.getUrl(
+      relay.renditionEntry(0),
+    )).close();
+    await variant.drain<void>();
+    final response = await (await client.getUrl(
+      relay.entry.resolve('low/part.ts'),
+    )).close();
+    expect(response.statusCode, 200);
+    expect(response.contentLength, 80000);
+    final body = await response.fold<BytesBuilder>(
+      BytesBuilder(),
+      (builder, chunk) => builder..add(chunk),
+    );
+    final bytes = body.takeBytes();
+    expect(bytes.length, 80000);
+    expect(bytes.take(40000).every((byte) => byte == 17), isTrue);
+    expect(bytes.skip(40000).every((byte) => byte == 29), isTrue);
+  });
+
+  test('unaligned multi-slab segment never sends partial media', () async {
+    final source = _Source();
+    source.segmentStream = () async* {
+      yield Uint8List(65536);
+      yield Uint8List(1);
+    };
+    final relay = await HlsRelay.start(source);
+    final client = HttpClient();
+    addTearDown(relay.close);
+    addTearDown(() => client.close(force: true));
+    await relay.prepare();
+    final variant = await (await client.getUrl(
+      relay.renditionEntry(0),
+    )).close();
+    await variant.drain<void>();
+    final failure = relay.failures.first;
+    final response = await (await client.getUrl(
+      relay.entry.resolve('low/part.ts'),
+    )).close();
+    expect(response.statusCode, 503);
+    expect(await response.fold<int>(0, (n, chunk) => n + chunk.length), 0);
+    expect(await failure, PlaybackProblem.invalidMedia);
+  });
+
   test('concurrent preparation shares one master read', () async {
     final source = _Source();
     final relay = await HlsRelay.start(source);

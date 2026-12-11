@@ -8,7 +8,8 @@ import '../../../app/router/learner_destinations.dart';
 import '../../../core/security/learner_lifecycle.dart';
 import '../../../design_system/components/gr8_brand_mark.dart';
 import '../../../design_system/components/gr8_icon.dart';
-import '../../../design_system/theme/brand_theme_control.dart';
+import '../../../design_system/layouts/gr8_workspace.dart';
+import '../../../design_system/tokens/brand_metrics.dart';
 import '../../assessment/domain/assessment.dart';
 import '../../assessment/presentation/assessment_bloc.dart';
 import '../../assessment/presentation/assessment_page.dart';
@@ -323,6 +324,9 @@ class _WorkspaceState extends State<_Workspace> with WidgetsBindingObserver {
           selected?.kind == LessonKind.live && widget.live != null;
       final side = !compact && !_focus && !liveSelected;
       final showList = compact && selected == null;
+      final canDownload =
+          selected?.kind == LessonKind.video &&
+          context.read<LearnerFeatures>().offline;
       final colors = Theme.of(context).colorScheme;
       return Scaffold(
         backgroundColor: colors.surface,
@@ -330,64 +334,47 @@ class _WorkspaceState extends State<_Workspace> with WidgetsBindingObserver {
           child: Column(
             children: [
               if (!_focus)
-                Material(
-                  color: colors.surface,
-                  child: SizedBox(
-                    height: 60,
-                    child: Row(
-                      children: [
-                        IconButton(
-                          tooltip: 'بازگشت',
-                          onPressed: () => _back(compact),
-                          icon: const Gr8Icon(Gr8Glyph.arrowRight),
-                        ),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: Text(
-                            selected?.title ?? widget.data.course.title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context).textTheme.titleMedium,
-                          ),
-                        ),
-                        if (!compact)
-                          IconButton(
-                            tooltip: 'به‌روزرسانی دوره',
-                            onPressed: context
-                                .read<LibraryLoadBloc<LibraryCourseDetail>>()
-                                .load,
-                            icon: const Gr8Icon(Gr8Glyph.refreshCw),
-                          ),
-                        if (BrandThemeControl.maybeOf(context)
-                            case final control?)
-                          IconButton(
-                            tooltip: 'تغییر پوسته',
-                            onPressed: () =>
-                                control.onToggle(Theme.of(context).brightness),
-                            icon: Gr8Icon(
-                              BrandThemeControl.toggleGlyph(
-                                Theme.of(context).brightness,
-                              ),
-                            ),
-                          ),
-                        const Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 12),
-                          child: Gr8BrandMark(width: 64),
-                        ),
-                      ],
-                    ),
+                Gr8WorkspaceHeader(
+                  expanded: constraints.maxWidth >= BrandMetrics.expandedWidth,
+                  leading: Gr8IconAction(
+                    glyph: Gr8Glyph.arrowRight,
+                    tooltip: 'بازگشت',
+                    onPressed: () => _back(compact),
                   ),
+                  title: Row(
+                    children: [
+                      const Gr8BrandMark(width: 64),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          selected?.title ?? widget.data.course.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                      ),
+                    ],
+                  ),
+                  actions: [
+                    if (!compact)
+                      Gr8IconAction(
+                        glyph: Gr8Glyph.refreshCw,
+                        tooltip: 'به‌روزرسانی دوره',
+                        onPressed: context
+                            .read<LibraryLoadBloc<LibraryCourseDetail>>()
+                            .load,
+                      ),
+                  ],
                 )
               else
                 Align(
                   alignment: AlignmentDirectional.centerStart,
-                  child: IconButton(
+                  child: Gr8IconAction(
+                    glyph: Gr8Glyph.minimize,
                     tooltip: 'خروج از حالت تمرکز',
                     onPressed: _toggleFocus,
-                    icon: const Gr8Icon(Gr8Glyph.minimize),
                   ),
                 ),
-              const Divider(height: 1),
               Expanded(
                 key: const ValueKey('course-content-layout'),
                 child: Row(
@@ -440,7 +427,10 @@ class _WorkspaceState extends State<_Workspace> with WidgetsBindingObserver {
                   ],
                 ),
               ),
-              if (selected != null && !_focus && !liveSelected)
+              if (selected != null &&
+                  !_focus &&
+                  !liveSelected &&
+                  (!side || canDownload))
                 Material(
                   color: colors.surface,
                   child: Padding(
@@ -450,26 +440,25 @@ class _WorkspaceState extends State<_Workspace> with WidgetsBindingObserver {
                     ),
                     child: Row(
                       children: [
-                        Expanded(
-                          child: TextButton.icon(
-                            onPressed: _sheet,
-                            icon: const Gr8Icon(Gr8Glyph.library),
-                            label: Text(
-                              compact ? 'سرفصل‌ها' : widget.data.course.title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                        if (!side)
+                          Expanded(
+                            child: TextButton.icon(
+                              key: const Key('course-open-syllabus'),
+                              onPressed: _sheet,
+                              icon: const Gr8Icon(Gr8Glyph.library),
+                              label: const Text('سرفصل‌ها'),
                             ),
-                          ),
-                        ),
-                        if (selected.kind == LessonKind.video &&
-                            context.read<LearnerFeatures>().offline)
-                          IconButton(
+                          )
+                        else
+                          const Spacer(),
+                        if (canDownload)
+                          Gr8IconAction(
+                            glyph: Gr8Glyph.download,
                             tooltip: 'دانلود درس',
                             onPressed: () => context.push<void>(
                               '/download-lesson',
                               extra: selected.ref,
                             ),
-                            icon: const Gr8Icon(Gr8Glyph.download),
                           ),
                       ],
                     ),

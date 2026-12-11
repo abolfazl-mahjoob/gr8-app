@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../library/domain/library.dart';
@@ -269,16 +270,32 @@ final class PlaybackBloc extends Cubit<PlaybackState> {
         // Resume reporting must not interrupt protected playback.
       }
     }
+    // Even identical driver frames must revalidate the visible watermark
+    // and expiry above; suppress only the redundant presentation emission.
+    final watermark = _watermark(_source!);
+    final renditions = _driver is PlaybackQualityDriver
+        ? _relay!.renditions
+        : const <PlaybackRendition>[];
+    final previous = state;
+    if (previous.stage == PlaybackStage.ready &&
+        previous.title == _title &&
+        previous.watermark == watermark &&
+        previous.frame.sameValues(frame) &&
+        previous.resume == _resume &&
+        listEquals(previous.renditions, renditions) &&
+        previous.selectedRendition == _selectedRendition &&
+        previous.automaticQuality == _automaticQuality &&
+        previous.switchingQuality == _switching) {
+      return;
+    }
     emit(
       PlaybackState(
         PlaybackStage.ready,
         title: _title,
-        watermark: _watermark(_source!),
+        watermark: watermark,
         frame: frame,
         resume: _resume,
-        renditions: _driver is PlaybackQualityDriver
-            ? _relay!.renditions
-            : const [],
+        renditions: renditions,
         selectedRendition: _selectedRendition,
         automaticQuality: _automaticQuality,
         switchingQuality: _switching,

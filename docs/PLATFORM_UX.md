@@ -57,3 +57,15 @@ PR #44 merged at `8a309cb0fa0fc52e57657e5be5711c435752caf9`.
 Client CI 48656582447, PDFium proof 48656582510 and Main CI 48658426246
 passed; Native build 48656582394 planned no affected native targets.
 Source handoff accepted; device and profiling gates above remain open.
+
+
+Deep performance source candidate: see [Deep performance](DEEP_PERFORMANCE.md)
+for motion, transport allocation, redundant presentation and bounded profile
+measurements. Device profiling remains a separate acceptance gate.
+
+
+Owner refinements: share header chrome between course and main shell; use the
+app icon in the intermediate rail, remove redundant drawer access while the
+sidebar is visible, retain all enabled routes, and show syllabus access only
+when needed. Input/textarea presentation follows shared semantic form tokens.
+See DESIGN_SYSTEM.md. Device and visual acceptance remain open.

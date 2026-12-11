@@ -189,3 +189,12 @@ estimate; repeated objects remain excluded. Upshifts also require sufficient
 remaining real-time playback and clamp buffer end to known duration. Keep the
 single scoped relay, admitted rendition reopen/restore and native buffer
 configuration; no seamless ABR or measured rebuffer reduction is claimed.
+
+
+Deep performance candidate: retain complete encrypted segment validation
+and the existing admission/payload limits, but keep segment bytes in bounded
+64 KiB owned slabs without final whole-segment coalescing. Keep manifest/key
+validation and fresh authority reads. Initiate socket/authority cleanup
+independently; suppress only identical presentation states after validity
+and watermark checks. No change to ABR or protected delivery contract.
+Measure actual process memory, transport latency and native frame pacing.

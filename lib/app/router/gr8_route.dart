@@ -38,17 +38,11 @@ GoRoute gr8Route({
       '/search',
       '/recommendations',
     }.contains(path)) {
-      final duration = Gr8Motion.desktop(context)
-          ? Gr8Motion.desktopDuration
-          : Gr8Motion.tabDuration;
-      return CustomTransitionPage<void>(
+      // Destination replacement must not fade the entire app shell.
+      return NoTransitionPage<void>(
         key: state.pageKey,
         name: name,
-        transitionDuration: duration,
-        reverseTransitionDuration: duration,
-        transitionsBuilder: (context, animation, secondary, child) =>
-            Gr8Motion.entrance(context, animation, child),
-        child: child,
+        child: Gr8DestinationMotion(child: child),
       );
     }
     return MaterialPage<void>(

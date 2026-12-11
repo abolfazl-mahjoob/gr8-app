@@ -39,23 +39,44 @@ Future<void> prepareReviewFonts(
         await loader.load();
       }
     }
+  });
+  await primeReviewBrandImages(tester);
+}
+
+/// Review captures run in a fake-async widget test. Prime the actual resized
+/// providers for the shared shell, identity, security and media brand marks
+/// in real async time, rather than warming only the full-size asset keys.
+Future<void> primeReviewBrandImages(WidgetTester tester) async {
+  final dpr = tester.view.devicePixelRatio;
+  final widths = {
+    for (final width in [44, 54, 62, 64, 70, 72, 76, 82, 84, 88, 164])
+      ((width * dpr / 64).ceil() * 64).clamp(64, 1024).toInt(),
+  };
+  final configuration = ImageConfiguration(devicePixelRatio: dpr);
+  await tester.runAsync(() async {
     for (final name in [BrandAssets.lightLogo, BrandAssets.icon]) {
-      final stream = AssetImage(name).resolve(ImageConfiguration.empty);
-      final ready = Completer<void>();
-      final listener = ImageStreamListener(
-        (frame, synchronousCall) {
-          frame.dispose();
-          if (!ready.isCompleted) ready.complete();
-        },
-        onError: (error, stack) {
-          if (!ready.isCompleted) ready.completeError(error, stack);
-        },
-      );
-      stream.addListener(listener);
-      try {
-        await ready.future.timeout(const Duration(seconds: 15));
-      } finally {
-        stream.removeListener(listener);
+      final asset = AssetImage(name);
+      for (final provider in <ImageProvider<Object>>[
+        asset,
+        for (final width in widths) ResizeImage(asset, width: width),
+      ]) {
+        final stream = provider.resolve(configuration);
+        final ready = Completer<void>();
+        final listener = ImageStreamListener(
+          (frame, synchronousCall) {
+            frame.dispose();
+            if (!ready.isCompleted) ready.complete();
+          },
+          onError: (error, stack) {
+            if (!ready.isCompleted) ready.completeError(error, stack);
+          },
+        );
+        stream.addListener(listener);
+        try {
+          await ready.future.timeout(const Duration(seconds: 15));
+        } finally {
+          stream.removeListener(listener);
+        }
       }
     }
   });
