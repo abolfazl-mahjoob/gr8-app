@@ -121,10 +121,6 @@ List<Gr8Destination> learnerDestinations(
     entry('/search', 'کشف دوره‌ها', Gr8Glyph.search),
     entry('/recommendations', 'پیشنهادها', Gr8Glyph.compass),
     if (features.activity)
-      entry(
-        '/activity?section=messages',
-        'پیام‌ها',
-        Gr8Glyph.messageSquare,
-      ),
+      entry('/activity?section=messages', 'پیام‌ها', Gr8Glyph.messageSquare),
   ];
 }

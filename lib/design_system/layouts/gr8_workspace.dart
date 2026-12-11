@@ -297,10 +297,7 @@ class _SideNavigation extends StatelessWidget {
         ),
         children: [
           Center(
-            child: Gr8BrandMark(
-              width: expanded ? 88 : 44,
-              symbol: !expanded,
-            ),
+            child: Gr8BrandMark(width: expanded ? 88 : 44, symbol: !expanded),
           ),
           const SizedBox(height: 16),
           for (final item in destinations.where((item) => item.showInSidebar))
